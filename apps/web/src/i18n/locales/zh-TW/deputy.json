@@ -1,0 +1,12 @@
+{
+  "title": "代理事項",
+  "assignedToMe": "他人指定我代理",
+  "assignedByMe": "我指定的代理人",
+  "invitation": "{{name}} 指定您為代理人",
+  "respond": "回覆代理邀請",
+  "acceptConfirm": "接受代理後，對方假期內指派給對方的待簽件會轉由您處理。",
+  "declineReason": "拒絕原因",
+  "declineReasonRequired": "拒絕時必須填寫原因",
+  "change": "更換代理人",
+  "changeAdminHint": "已核准的假單只有管理者可更換代理人，且需填寫原因。"
+}

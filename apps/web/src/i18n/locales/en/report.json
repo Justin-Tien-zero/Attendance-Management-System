@@ -1,0 +1,20 @@
+{
+  "title": "Reports",
+  "monthly": "Monthly attendance",
+  "department": "Team attendance",
+  "anomalies": "Anomalies",
+  "balances": "Leave balance overview",
+  "daily": "Daily detail",
+  "workingDay": "Working day",
+  "holiday": "Holiday",
+  "exportHint": "The export matches the current filters",
+  "anomalyType": {
+    "late": "Late",
+    "early_leave": "Early leave",
+    "missing_punch": "Missing punch",
+    "absent": "Absent"
+  },
+  "expiringWithin": "Expiring within {{days}} days",
+  "includeInactive": "Include inactive",
+  "tooManyRows": "Export exceeds {{max}} rows. Narrow the query."
+}

@@ -1,0 +1,73 @@
+import { createBrowserRouter } from 'react-router-dom';
+import { AppLayout } from '../layout/AppLayout';
+import { LoginPage } from '../pages/auth/LoginPage';
+import { ForgotPasswordPage, ResetPasswordPage } from '../pages/auth/PasswordResetPages';
+import { ForceChangePasswordPage } from '../pages/auth/ForceChangePasswordPage';
+import { ProfilePage } from '../pages/auth/ProfilePage';
+import { AttendancePage } from '../pages/attendance/AttendancePage';
+import { DashboardPage } from '../pages/DashboardPage';
+import { LeaveFormPage } from '../pages/leave/LeaveFormPage';
+import { LeaveListPage } from '../pages/leave/LeaveListPage';
+import { LeaveDetailPage } from '../pages/leave/LeaveDetailPage';
+import { OvertimeFormPage } from '../pages/overtime/OvertimeFormPage';
+import { OvertimeListPage } from '../pages/overtime/OvertimeListPage';
+import { OvertimeDetailPage } from '../pages/overtime/OvertimeDetailPage';
+import { ApprovalsPage } from '../pages/approval/ApprovalsPage';
+import { DeputiesPage } from '../pages/deputy/DeputiesPage';
+import { ReportsPage } from '../pages/report/ReportsPage';
+import { UsersPage } from '../pages/admin/UsersPage';
+import { DepartmentsPage } from '../pages/admin/DepartmentsPage';
+import { SchedulesPage } from '../pages/admin/SchedulesPage';
+import { HolidaysPage } from '../pages/admin/HolidaysPage';
+import { LeaveTypesPage } from '../pages/admin/LeaveTypesPage';
+import { ApprovalRulesPage } from '../pages/admin/ApprovalRulesPage';
+import { BalancesPage } from '../pages/admin/BalancesPage';
+import { SettingsPage } from '../pages/admin/SettingsPage';
+import { EmailLogsPage } from '../pages/admin/EmailLogsPage';
+import { RedirectIfAuthenticated, RequireAdmin, RequireAuth } from './guards';
+
+const admin = (el: React.ReactNode) => <RequireAdmin>{el}</RequireAdmin>;
+
+export const router = createBrowserRouter([
+  {
+    element: <RedirectIfAuthenticated />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/reset-password', element: <ResetPasswordPage /> },
+    ],
+  },
+  {
+    element: <RequireAuth />,
+    children: [
+      { path: '/force-change-password', element: <ForceChangePasswordPage /> },
+      {
+        element: <AppLayout />,
+        children: [
+          { path: '/', element: <DashboardPage /> },
+          { path: '/profile', element: <ProfilePage /> },
+          { path: '/attendance', element: <AttendancePage /> },
+          { path: '/leaves', element: <LeaveListPage /> },
+          { path: '/leaves/new', element: <LeaveFormPage /> },
+          { path: '/leaves/:id', element: <LeaveDetailPage /> },
+          { path: '/overtimes', element: <OvertimeListPage /> },
+          { path: '/overtimes/new', element: <OvertimeFormPage /> },
+          { path: '/overtimes/:id', element: <OvertimeDetailPage /> },
+          { path: '/approvals', element: <ApprovalsPage /> },
+          { path: '/deputies', element: <DeputiesPage /> },
+          { path: '/reports', element: <ReportsPage /> },
+          { path: '/reports/:tab', element: <ReportsPage /> },
+          { path: '/admin/users', element: admin(<UsersPage />) },
+          { path: '/admin/departments', element: admin(<DepartmentsPage />) },
+          { path: '/admin/schedules', element: admin(<SchedulesPage />) },
+          { path: '/admin/holidays', element: admin(<HolidaysPage />) },
+          { path: '/admin/leave-types', element: admin(<LeaveTypesPage />) },
+          { path: '/admin/approval-rules', element: admin(<ApprovalRulesPage />) },
+          { path: '/admin/balances', element: admin(<BalancesPage />) },
+          { path: '/admin/settings', element: admin(<SettingsPage />) },
+          { path: '/admin/email-logs', element: admin(<EmailLogsPage />) },
+        ],
+      },
+    ],
+  },
+]);

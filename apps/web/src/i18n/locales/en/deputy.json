@@ -1,0 +1,12 @@
+{
+  "title": "Deputy",
+  "assignedToMe": "Assigned to me",
+  "assignedByMe": "My deputies",
+  "invitation": "{{name}} named you as deputy",
+  "respond": "Respond to request",
+  "acceptConfirm": "Once accepted, approvals assigned to them during their leave will be routed to you.",
+  "declineReason": "Reason for declining",
+  "declineReasonRequired": "A reason is required to decline",
+  "change": "Change deputy",
+  "changeAdminHint": "Only an administrator can change the deputy of an approved request, and a reason is required."
+}

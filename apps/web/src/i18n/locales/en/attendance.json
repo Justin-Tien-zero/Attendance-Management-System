@@ -1,0 +1,46 @@
+{
+  "clock": {
+    "title": "Today",
+    "clockIn": "Clock in",
+    "clockOut": "Clock out",
+    "done": "All done for today",
+    "nonWorkingDay": "Today is not a working day",
+    "clockedInAt": "Clocked in at {{time}}",
+    "clockedOutAt": "Clocked out at {{time}}",
+    "success": "Recorded",
+    "workMinutes": "Work time"
+  },
+  "status": {
+    "normal": "Normal",
+    "late": "Late",
+    "early_leave": "Early leave",
+    "late_and_early_leave": "Late & early leave",
+    "missing_punch": "Missing punch",
+    "non_working_day": "Non-working day",
+    "absent": "Absent"
+  },
+  "list": {
+    "title": "Attendance",
+    "my": "My attendance",
+    "department": "Team attendance",
+    "adjusted": "Adjusted",
+    "ip": "Source IP"
+  },
+  "adjust": {
+    "title": "Adjust attendance",
+    "hint": "The status is recalculated and an audit entry is written.",
+    "reasonRequired": "A reason is required"
+  },
+  "summary": {
+    "expectedDays": "Expected days",
+    "attendedDays": "Attended",
+    "workMinutes": "Total work",
+    "lateCount": "Late",
+    "earlyLeaveCount": "Early leave",
+    "missingPunchDays": "Missing punch",
+    "absentDays": "Absent",
+    "leaveMinutes": "Leave",
+    "overtimeMinutes": "Overtime",
+    "times": "{{count}} times"
+  }
+}

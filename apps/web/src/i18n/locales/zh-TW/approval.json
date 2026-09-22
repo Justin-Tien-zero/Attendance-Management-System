@@ -1,0 +1,33 @@
+{
+  "title": "待簽核",
+  "count": "{{count}} 件待簽",
+  "empty": "目前沒有待簽核的單據",
+  "requestType": { "leave": "請假單", "overtime": "加班單" },
+  "progress": "第 {{step}} / {{total}} 關",
+  "delegated": "代理簽核",
+  "onBehalfOf": "代 {{name}} 簽核",
+  "action": {
+    "approveTitle": "核准",
+    "rejectTitle": "駁回",
+    "commentRequired": "駁回時必須填寫意見",
+    "adjustMinutes": "調整核准時數",
+    "adjustHint": "調整時數時必須填寫意見",
+    "batchApprove": "批次核准所選",
+    "batchResult": "成功 {{ok}} 筆，失敗 {{fail}} 筆"
+  },
+  "reassign": {
+    "title": "改派簽核人",
+    "hint": "改派後原簽核人的待辦不再包含此件，並留下稽核紀錄。"
+  },
+  "rules": {
+    "title": "簽核規則",
+    "requiredSteps": "關卡數",
+    "scope": "適用範圍",
+    "anyLeaveType": "不限假別",
+    "anyDepartment": "不限部門",
+    "range": "時數區間",
+    "unbounded": "不限",
+    "isDefault": "預設規則",
+    "defaultHint": "預設規則適用於所有情況，不可刪除或縮小範圍。"
+  }
+}

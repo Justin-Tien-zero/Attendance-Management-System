@@ -1,0 +1,470 @@
+import { describe, expect, it } from 'vitest';
+import { ALL_LEAVE_UNITS, CompensationType, HolidayType, LeaveUnit, Role, Weekday } from '../enums';
+import {
+  approvalFlowRuleSchema,
+  approveSchema,
+  changePasswordSchema,
+  createLeaveRequestForUserSchema,
+  createLeaveRequestSchema,
+  previewLeaveDurationSchema,
+  createLeaveTypeSchema,
+  createOvertimeRequestSchema,
+  createPasswordSchema,
+  createUserSchema,
+  dateRangeQuerySchema,
+  holidaySchema,
+  listUsersQuerySchema,
+  loginSchema,
+  paginationQuerySchema,
+  rejectSchema,
+  respondToDeputySchema,
+  timeOfDaySchema,
+  updateMyProfileSchema,
+  workScheduleSchema,
+} from './index';
+
+describe('共用 schema', () => {
+  describe('可同時服務後端驗證與前端表單', () => {
+    it('同一份 schema 既能解析查詢字串（後端），也能解析表單物件（前端）', () => {
+      const fromQueryString = listUsersQuerySchema.parse({ page: '2', pageSize: '50' });
+      const fromForm = listUsersQuerySchema.parse({ page: 2, pageSize: 50 });
+      expect(fromQueryString).toEqual(fromForm);
+      expect(fromQueryString.page).toBe(2);
+    });
+
+    it('未提供分頁參數時套用預設值', () => {
+      expect(paginationQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 });
+    });
+
+    it('safeParse 產出可映射為欄位層級錯誤的 issue 路徑', () => {
+      const result = createUserSchema.safeParse({
+        email: 'not-an-email',
+        name: '',
+        employeeNo: 'E001',
+        hireDate: '2024-01-01',
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const fields = result.error.issues.map((i) => i.path.join('.'));
+        expect(fields).toContain('email');
+        expect(fields).toContain('name');
+      }
+    });
+  });
+
+  describe('登入與密碼', () => {
+    it('登入時信箱會被轉為小寫並去除空白', () => {
+      const parsed = loginSchema.parse({ email: '  Admin@Example.COM ', password: 'x' });
+      expect(parsed.email).toBe('admin@example.com');
+    });
+
+    it('密碼強度：長度不足被拒', () => {
+      expect(createPasswordSchema(8).safeParse('Ab1').success).toBe(false);
+    });
+
+    it('密碼強度：缺少數字被拒', () => {
+      expect(createPasswordSchema(8).safeParse('OnlyLetters').success).toBe(false);
+    });
+
+    it('密碼強度：缺少英文字母被拒', () => {
+      expect(createPasswordSchema(8).safeParse('12345678').success).toBe(false);
+    });
+
+    it('密碼強度：同時含英數且長度足夠時通過', () => {
+      expect(createPasswordSchema(8).safeParse('Passw0rd').success).toBe(true);
+    });
+
+    it('長度下限可由伺服端設定注入', () => {
+      expect(createPasswordSchema(12).safeParse('Passw0rd').success).toBe(false);
+      expect(createPasswordSchema(12).safeParse('Passw0rdLong').success).toBe(true);
+    });
+
+    it('變更密碼時新舊密碼不可相同', () => {
+      const result = changePasswordSchema.safeParse({
+        currentPassword: 'Passw0rd',
+        newPassword: 'Passw0rd',
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0]?.path).toEqual(['newPassword']);
+      }
+    });
+  });
+
+  describe('使用者', () => {
+    it('未指定角色時預設為一般使用者', () => {
+      const parsed = createUserSchema.parse({
+        email: 'a@example.com',
+        name: '王小明',
+        employeeNo: 'E001',
+        hireDate: '2024-03-01',
+      });
+      expect(parsed.role).toBe(Role.EMPLOYEE);
+    });
+
+    it('到職日格式錯誤被拒', () => {
+      const result = createUserSchema.safeParse({
+        email: 'a@example.com',
+        name: '王小明',
+        employeeNo: 'E001',
+        hireDate: '2024/03/01',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('個人資料更新不含角色、部門、主管等欄位', () => {
+      const parsed = updateMyProfileSchema.parse({
+        name: '新名字',
+        role: 'admin',
+        departmentId: '00000000-0000-4000-8000-000000000000',
+      } as never);
+      expect(parsed).toEqual({ name: '新名字' });
+      expect('role' in parsed).toBe(false);
+    });
+  });
+
+  describe('班表與行事曆', () => {
+    it('時刻格式限定 HH:mm', () => {
+      expect(timeOfDaySchema.safeParse('09:00').success).toBe(true);
+      expect(timeOfDaySchema.safeParse('9:00').success).toBe(false);
+      expect(timeOfDaySchema.safeParse('24:00').success).toBe(false);
+    });
+
+    const schedule = (overrides: Record<string, unknown> = {}) => ({
+      name: '標準班',
+      startTime: '09:00',
+      endTime: '18:00',
+      breakStartTime: '12:00',
+      breakEndTime: '13:00',
+      lateGraceMinutes: 10,
+      earlyLeaveGraceMinutes: 0,
+      workdays: [Weekday.MONDAY],
+      ...overrides,
+    });
+
+    it('班表工作日不可重複', () => {
+      const result = workScheduleSchema.safeParse(
+        schedule({ workdays: [Weekday.MONDAY, Weekday.MONDAY] }),
+      );
+      expect(result.success).toBe(false);
+    });
+
+    it('跨日班（下班早於上班）可被接受', () => {
+      const result = workScheduleSchema.safeParse(
+        schedule({
+          name: '大夜班',
+          startTime: '22:00',
+          endTime: '06:00',
+          breakStartTime: '02:00',
+          breakEndTime: '03:00',
+          workdays: [Weekday.MONDAY, Weekday.TUESDAY],
+        }),
+      );
+      expect(result.success).toBe(true);
+    });
+
+    it('休息時段落在班次內時接受', () => {
+      expect(
+        workScheduleSchema.safeParse(
+          schedule({
+            startTime: '08:00',
+            endTime: '16:40',
+            breakStartTime: '12:00',
+            breakEndTime: '12:40',
+          }),
+        ).success,
+      ).toBe(true);
+    });
+
+    it('休息時段落在班次之外時拒絕', () => {
+      const result = workScheduleSchema.safeParse(
+        schedule({ breakStartTime: '19:00', breakEndTime: '19:30' }),
+      );
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.some((i) => i.path.includes('breakStartTime'))).toBe(true);
+    });
+
+    it('休息開始早於上班時間時拒絕', () => {
+      expect(
+        workScheduleSchema.safeParse(schedule({ breakStartTime: '08:00', breakEndTime: '08:30' }))
+          .success,
+      ).toBe(false);
+    });
+
+    it('休息結束早於開始時拒絕', () => {
+      const result = workScheduleSchema.safeParse(
+        schedule({ breakStartTime: '13:00', breakEndTime: '12:00' }),
+      );
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.some((i) => i.path.includes('breakEndTime'))).toBe(true);
+    });
+
+    it('休息開始與結束相同表示沒有休息時段', () => {
+      expect(
+        workScheduleSchema.safeParse(schedule({ breakStartTime: '00:00', breakEndTime: '00:00' }))
+          .success,
+      ).toBe(true);
+    });
+
+    it('班表時刻不限整點或半點', () => {
+      expect(
+        workScheduleSchema.safeParse(
+          schedule({
+            startTime: '08:20',
+            endTime: '17:05',
+            breakStartTime: '12:10',
+            breakEndTime: '12:50',
+          }),
+        ).success,
+      ).toBe(true);
+    });
+
+    it('行事曆類型限定假日與補班日', () => {
+      expect(
+        holidaySchema.safeParse({ date: '2026-01-01', name: '元旦', type: HolidayType.HOLIDAY })
+          .success,
+      ).toBe(true);
+      expect(
+        holidaySchema.safeParse({ date: '2026-01-01', name: '元旦', type: 'other' }).success,
+      ).toBe(false);
+    });
+
+    it('日期區間的結束日不得早於起始日', () => {
+      expect(dateRangeQuerySchema.safeParse({ from: '2026-03-01', to: '2026-02-01' }).success).toBe(
+        false,
+      );
+      expect(dateRangeQuerySchema.safeParse({ from: '2026-02-01', to: '2026-03-01' }).success).toBe(
+        true,
+      );
+    });
+  });
+
+  describe('請假與加班', () => {
+    const base = {
+      leaveTypeId: '11111111-1111-4111-8111-111111111111',
+      reason: '家中有事',
+    };
+
+    it('日期格式須為 YYYY-MM-DD', () => {
+      const result = createLeaveRequestSchema.safeParse({
+        ...base,
+        unit: LeaveUnit.FULL_DAY,
+        startDate: '2026/03/01',
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('合法的假單通過驗證', () => {
+      const result = createLeaveRequestSchema.safeParse({
+        ...base,
+        unit: LeaveUnit.FULL_DAY,
+        startDate: '2026-03-01',
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('假別代碼須為小寫英數底線', () => {
+      expect(createLeaveTypeSchema.safeParse({ code: 'special_leave' }).success).toBe(true);
+      expect(createLeaveTypeSchema.safeParse({ code: 'Special-Leave' }).success).toBe(false);
+    });
+
+    it('加班單必須指定補償方式', () => {
+      const withoutType = createOvertimeRequestSchema.safeParse({
+        startAt: '2026-03-01T18:30:00+08:00',
+        endAt: '2026-03-01T21:30:00+08:00',
+        reason: '趕專案',
+      });
+      expect(withoutType.success).toBe(false);
+
+      const withType = createOvertimeRequestSchema.safeParse({
+        startAt: '2026-03-01T18:30:00+08:00',
+        endAt: '2026-03-01T21:30:00+08:00',
+        reason: '趕專案',
+        compensationType: CompensationType.COMP_OFF,
+      });
+      expect(withType.success).toBe(true);
+    });
+  });
+
+  describe('簽核', () => {
+    it('駁回必須填寫意見', () => {
+      expect(rejectSchema.safeParse({ comment: '' }).success).toBe(false);
+      expect(rejectSchema.safeParse({}).success).toBe(false);
+      expect(rejectSchema.safeParse({ comment: '不同意' }).success).toBe(true);
+    });
+
+    it('核准的意見為選填', () => {
+      expect(approveSchema.safeParse({}).success).toBe(true);
+    });
+
+    it('簽核規則的區間上限不得小於下限', () => {
+      const result = approvalFlowRuleSchema.safeParse({
+        name: '長假加簽',
+        requestType: 'leave',
+        minMinutes: 2400,
+        maxMinutes: 480,
+        requiredSteps: 2,
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it('加班規則不可指定假別', () => {
+      const result = approvalFlowRuleSchema.safeParse({
+        name: '加班規則',
+        requestType: 'overtime',
+        leaveTypeId: '11111111-1111-4111-8111-111111111111',
+        requiredSteps: 1,
+      });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe('請假單位與期間', () => {
+    const base = {
+      leaveTypeId: '11111111-1111-4111-8111-111111111111',
+      reason: '事由',
+    };
+    const parse = (overrides: Record<string, unknown>) =>
+      createLeaveRequestSchema.safeParse({ ...base, ...overrides });
+
+    it('整天可指定單一日期或跨多日', () => {
+      expect(parse({ unit: LeaveUnit.FULL_DAY, startDate: '2026-10-01' }).success).toBe(true);
+      expect(
+        parse({ unit: LeaveUnit.FULL_DAY, startDate: '2026-10-01', endDate: '2026-10-05' }).success,
+      ).toBe(true);
+    });
+
+    it('整天的結束日期不得早於起始日期', () => {
+      expect(
+        parse({ unit: LeaveUnit.FULL_DAY, startDate: '2026-10-05', endDate: '2026-10-01' }).success,
+      ).toBe(false);
+    });
+
+    it('非小時假不接受時刻', () => {
+      const result = parse({
+        unit: LeaveUnit.FULL_DAY,
+        startDate: '2026-10-01',
+        startTime: '09:00',
+        endTime: '18:00',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.some((i) => i.path.includes('startTime'))).toBe(true);
+    });
+
+    it('半天僅適用單一日期', () => {
+      expect(parse({ unit: LeaveUnit.HALF_DAY_AM, startDate: '2026-10-01' }).success).toBe(true);
+      const result = parse({
+        unit: LeaveUnit.HALF_DAY_AM,
+        startDate: '2026-10-01',
+        endDate: '2026-10-02',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.some((i) => i.path.includes('endDate'))).toBe(true);
+    });
+
+    it('小時假必須提供起訖時刻', () => {
+      expect(
+        parse({
+          unit: LeaveUnit.HOURLY,
+          startDate: '2026-10-01',
+          startTime: '09:00',
+          endTime: '11:30',
+        }).success,
+      ).toBe(true);
+      expect(parse({ unit: LeaveUnit.HOURLY, startDate: '2026-10-01' }).success).toBe(false);
+    });
+
+    it('小時假的結束時刻必須晚於起始時刻', () => {
+      const result = parse({
+        unit: LeaveUnit.HOURLY,
+        startDate: '2026-10-01',
+        startTime: '11:00',
+        endTime: '09:00',
+      });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.some((i) => i.path.includes('endTime'))).toBe(true);
+    });
+
+    it('試算與代建沿用同一組期間規則', () => {
+      expect(
+        previewLeaveDurationSchema.safeParse({
+          leaveTypeId: base.leaveTypeId,
+          unit: LeaveUnit.HALF_DAY_PM,
+          startDate: '2026-10-01',
+        }).success,
+      ).toBe(true);
+      expect(
+        createLeaveRequestForUserSchema.safeParse({
+          ...base,
+          userId: '22222222-2222-4222-8222-222222222222',
+          unit: LeaveUnit.HALF_DAY_PM,
+          startDate: '2026-10-01',
+          endDate: '2026-10-02',
+          adminReason: '代為建立',
+        }).success,
+      ).toBe(false);
+    });
+  });
+
+  describe('假別設定', () => {
+    const leaveType = (overrides: Record<string, unknown> = {}) => ({
+      code: 'custom_leave',
+      minimumUnitMinutes: 30,
+      minimumLeaveMinutes: 60,
+      allowedUnits: [LeaveUnit.FULL_DAY, LeaveUnit.HOURLY],
+      ...overrides,
+    });
+
+    it('接受合法的最少時數與最小單位組合', () => {
+      expect(createLeaveTypeSchema.safeParse(leaveType()).success).toBe(true);
+    });
+
+    it('最少時數不是最小單位的倍數時拒絕', () => {
+      const result = createLeaveTypeSchema.safeParse(leaveType({ minimumLeaveMinutes: 45 }));
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.some((i) => i.path.includes('minimumLeaveMinutes'))).toBe(true);
+    });
+
+    it('最小時數單位必須是允許的值', () => {
+      expect(createLeaveTypeSchema.safeParse(leaveType({ minimumUnitMinutes: 7 })).success).toBe(
+        false,
+      );
+      expect(
+        createLeaveTypeSchema.safeParse(
+          leaveType({ minimumUnitMinutes: 15, minimumLeaveMinutes: 60 }),
+        ).success,
+      ).toBe(true);
+    });
+
+    it('允許的請假單位不可為空', () => {
+      expect(createLeaveTypeSchema.safeParse(leaveType({ allowedUnits: [] })).success).toBe(false);
+    });
+
+    it('允許的請假單位不可重複', () => {
+      expect(
+        createLeaveTypeSchema.safeParse(
+          leaveType({ allowedUnits: [LeaveUnit.HOURLY, LeaveUnit.HOURLY] }),
+        ).success,
+      ).toBe(false);
+    });
+
+    it('未指定時預設開放全部請假單位', () => {
+      const result = createLeaveTypeSchema.safeParse({ code: 'custom_leave' });
+      expect(result.success).toBe(true);
+      expect(result.data?.allowedUnits).toEqual([...ALL_LEAVE_UNITS]);
+    });
+  });
+
+  describe('代理人', () => {
+    it('拒絕代理時必須填寫原因', () => {
+      expect(respondToDeputySchema.safeParse({ accept: false }).success).toBe(false);
+      expect(respondToDeputySchema.safeParse({ accept: false, reason: '當天也請假' }).success).toBe(
+        true,
+      );
+    });
+
+    it('接受代理不需填寫原因', () => {
+      expect(respondToDeputySchema.safeParse({ accept: true }).success).toBe(true);
+    });
+  });
+});

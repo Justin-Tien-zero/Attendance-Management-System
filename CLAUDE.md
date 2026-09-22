@@ -1,0 +1,161 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+出缺勤管理系統（Attendance Management System）。npm workspaces monorepo，TypeScript 全棧。
+**程式碼註解、commit 訊息與本檔一律使用繁體中文**，與既有程式風格一致。
+
+## 常用指令
+
+```bash
+npm run dev                 # 同時啟動 api(4000) 與 web(3000)，皆有熱重載
+npm run dev:api             # 只跑後端；npm run dev:web 只跑前端
+npm run typecheck           # 先 build shared，再檢查三個 workspace
+npm run lint                # ESLint；lint:fix 自動修正
+npm run format:check        # Prettier
+npm test                    # 三個 workspace 的單元測試（不含整合測試）
+npm run test:integration    # api 整合測試，需要 PostgreSQL
+npm run build --workspace @ams/web   # 前端正式建置
+```
+
+### 單獨執行測試
+
+```bash
+cd apps/api && npx vitest run src/modules/leave/unit.test.ts                 # 單一單元測試檔
+cd apps/api && npx vitest run --config vitest.integration.config.ts src/test/leave-unit.integration.test.ts
+cd apps/api && npx vitest run --config vitest.integration.config.ts -t "上半天"   # 依名稱篩選
+```
+
+### 資料庫
+
+```bash
+npm run prisma:new -- <migration_name>   # 產生 migration 並立即套用
+npm run prisma:deploy                    # 套用既有 migration
+npm run db:seed                          # 初始資料（既有資料不覆寫）
+npm run prisma:studio
+```
+
+**不要用 `npm run prisma:migrate`**（`prisma migrate dev`）——它在遇到警告時會要求互動確認，
+在此環境會卡住。改用 `prisma:new`，它以 `migrate diff` 產生 SQL 再 `migrate deploy` 套用。
+需要回填資料的 migration 要手寫 SQL 並確保**回填在 DROP COLUMN 之前**。
+
+Prisma 釘在根 `package.json`（6.12.0 exact），schema 在 `apps/api/prisma/schema.prisma`。
+
+### 容器
+
+```bash
+npm run docker:dev          # db / pgadmin / mailpit / api / web 全部容器化
+docker compose --profile dev up -d db pgadmin mailpit   # 只跑相依服務，前後端在主機跑
+```
+
+服務位址：web 3000、api 4000、pgAdmin 5050、Mailpit 8025、PostgreSQL 5432。
+預設管理者 `admin@example.com` / `Admin1234`（`.env` 的 `DEFAULT_ADMIN_*`）。
+
+## 環境變數
+
+`.env` 為容器用組態；根目錄的 `.env.local`（git 忽略）覆寫本機開發用的值，
+主要是把 `DATABASE_URL` 由 `db:5432` 改為 `localhost:5432`。
+
+載入順序 `.env` → `.env.local`，由 Node 的 `--env-file-if-exists` 處理，
+已寫在 `dev`、`db:seed` 與所有 `prisma:*` 指令中。**沒有用 dotenv 套件**，
+新增需要環境變數的腳本時要自己加上這兩個旗標。
+
+Vite 的 `envDir` 指向 repo 根目錄，所以前端與後端共用同一組 `.env`。
+
+## 架構
+
+### 三個 workspace 的分工
+
+- `packages/shared` — **前後端的契約**：zod schema、列舉、錯誤代碼、DTO 型別。
+  後端用它驗證請求，前端用它建構請求與翻譯錯誤。改這裡要 `npm run build:shared`
+  才會被另外兩個 workspace 看到（`npm run typecheck` 與 `npm run dev` 已包含）。
+- `apps/api` — Express + Prisma。`src/modules/<領域>/` 一個領域一個資料夾。
+- `apps/web` — React + Vite + Ant Design + TanStack Query。
+
+### 路由組裝
+
+`apps/api/src/routes/index.ts` 是唯一的路由總表。每個模組匯出 `create<X>Router(deps)`，
+`deps` 為 `RouterDeps { env, logger, prisma, mailer }`——依賴注入而非匯入單例，
+整合測試才能替換掉 mailer（`RecordingMailer`）與資料庫連線。
+
+### 錯誤契約（這是全系統的核心約定）
+
+API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不回傳顯示文字**。
+前端以 `apps/web/src/lib/errors.ts` 依 `code` 查 `errors` 語系字典翻譯。
+新增錯誤情境時必須：在 `packages/shared/src/errors.ts` 加代碼 →
+在 `apps/web/src/i18n/locales/{zh-TW,en}/errors.json` **兩邊都加**訊息，
+否則 `apps/web/src/i18n/locales/consistency.test.ts` 會失敗。
+
+同理，資料庫只存代碼（假別、狀態、角色、請假單位），顯示名稱由前端字典產生。
+
+### 時間模型
+
+「時間點」與「業務日期」是兩種不同的東西，混用會讓跨日班歸戶錯誤：
+
+- 時間點一律以 UTC `timestamptz` 儲存。
+- 業務日期是該時間點在 `Asia/Taipei` 下所屬的日期字串（`YYYY-MM-DD`）。
+- 用 `apps/api/src/lib/datetime.ts` 的 `toBusinessDate()` 取「今天」，
+  `fromBusinessDate()` 寫入 date 欄位，**不要用 `new Date()` 直接取日期**。
+
+### 班表是所有時數計算的唯一依據
+
+`apps/api/src/modules/calendar/workday.ts` 的 `ScheduleSpec` 與其純函式
+（`dailyWorkMinutes`、`breakWindowOn`、`lateMinutes`、`earlyLeaveMinutes`…）
+被打卡判定、請假換算、加班檢核與報表**共用**。改動這裡會同時影響四個領域，
+對應的單元測試是第一道防線。
+
+班表以明確時刻記錄休息時段（`breakStartMinute` / `breakEndMinute`，相同表示無休息），
+不做任何位置推測。請假單位（整天／上半天／下半天／小時假）的起訖時間由
+`apps/api/src/modules/leave/unit.ts` 的 `resolveLeaveWindow()` 推導，半天以休息時段切分。
+
+單據存下的 `startAt` / `endAt` 才是權威時間；`unit` 只記錄輸入方式，
+下游的重疊檢查、簽核展開、額度扣抵與報表都只讀時間，不需要理解單位。
+
+### 前端慣例
+
+- 所有 API 呼叫集中在 `apps/web/src/api/*.ts`，元件不直接用 axios。
+- 憑證走 httpOnly cookie，`client.ts` 已處理 401 自動續期與重送。
+- 新增任何顯示文字都要同時更新 `zh-TW` 與 `en` 字典。
+
+## 測試策略
+
+兩層分離，`npm test` 不會跑到整合測試：
+
+- **單元測試**（`*.test.ts`）：純函式，不碰資料庫。時數換算、狀態判定、年資級距、
+  zod schema、語系一致性都在這一層。
+- **整合測試**（`*.integration.test.ts`）：透過 supertest 打真實 Express app 與真實 PostgreSQL。
+  `globalSetup` 會在測試資料庫上跑 `migrate deploy`，因此**遺漏的 migration 會在這裡被抓到**。
+
+整合測試的約束：
+
+- 需要 `TEST_DATABASE_URL`，且資料庫名稱**必須含有 `test`**（`db.ts` 的防呆會拒絕執行，
+  以免 `resetDatabase()` 清空開發資料庫）。
+- 共用同一個資料庫，因此 `fileParallelism: false`、序列執行，整套約 3 分鐘。
+- `NODE_ENV=test` 時 bcrypt cost 降為 4，否則整套會慢上一倍以上。
+- 測試資料由 `src/test/factories.ts` 與 `leave-fixture.ts` 建立；改動班表或假別欄位時
+  優先改工廠的預設值，多數測試檔就不必逐一修改。
+
+## OpenSpec 工作流程
+
+這個專案以 spec-driven 方式開發，`openspec/` 不是文件而是**開發流程的一部分**：
+
+- `openspec/specs/<capability>/spec.md` — 主規格，描述系統現行的應有行為。
+- `openspec/changes/<name>/` — 進行中的變更（proposal / specs delta / design / tasks）。
+- `openspec/changes/archive/` — 已完成並歸檔的變更。
+
+會改變外部可觀察行為的需求，先用 `/opsx:propose` 建立 change 並停下來給人審閱，
+核准後才用 `/opsx:apply` 實作，完成後 `/opsx:archive`（會把 delta 合併回主規格）。
+delta 的 `## MODIFIED Requirements` 必須包含該 requirement 的**完整內容**，
+漏掉既有 scenario 會在 archive 時被拒絕。
+
+純重構、工具調整這類不改行為的工作不需要開 change。
+
+## 環境注意事項
+
+- Windows 開發環境，**非 git repo**。
+- 本機執行的 api dev server 會鎖住 Prisma 的 query engine DLL，
+  `prisma:generate` 若報 EPERM，先停掉 dev server 再跑。
+- 容器內的 tsx watch 抓不到 Windows 主機的檔案變更，改了 `apps/api/src` 要
+  `docker compose ... restart api`。
+- docker compose 的 override 檔對陣列是「附加」而非取代，`docker-compose.dev.yml`
+  的 `web.ports` 用 `!override` 才不會把同一個主機埠綁兩次。

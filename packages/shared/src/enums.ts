@@ -1,0 +1,281 @@
+/**
+ * 全系統共用的列舉代碼。
+ *
+ * 這些代碼同時是資料庫儲存值與 API 交換值。資料庫只存代碼，不存任何顯示名稱；
+ * 對應的中英文文字一律由前端語系字典依代碼查表產生。
+ */
+
+/** 使用者角色。「主管」不是角色，而是由 manager 關係推導出的身分。 */
+export const Role = {
+  ADMIN: 'admin',
+  EMPLOYEE: 'employee',
+} as const;
+export type Role = (typeof Role)[keyof typeof Role];
+
+/** 使用者狀態。只有在職者可登入。 */
+export const UserStatus = {
+  ACTIVE: 'active',
+  SUSPENDED: 'suspended',
+  RESIGNED: 'resigned',
+} as const;
+export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus];
+
+/** 介面與郵件語系。 */
+export const Locale = {
+  ZH_TW: 'zh-TW',
+  EN: 'en',
+} as const;
+export type Locale = (typeof Locale)[keyof typeof Locale];
+
+export const SUPPORTED_LOCALES: readonly Locale[] = [Locale.ZH_TW, Locale.EN];
+export const FALLBACK_LOCALE: Locale = Locale.ZH_TW;
+
+/** 出勤判定結果。 */
+export const AttendanceStatus = {
+  /** 正常出勤 */
+  NORMAL: 'normal',
+  /** 遲到 */
+  LATE: 'late',
+  /** 早退 */
+  EARLY_LEAVE: 'early_leave',
+  /** 遲到且早退 */
+  LATE_AND_EARLY_LEAVE: 'late_and_early_leave',
+  /** 缺卡：僅有上班或僅有下班打卡，且該工作日已結束 */
+  MISSING_PUNCH: 'missing_punch',
+  /** 非工作日的打卡，不列入遲到早退判定 */
+  NON_WORKING_DAY: 'non_working_day',
+} as const;
+export type AttendanceStatus = (typeof AttendanceStatus)[keyof typeof AttendanceStatus];
+
+/**
+ * 缺勤（該工作日完全無打卡且無核准假單）不是 attendance_records 上的狀態：
+ * 沒有打卡就沒有資料列。報表在查詢時以工作日集合推導，代碼在此定義供前端顯示。
+ */
+export const DERIVED_ABSENT_STATUS = 'absent';
+
+/** 行事曆項目類型。覆寫班表的工作日設定。 */
+export const HolidayType = {
+  /** 假日：即使落在班表工作日也視為非工作日 */
+  HOLIDAY: 'holiday',
+  /** 補班日：即使落在班表非工作日也視為工作日 */
+  MAKEUP_WORKDAY: 'makeup_workday',
+} as const;
+export type HolidayType = (typeof HolidayType)[keyof typeof HolidayType];
+
+/** 單據類型。簽核關卡以此區分所指向的單據。 */
+export const RequestType = {
+  LEAVE: 'leave',
+  OVERTIME: 'overtime',
+} as const;
+export type RequestType = (typeof RequestType)[keyof typeof RequestType];
+
+/** 單據狀態。 */
+export const RequestStatus = {
+  /** 待簽核 */
+  PENDING: 'pending',
+  /** 已核准（全部關卡通過） */
+  APPROVED: 'approved',
+  /** 已駁回（任一關卡駁回） */
+  REJECTED: 'rejected',
+  /** 已取消（申請人主動取消） */
+  CANCELLED: 'cancelled',
+  /** 已撤銷（管理者撤回已核准的單據） */
+  REVOKED: 'revoked',
+} as const;
+export type RequestStatus = (typeof RequestStatus)[keyof typeof RequestStatus];
+
+/** 已結案、不得再簽核的單據狀態。 */
+export const CLOSED_REQUEST_STATUSES: readonly RequestStatus[] = [
+  RequestStatus.APPROVED,
+  RequestStatus.REJECTED,
+  RequestStatus.CANCELLED,
+  RequestStatus.REVOKED,
+];
+
+/** 簽核關卡狀態。 */
+export const ApprovalStepStatus = {
+  /** 尚未輪到：前一關尚未核准 */
+  WAITING: 'waiting',
+  /** 待簽核：目前輪到此關 */
+  PENDING: 'pending',
+  /** 已核准 */
+  APPROVED: 'approved',
+  /** 已駁回 */
+  REJECTED: 'rejected',
+  /** 已失效：單據被駁回、取消或撤銷後，尚未進行的關卡一併失效 */
+  INVALIDATED: 'invalidated',
+} as const;
+export type ApprovalStepStatus = (typeof ApprovalStepStatus)[keyof typeof ApprovalStepStatus];
+
+/** 系統內建假別代碼。管理者可另行新增自訂假別。 */
+export const LeaveTypeCode = {
+  /** 特休 */
+  ANNUAL: 'annual',
+  /** 補休 */
+  COMP_OFF: 'comp_off',
+  /** 事假 */
+  PERSONAL: 'personal',
+  /** 病假 */
+  SICK: 'sick',
+  /** 婚假 */
+  MARRIAGE: 'marriage',
+  /** 喪假 */
+  BEREAVEMENT: 'bereavement',
+  /** 產假 */
+  MATERNITY: 'maternity',
+  /** 陪產假 */
+  PATERNITY: 'paternity',
+  /** 公假 */
+  OFFICIAL: 'official',
+} as const;
+export type LeaveTypeCode = (typeof LeaveTypeCode)[keyof typeof LeaveTypeCode];
+
+export const SYSTEM_LEAVE_TYPE_CODES: readonly string[] = Object.values(LeaveTypeCode);
+
+/**
+ * 請假單位。決定使用者需要輸入什麼，以及系統如何依班表推導實際起訖時間。
+ *
+ * 整天與半天不需要輸入時刻；半天以班表的休息時段切分，休息時段不在班次正中央時
+ * 上下半天的時數不相等，實際請多少就扣多少。
+ */
+export const LeaveUnit = {
+  /** 整天：班次上班時刻至下班時刻，可跨多日 */
+  FULL_DAY: 'full_day',
+  /** 上半天：上班時刻至休息開始 */
+  HALF_DAY_AM: 'half_day_am',
+  /** 下半天：休息結束至下班時刻 */
+  HALF_DAY_PM: 'half_day_pm',
+  /** 小時假：使用者指定同一日內的起訖時刻 */
+  HOURLY: 'hourly',
+} as const;
+export type LeaveUnit = (typeof LeaveUnit)[keyof typeof LeaveUnit];
+
+export const ALL_LEAVE_UNITS: readonly LeaveUnit[] = Object.values(LeaveUnit);
+
+/** 僅適用單一日期的請假單位。整天可跨多日，其餘不可。 */
+export const SINGLE_DATE_LEAVE_UNITS: readonly LeaveUnit[] = [
+  LeaveUnit.HALF_DAY_AM,
+  LeaveUnit.HALF_DAY_PM,
+  LeaveUnit.HOURLY,
+];
+
+/** 起訖時間由班表推導、不接受使用者輸入時刻的請假單位。 */
+export function isScheduleDerivedUnit(unit: LeaveUnit): boolean {
+  return unit !== LeaveUnit.HOURLY;
+}
+
+/** 加班的補償方式，於申請時由員工選擇。 */
+export const CompensationType = {
+  /** 轉補休：核准後建立補休額度並設到期日 */
+  COMP_OFF: 'comp_off',
+  /** 領加班費：僅記錄時數供薪資作業 */
+  PAYMENT: 'payment',
+} as const;
+export type CompensationType = (typeof CompensationType)[keyof typeof CompensationType];
+
+/** 額度的來源。 */
+export const BalanceSource = {
+  /** 法定核給：依年資級距自動產生 */
+  STATUTORY: 'statutory',
+  /** 加班轉入：由核准的加班單轉換 */
+  OVERTIME_CONVERSION: 'overtime_conversion',
+  /** 人工調整：管理者手動加給 */
+  MANUAL: 'manual',
+} as const;
+export type BalanceSource = (typeof BalanceSource)[keyof typeof BalanceSource];
+
+/** 額度異動分類帳的異動類型。 */
+export const BalanceTransactionType = {
+  /** 核給 */
+  GRANT: 'grant',
+  /** 加班轉入 */
+  OVERTIME_CONVERSION: 'overtime_conversion',
+  /** 請假扣抵 */
+  DEDUCTION: 'deduction',
+  /** 假單取消或撤銷的回補 */
+  REFUND: 'refund',
+  /** 管理者手動調整 */
+  ADJUSTMENT: 'adjustment',
+  /** 到期遞延 */
+  DEFERRAL: 'deferral',
+  /** 到期失效 */
+  FORFEITURE: 'forfeiture',
+} as const;
+export type BalanceTransactionType =
+  (typeof BalanceTransactionType)[keyof typeof BalanceTransactionType];
+
+/** 代理人對代理指定的回應狀態。 */
+export const DeputyStatus = {
+  /** 待確認：已指定但代理人尚未回應 */
+  PENDING: 'pending',
+  /** 已接受 */
+  ACCEPTED: 'accepted',
+  /** 已拒絕 */
+  REJECTED: 'rejected',
+} as const;
+export type DeputyStatus = (typeof DeputyStatus)[keyof typeof DeputyStatus];
+
+/** 特休到期時的處理模式，由管理者於系統設定選擇。 */
+export const AnnualLeaveExpiryMode = {
+  /** 遞延一年（僅限未曾遞延過的額度） */
+  DEFER: 'defer',
+  /** 失效並記錄應折發工資的時數 */
+  FORFEIT: 'forfeit',
+} as const;
+export type AnnualLeaveExpiryMode =
+  (typeof AnnualLeaveExpiryMode)[keyof typeof AnnualLeaveExpiryMode];
+
+/** 郵件模板代碼。每個模板皆需具備中英文兩種版本。 */
+export const EmailTemplate = {
+  /** 新帳號一次性密碼通知 */
+  ACCOUNT_CREDENTIALS: 'account_credentials',
+  /** 密碼重設連結 */
+  PASSWORD_RESET: 'password_reset',
+  /** 簽核待辦通知 */
+  APPROVAL_PENDING: 'approval_pending',
+  /** 單據核准通知 */
+  APPROVAL_APPROVED: 'approval_approved',
+  /** 單據駁回通知 */
+  APPROVAL_REJECTED: 'approval_rejected',
+  /** 代理人邀請 */
+  DEPUTY_INVITATION: 'deputy_invitation',
+  /** 代理人回應結果通知 */
+  DEPUTY_RESPONSE: 'deputy_response',
+} as const;
+export type EmailTemplate = (typeof EmailTemplate)[keyof typeof EmailTemplate];
+
+/** 郵件寄送狀態。 */
+export const EmailStatus = {
+  SENT: 'sent',
+  FAILED: 'failed',
+} as const;
+export type EmailStatus = (typeof EmailStatus)[keyof typeof EmailStatus];
+
+/** 稽核紀錄的操作類型。 */
+export const AuditAction = {
+  USER_CREATED: 'user_created',
+  USER_UPDATED: 'user_updated',
+  USER_SUSPENDED: 'user_suspended',
+  CREDENTIALS_RESENT: 'credentials_resent',
+  ATTENDANCE_ADJUSTED: 'attendance_adjusted',
+  BALANCE_ADJUSTED: 'balance_adjusted',
+  LEAVE_CANCELLED_BY_ADMIN: 'leave_cancelled_by_admin',
+  LEAVE_CREATED_BY_ADMIN: 'leave_created_by_admin',
+  OVERTIME_REVOKED: 'overtime_revoked',
+  APPROVER_REASSIGNED: 'approver_reassigned',
+  DEPUTY_CHANGED_BY_ADMIN: 'deputy_changed_by_admin',
+  SETTINGS_UPDATED: 'settings_updated',
+} as const;
+export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
+
+/** 一週的工作日以 0（週日）至 6（週六）表示，與 JavaScript 的 getDay() 一致。 */
+export const Weekday = {
+  SUNDAY: 0,
+  MONDAY: 1,
+  TUESDAY: 2,
+  WEDNESDAY: 3,
+  THURSDAY: 4,
+  FRIDAY: 5,
+  SATURDAY: 6,
+} as const;
+export type Weekday = (typeof Weekday)[keyof typeof Weekday];

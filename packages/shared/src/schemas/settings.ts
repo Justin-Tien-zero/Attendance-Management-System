@@ -1,0 +1,85 @@
+import { z } from 'zod';
+import { AnnualLeaveExpiryMode } from '../enums';
+import { paginationQuerySchema } from './common';
+
+/**
+ * 系統設定。
+ *
+ * 這些是各公司政策不同、需要管理者自行調整的值，因此存於資料庫而非環境變數。
+ * 環境變數只放部署層級的設定（連線、密鑰、上限保護）。
+ */
+export const systemSettingsSchema = z.object({
+  /** 特休到期時的處理模式 */
+  annualLeaveExpiryMode: z.nativeEnum(AnnualLeaveExpiryMode),
+  /** 補休自核准日起算的有效月數 */
+  compOffValidMonths: z.coerce.number().int().min(1).max(36),
+  /** 單日加班時數上限（分鐘） */
+  overtimeDailyLimitMinutes: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 60),
+  /** 單月加班時數上限（分鐘） */
+  overtimeMonthlyLimitMinutes: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(31 * 24 * 60),
+  /** 加班單可申請的未來天數上限 */
+  overtimeMaxFutureDays: z.coerce.number().int().min(0).max(365),
+  /** 是否強制指定代理人 */
+  deputyRequired: z.boolean(),
+  /** 強制指定代理人的請假時數門檻（分鐘）。超過此值才強制 */
+  deputyRequiredThresholdMinutes: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(365 * 24 * 60),
+});
+export type SystemSettingsInput = z.infer<typeof systemSettingsSchema>;
+
+export const updateSystemSettingsSchema = systemSettingsSchema.partial();
+export type UpdateSystemSettingsInput = z.infer<typeof updateSystemSettingsSchema>;
+
+export interface SystemSettingsDetail extends SystemSettingsInput {
+  updatedAt: string;
+  updatedById: string | null;
+  updatedByName: string | null;
+}
+
+/** 寄送紀錄查詢。 */
+export const listEmailLogsQuerySchema = paginationQuerySchema.extend({
+  recipient: z.string().trim().max(200).optional(),
+  status: z.enum(['sent', 'failed']).optional(),
+  template: z.string().trim().max(100).optional(),
+});
+export type ListEmailLogsQuery = z.infer<typeof listEmailLogsQuerySchema>;
+
+export interface EmailLogDetail {
+  id: string;
+  recipient: string;
+  template: string;
+  locale: string;
+  status: 'sent' | 'failed';
+  errorMessage: string | null;
+  relatedRequestType: string | null;
+  relatedRequestId: string | null;
+  sentAt: string | null;
+  createdAt: string;
+}
+
+/** 特休年資級距。以資料表儲存而非寫死，修法時可新增一組生效日。 */
+export interface AnnualLeaveTier {
+  id: string;
+  /** 年資下限（月） */
+  minServiceMonths: number;
+  /** 年資上限（月），null 表示無上限 */
+  maxServiceMonths: number | null;
+  /** 核給天數 */
+  grantedDays: number;
+  /** 超過上限後每滿一年加給的天數 */
+  incrementDaysPerYear: number | null;
+  /** 加給的天數上限 */
+  maxDays: number | null;
+  effectiveFrom: string;
+}

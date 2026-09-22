@@ -1,0 +1,105 @@
+{
+  "users": {
+    "title": "Users",
+    "create": "New user",
+    "edit": "Edit user",
+    "createdHint": "Created. A temporary password was emailed.",
+    "emailFailed": "The user was created but the email failed. You can resend it later.",
+    "resendCredentials": "Resend temporary password",
+    "resent": "Resent",
+    "changeStatus": "Change status",
+    "suspendTitle": "Deactivate user",
+    "blockersHint": "This user still has the following dependencies. Choose who takes over:",
+    "subordinates": "Direct reports",
+    "pendingApprovals": "Pending approvals",
+    "transferSubordinates": "Transfer reports to",
+    "transferApprovals": "Transfer approvals to",
+    "mustChangePassword": "Has not completed first sign-in"
+  },
+  "departments": {
+    "title": "Departments",
+    "create": "New department",
+    "parent": "Parent",
+    "members": "{{count}} members",
+    "root": "(top level)"
+  },
+  "schedules": {
+    "title": "Work schedules",
+    "create": "New schedule",
+    "startTime": "Start",
+    "endTime": "End",
+    "breakMinutes": "Break (min)",
+    "lateGrace": "Late grace (min)",
+    "earlyLeaveGrace": "Early-leave grace (min)",
+    "workdays": "Workdays",
+    "isDefault": "Default",
+    "dailyWorkMinutes": "Daily work",
+    "assigned": "{{count}} users",
+    "overnightHint": "An end time before the start time means an overnight shift",
+    "breakStart": "Break start",
+    "breakEnd": "Break end",
+    "breakWindow": "Break",
+    "noBreak": "No break",
+    "breakHint": "The break must fall within the shift; identical start and end means no break. Half days are split here."
+  },
+  "holidays": {
+    "title": "Calendar",
+    "create": "Add",
+    "type": {
+      "holiday": "Holiday",
+      "makeup_workday": "Make-up workday"
+    },
+    "import": "Bulk import",
+    "importHint": "One per line: date,name,type (holiday or makeup_workday)",
+    "importResult": "{{created}} added, {{skipped}} duplicates skipped"
+  },
+  "leaveTypes": {
+    "title": "Leave types",
+    "create": "New leave type",
+    "code": "Code",
+    "codeHint": "Cannot be changed after creation",
+    "customName": "Display name",
+    "deductsBalance": "Deducts balance",
+    "requiresAttachment": "Requires attachment",
+    "minimumUnit": "Minimum unit (min)",
+    "advanceDays": "Days in advance",
+    "system": "Built-in",
+    "inUseHint": "Leave types in use can only be deactivated",
+    "minimumLeave": "Minimum duration (min)",
+    "minimumLeaveHint": "A request may not be shorter than this, and it must be a multiple of the minimum unit.",
+    "allowedUnits": "Allowed leave units",
+    "allowedUnitsHint": "Units left unchecked will not appear on the request form.",
+    "minimumUnitHint": "The hourly time picker steps by this amount."
+  },
+  "balances": {
+    "title": "Balances",
+    "adjust": "Manual adjustment",
+    "deltaMinutes": "Minutes (positive adds, negative deducts)",
+    "expiresAt": "Expiry (optional)",
+    "maintenance": "Run balance maintenance",
+    "maintenanceResult": "{{granted}} granted, {{deferred}} deferred, {{forfeited}} forfeited"
+  },
+  "settings": {
+    "title": "Settings",
+    "annualLeaveExpiryMode": "Annual leave expiry",
+    "defer": "Defer one year",
+    "forfeit": "Forfeit and pay out",
+    "compOffValidMonths": "Comp-off validity (months)",
+    "overtimeDailyLimit": "Daily overtime limit (min)",
+    "overtimeMonthlyLimit": "Monthly overtime limit (min)",
+    "overtimeMaxFutureDays": "Overtime max days ahead",
+    "deputyRequired": "Require deputy",
+    "deputyThreshold": "Threshold (min)",
+    "updatedBy": "Last updated by {{name}} at {{time}}",
+    "mail": "Mail",
+    "mailHint": "SMTP is configured via environment variables; shown here for reference."
+  },
+  "emailLogs": {
+    "title": "Email logs",
+    "recipient": "Recipient",
+    "template": "Template",
+    "error": "Error",
+    "sentAt": "Sent at",
+    "resendHint": "Emails containing a temporary password or reset link cannot be resent"
+  }
+}

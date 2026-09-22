@@ -1,0 +1,21 @@
+{
+  "title": "Overtime",
+  "new": "Request overtime",
+  "my": "My overtime requests",
+  "detail": "Overtime request",
+  "compensation": {
+    "label": "Compensation",
+    "comp_off": "Compensatory leave",
+    "payment": "Overtime pay"
+  },
+  "form": {
+    "requestedMinutes": "Requested",
+    "approvedMinutes": "Approved",
+    "hint": "Overtime cannot overlap your regular schedule; on holidays the whole day is allowed."
+  },
+  "revoke": {
+    "title": "Revoke overtime",
+    "hint": "Any converted compensatory leave is reclaimed; revocation is refused if it has been used."
+  },
+  "cancel": { "confirm": "Cancel this overtime request?" }
+}

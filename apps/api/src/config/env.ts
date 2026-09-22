@@ -1,0 +1,173 @@
+import { z } from 'zod';
+
+/**
+ * 環境變數契約。
+ *
+ * 設計原則：所有設定一律來自環境變數，缺漏或格式不合法時於啟動階段直接失敗並
+ * 指出變數名稱，絕不以預設值靜默啟動。只有「有合理中性預設、且填錯不會造成
+ * 安全或資料問題」的項目才給 default（例如連接埠、TTL 分鐘數）。
+ * 密鑰、連線字串、帳密這類項目一律為必填。
+ */
+
+const nonEmpty = (name: string) =>
+  z
+    .string({ required_error: `${name} 為必填` })
+    .trim()
+    .min(1, `${name} 不可為空字串`);
+
+/** 將 "1"/"true"/"yes" 等值解析為布林。 */
+const booleanish = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.enum(['true', 'false', '1', '0', 'yes', 'no']))
+  .transform((v) => v === 'true' || v === '1' || v === 'yes');
+
+/** 以 coerce 解析整數並限制範圍。 */
+const intIn = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
+
+const portNumber = intIn(1, 65535);
+
+export const envSchema = z
+  .object({
+    // 執行環境
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    APP_TIMEZONE: nonEmpty('APP_TIMEZONE').default('Asia/Taipei'),
+    DEFAULT_LOCALE: z.enum(['zh-TW', 'en']).default('zh-TW'),
+
+    // 資料庫
+    DATABASE_URL: nonEmpty('DATABASE_URL').refine(
+      (v) => v.startsWith('postgres://') || v.startsWith('postgresql://'),
+      'DATABASE_URL 必須是 postgres:// 或 postgresql:// 開頭的連線字串',
+    ),
+    TEST_DATABASE_URL: z.string().trim().optional(),
+
+    // API 服務
+    API_PORT: portNumber.default(4000),
+    APP_BASE_URL: nonEmpty('APP_BASE_URL').url('APP_BASE_URL 必須是合法網址'),
+
+    // 認證
+    JWT_ACCESS_SECRET: nonEmpty('JWT_ACCESS_SECRET').min(
+      32,
+      'JWT_ACCESS_SECRET 長度至少需 32 字元',
+    ),
+    JWT_REFRESH_SECRET: nonEmpty('JWT_REFRESH_SECRET').min(
+      32,
+      'JWT_REFRESH_SECRET 長度至少需 32 字元',
+    ),
+    ACCESS_TOKEN_TTL_MINUTES: intIn(1, 1440).default(15),
+    REFRESH_TOKEN_TTL_DAYS: intIn(1, 365).default(7),
+    PASSWORD_MIN_LENGTH: intIn(6, 128).default(8),
+    LOGIN_MAX_ATTEMPTS: intIn(1, 100).default(5),
+    LOGIN_LOCKOUT_MINUTES: intIn(1, 1440).default(15),
+    PASSWORD_RESET_TTL_HOURS: intIn(1, 168).default(2),
+
+    // 預設管理者（seed 使用）
+    DEFAULT_ADMIN_EMAIL: nonEmpty('DEFAULT_ADMIN_EMAIL').email(
+      'DEFAULT_ADMIN_EMAIL 必須是合法信箱',
+    ),
+    DEFAULT_ADMIN_PASSWORD: nonEmpty('DEFAULT_ADMIN_PASSWORD'),
+    DEFAULT_ADMIN_NAME: nonEmpty('DEFAULT_ADMIN_NAME').default('系統管理員'),
+    DEFAULT_ADMIN_EMPLOYEE_NO: nonEmpty('DEFAULT_ADMIN_EMPLOYEE_NO').default('A0001'),
+
+    // 郵件
+    SMTP_HOST: nonEmpty('SMTP_HOST'),
+    SMTP_PORT: portNumber.default(1025),
+    SMTP_SECURE: booleanish.default('false'),
+    SMTP_USER: z.string().trim().default(''),
+    SMTP_PASSWORD: z.string().default(''),
+    MAIL_FROM_NAME: nonEmpty('MAIL_FROM_NAME').default('Attendance Management System'),
+    MAIL_FROM_ADDRESS: nonEmpty('MAIL_FROM_ADDRESS').email('MAIL_FROM_ADDRESS 必須是合法信箱'),
+
+    // 附件
+    UPLOAD_DIR: nonEmpty('UPLOAD_DIR').default('/app/uploads'),
+    UPLOAD_MAX_BYTES: intIn(1024, 1024 * 1024 * 1024).default(10 * 1024 * 1024),
+    UPLOAD_ALLOWED_MIME_TYPES: nonEmpty('UPLOAD_ALLOWED_MIME_TYPES')
+      .default('image/jpeg,image/png,image/webp,application/pdf')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.string()).min(1, 'UPLOAD_ALLOWED_MIME_TYPES 至少需一種類型')),
+
+    // 匯出
+    EXPORT_MAX_ROWS: intIn(1, 1_000_000).default(10_000),
+
+    // 排程
+    BALANCE_MAINTENANCE_CRON: nonEmpty('BALANCE_MAINTENANCE_CRON').default('0 2 * * *'),
+    SCHEDULER_ENABLED: booleanish.default('true'),
+  })
+  .superRefine((value, ctx) => {
+    if (value.JWT_ACCESS_SECRET === value.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'JWT_REFRESH_SECRET 不可與 JWT_ACCESS_SECRET 相同',
+      });
+    }
+    if (value.NODE_ENV === 'production' && value.SMTP_HOST === 'mailpit') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SMTP_HOST'],
+        message: '正式環境不可使用開發用收信匣 mailpit，請設定真實 SMTP 主機',
+      });
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+/** 單一環境變數的驗證問題。 */
+export interface EnvIssue {
+  variable: string;
+  message: string;
+}
+
+/** 環境變數驗證失敗。訊息中一定會列出出問題的變數名稱。 */
+export class EnvValidationError extends Error {
+  readonly issues: EnvIssue[];
+
+  constructor(issues: EnvIssue[]) {
+    const detail = issues.map((i) => `  - ${i.variable}: ${i.message}`).join('\n');
+    super(`環境變數設定不正確，服務無法啟動：\n${detail}`);
+    this.name = 'EnvValidationError';
+    this.issues = issues;
+  }
+}
+
+/**
+ * 解析並驗證環境變數。
+ *
+ * @throws {EnvValidationError} 任一必要變數缺漏或格式不合法時拋出，
+ *   `issues` 逐項列出變數名稱，訊息中亦包含變數名稱。
+ */
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  // 空字串一律視為未提供，避免 `FOO=` 被當成合法的空值而略過必填檢查。
+  const normalized: Record<string, string> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (typeof value === 'string' && value.trim() !== '') normalized[key] = value;
+  }
+
+  const result = envSchema.safeParse(normalized);
+  if (result.success) return result.data;
+
+  const issues: EnvIssue[] = result.error.issues.map((issue) => ({
+    variable: issue.path.length > 0 ? String(issue.path[0]) : '(未知變數)',
+    message: issue.message,
+  }));
+  throw new EnvValidationError(issues);
+}
+
+let cached: Env | null = null;
+
+/** 取得已驗證的環境設定（首次呼叫時解析並快取）。 */
+export function getEnv(): Env {
+  if (cached === null) cached = loadEnv();
+  return cached;
+}
+
+/** 僅供測試使用：清除快取。 */
+export function resetEnvCache(): void {
+  cached = null;
+}

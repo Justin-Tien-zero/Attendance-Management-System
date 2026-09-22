@@ -1,0 +1,105 @@
+{
+  "users": {
+    "title": "使用者管理",
+    "create": "新增使用者",
+    "edit": "編輯使用者",
+    "createdHint": "已建立並寄出含一次性密碼的通知信",
+    "emailFailed": "使用者已建立，但通知信寄送失敗，可稍後重新寄送",
+    "resendCredentials": "重送一次性密碼",
+    "resent": "已重新寄出",
+    "changeStatus": "變更狀態",
+    "suspendTitle": "停用使用者",
+    "blockersHint": "此使用者仍有下列牽連，請指定接手者：",
+    "subordinates": "直屬下屬",
+    "pendingApprovals": "待簽關卡",
+    "transferSubordinates": "下屬轉給",
+    "transferApprovals": "待簽件轉給",
+    "mustChangePassword": "尚未完成首次改密碼"
+  },
+  "departments": {
+    "title": "部門管理",
+    "create": "新增部門",
+    "parent": "上層部門",
+    "members": "{{count}} 人",
+    "root": "（無上層）"
+  },
+  "schedules": {
+    "title": "班表管理",
+    "create": "新增班表",
+    "startTime": "上班時間",
+    "endTime": "下班時間",
+    "breakMinutes": "休息（分）",
+    "lateGrace": "遲到緩衝（分）",
+    "earlyLeaveGrace": "早退緩衝（分）",
+    "workdays": "工作日",
+    "isDefault": "預設班表",
+    "dailyWorkMinutes": "單日應出勤",
+    "assigned": "{{count}} 人使用",
+    "overnightHint": "下班時間早於上班時間即為跨日班",
+    "breakStart": "休息開始",
+    "breakEnd": "休息結束",
+    "breakWindow": "休息時段",
+    "noBreak": "無休息時段",
+    "breakHint": "休息時段必須落在上下班時間之內；開始與結束相同表示沒有休息。半天以此為分界。"
+  },
+  "holidays": {
+    "title": "行事曆管理",
+    "create": "新增",
+    "type": {
+      "holiday": "假日",
+      "makeup_workday": "補班日"
+    },
+    "import": "年度批次匯入",
+    "importHint": "每行一筆：日期,名稱,類型（holiday 或 makeup_workday）",
+    "importResult": "新增 {{created}} 筆，略過 {{skipped}} 筆重複日期"
+  },
+  "leaveTypes": {
+    "title": "假別管理",
+    "create": "新增假別",
+    "code": "代碼",
+    "codeHint": "建立後不可變更",
+    "customName": "顯示名稱",
+    "deductsBalance": "扣抵額度",
+    "requiresAttachment": "需附件",
+    "minimumUnit": "最小單位（分）",
+    "advanceDays": "提前申請天數",
+    "system": "內建",
+    "inUseHint": "已被使用的假別只能停用",
+    "minimumLeave": "最少請假時數（分）",
+    "minimumLeaveHint": "單次申請不得低於此時數，且必須是最小單位的倍數。",
+    "allowedUnits": "允許的請假單位",
+    "allowedUnitsHint": "未勾選的單位不會出現在申請頁。",
+    "minimumUnitHint": "小時假的時間選單以此為間隔。"
+  },
+  "balances": {
+    "title": "額度管理",
+    "adjust": "手動調整",
+    "deltaMinutes": "調整時數（分，正加負減）",
+    "expiresAt": "到期日（選填）",
+    "maintenance": "執行額度維護作業",
+    "maintenanceResult": "核給 {{granted}} 筆、遞延 {{deferred}} 筆、失效 {{forfeited}} 筆"
+  },
+  "settings": {
+    "title": "系統設定",
+    "annualLeaveExpiryMode": "特休到期處理",
+    "defer": "遞延一年",
+    "forfeit": "失效並折發",
+    "compOffValidMonths": "補休有效月數",
+    "overtimeDailyLimit": "單日加班上限（分）",
+    "overtimeMonthlyLimit": "單月加班上限（分）",
+    "overtimeMaxFutureDays": "加班可提前申請天數",
+    "deputyRequired": "強制指定代理人",
+    "deputyThreshold": "強制門檻（分）",
+    "updatedBy": "最後修改：{{name}} 於 {{time}}",
+    "mail": "寄信設定",
+    "mailHint": "SMTP 連線由環境變數設定，此處僅供檢視。"
+  },
+  "emailLogs": {
+    "title": "寄送紀錄",
+    "recipient": "收件者",
+    "template": "模板",
+    "error": "錯誤訊息",
+    "sentAt": "寄出時間",
+    "resendHint": "含一次性密碼或重設連結的郵件無法重送舊內容"
+  }
+}

@@ -1,0 +1,598 @@
+// ============================================================================
+// 出缺勤管理系統 — 資料模型
+//
+// 慣例：
+//   - 所有時間點以 timestamptz 儲存（UTC），業務日期以 date 儲存（Asia/Taipei）
+//   - 所有時數以「整數分鐘」儲存，避免浮點累加誤差
+//   - 列舉一律存代碼字串，顯示名稱由前端語系字典提供
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// 組織
+// ---------------------------------------------------------------------------
+
+model Department {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(100)
+  parentId  String?  @map("parent_id") @db.Uuid
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // 自參照：部門階層。環路由應用層檢查，資料庫只保證參照完整性
+  parent   Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children Department[] @relation("DepartmentHierarchy")
+
+  users User[]
+
+  @@index([parentId])
+  @@map("departments")
+}
+
+// ---------------------------------------------------------------------------
+// 使用者
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String  @id @default(uuid()) @db.Uuid
+  email        String  @unique @db.VarChar(255)
+  employeeNo   String  @unique @map("employee_no") @db.VarChar(50)
+  name         String  @db.VarChar(100)
+  passwordHash String  @map("password_hash") @db.VarChar(255)
+
+  // 角色只有 admin / employee，「主管」由 managerId 關係推導
+  role   String @default("employee") @db.VarChar(20)
+  status String @default("active") @db.VarChar(20)
+  locale String @default("zh-TW") @db.VarChar(10)
+
+  hireDate DateTime @map("hire_date") @db.Date
+
+  departmentId   String? @map("department_id") @db.Uuid
+  managerId      String? @map("manager_id") @db.Uuid
+  // 每位使用者必須綁定一份班表；未指定時由應用層套用預設班表
+  workScheduleId String  @map("work_schedule_id") @db.Uuid
+
+  // 以一次性密碼建立的帳號，首次登入前不得使用其他功能
+  mustChangePassword Boolean @default(true) @map("must_change_password")
+
+  // 登入失敗次數限制
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department  Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  manager     User?       @relation("ManagementChain", fields: [managerId], references: [id], onDelete: SetNull)
+  subordinates User[]     @relation("ManagementChain")
+
+  workSchedule WorkSchedule @relation(fields: [workScheduleId], references: [id], onDelete: Restrict)
+
+  refreshTokens       RefreshToken[]
+  passwordTokens      PasswordToken[]
+  attendanceRecords   AttendanceRecord[]
+  leaveBalances       LeaveBalance[]
+  balanceTransactions LeaveBalanceTransaction[]
+  attachments         Attachment[]      @relation("AttachmentUploader")
+  leaveRequests       LeaveRequest[]    @relation("LeaveRequester")
+  deputyFor           LeaveRequest[]    @relation("LeaveDeputy")
+  leavesCreatedAsAdmin LeaveRequest[]   @relation("LeaveCreatedByAdmin")
+  overtimeRequests    OvertimeRequest[] @relation("OvertimeRequester")
+  overtimesRevoked    OvertimeRequest[] @relation("OvertimeRevoker")
+  approvalSteps       ApprovalStep[]    @relation("StepApprover")
+  approvalStepsActed  ApprovalStep[]    @relation("StepActor")
+  auditLogs           AuditLog[]        @relation("AuditActor")
+  settingsUpdated     SystemSettings[]  @relation("SettingsUpdater")
+
+  @@index([departmentId])
+  @@index([managerId])
+  @@index([status])
+  @@index([workScheduleId])
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// 認證
+// ---------------------------------------------------------------------------
+
+// 續期憑證。存雜湊而非明文，使登出與改密碼能即時撤銷所有工作階段。
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+// 一次性權杖：帳號邀請與密碼重設共用同一張表，以 purpose 區分。
+model PasswordToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(128)
+  purpose   String    @db.VarChar(20)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("password_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// 時間基準：班表與公司行事曆
+// ---------------------------------------------------------------------------
+
+// 班表。時刻以「距午夜的分鐘數」儲存，因為所有出勤計算都以分鐘為單位；
+// endMinute 小於 startMinute 表示跨日班。
+model WorkSchedule {
+  id                     String  @id @default(uuid()) @db.Uuid
+  name                   String  @db.VarChar(100)
+  startMinute            Int     @map("start_minute")
+  endMinute              Int     @map("end_minute")
+  // 休息時段以明確的起訖時刻表示（距午夜的分鐘數）；兩者相同表示沒有休息時段。
+  // 時數換算需要知道休息落在哪一段，上下半天也以此為分界。
+  breakStartMinute       Int     @default(0) @map("break_start_minute")
+  breakEndMinute         Int     @default(0) @map("break_end_minute")
+  lateGraceMinutes       Int     @default(0) @map("late_grace_minutes")
+  earlyLeaveGraceMinutes Int     @default(0) @map("early_leave_grace_minutes")
+  // 一週工作日，0（週日）至 6（週六）
+  workdays               Int[]   @map("workdays")
+  isDefault              Boolean @default(false) @map("is_default")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users User[]
+
+  @@map("work_schedules")
+}
+
+// 公司行事曆。覆寫班表的工作日設定，同一日期只能有一筆。
+model Holiday {
+  id        String   @id @default(uuid()) @db.Uuid
+  date      DateTime @unique @db.Date
+  name      String   @db.VarChar(100)
+  type      String   @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([date])
+  @@map("holidays")
+}
+
+// ---------------------------------------------------------------------------
+// 出勤
+// ---------------------------------------------------------------------------
+
+// 打卡紀錄。每位使用者每個工作日最多一筆，由唯一索引保證。
+// 「缺勤」（該工作日完全無打卡）不建立資料列，由報表在查詢時推導。
+model AttendanceRecord {
+  id       String   @id @default(uuid()) @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  // 業務日期：打卡時間在 Asia/Taipei 下所屬的日期，跨日班以上班日為準
+  workDate DateTime @map("work_date") @db.Date
+
+  clockInAt  DateTime? @map("clock_in_at") @db.Timestamptz(3)
+  clockOutAt DateTime? @map("clock_out_at") @db.Timestamptz(3)
+  // 僅記錄來源 IP 供查核，不因此拒絕打卡。長度足以容納 IPv6
+  clockInIp  String?   @map("clock_in_ip") @db.VarChar(45)
+  clockOutIp String?   @map("clock_out_ip") @db.VarChar(45)
+
+  workMinutes Int?   @map("work_minutes")
+  status      String @db.VarChar(30)
+
+  isManuallyAdjusted Boolean @default(false) @map("is_manually_adjusted")
+  note               String? @db.VarChar(200)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workDate])
+  @@index([workDate])
+  @@index([userId, workDate, status])
+  @@map("attendance_records")
+}
+
+// ---------------------------------------------------------------------------
+// 假別與額度
+// ---------------------------------------------------------------------------
+
+// 假別。code 建立後不可變更；顯示名稱由前端語系字典依 code 查表，
+// 只有管理者新增的自訂假別才使用 customName（屬使用者輸入資料，不翻譯）。
+model LeaveType {
+  id                    String  @id @default(uuid()) @db.Uuid
+  code                  String  @unique @db.VarChar(50)
+  isSystem              Boolean @default(false) @map("is_system")
+  isActive              Boolean @default(true) @map("is_active")
+  deductsBalance        Boolean @default(true) @map("deducts_balance")
+  requiresAttachment    Boolean @default(false) @map("requires_attachment")
+  minimumUnitMinutes    Int     @default(60) @map("minimum_unit_minutes")
+  /// 單次申請不得低於的時數下限
+  minimumLeaveMinutes   Int      @default(60) @map("minimum_leave_minutes")
+  /// 該假別允許的請假單位代碼
+  allowedUnits          String[] @default(["full_day", "half_day_am", "half_day_pm", "hourly"]) @map("allowed_units")
+  requiredDaysInAdvance Int     @default(0) @map("required_days_in_advance")
+  customName            String? @map("custom_name") @db.VarChar(100)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  balances      LeaveBalance[]
+  transactions  LeaveBalanceTransaction[]
+  leaveRequests LeaveRequest[]
+
+  @@index([isActive])
+  @@map("leave_types")
+}
+
+// 假別額度。時數一律以整數分鐘儲存。
+// 可用時數＝grantedMinutes - usedMinutes，其非負性由 CHECK 約束保證。
+model LeaveBalance {
+  id          String @id @default(uuid()) @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+  leaveTypeId String @map("leave_type_id") @db.Uuid
+
+  periodStart DateTime @map("period_start") @db.Date
+  periodEnd   DateTime @map("period_end") @db.Date
+  expiresAt   DateTime @map("expires_at") @db.Date
+
+  grantedMinutes Int @map("granted_minutes")
+  usedMinutes    Int @default(0) @map("used_minutes")
+
+  // statutory（法定核給）/ overtime_conversion（加班轉入）/ manual（人工調整）
+  source String @db.VarChar(30)
+
+  // 遞延與失效。已遞延過的額度到期時不得再遞延，一律失效
+  isDeferred  Boolean   @default(false) @map("is_deferred")
+  deferredAt  DateTime? @map("deferred_at") @db.Timestamptz(3)
+  isForfeited Boolean   @default(false) @map("is_forfeited")
+  forfeitedAt DateTime? @map("forfeited_at") @db.Timestamptz(3)
+  // 失效時記錄應折發工資或加班費的時數
+  forfeitedMinutes Int? @map("forfeited_minutes")
+
+  // 來源為加班轉入時，指向產生此額度的加班單。一張加班單最多產生一筆額度
+  sourceOvertimeRequestId String? @unique @map("source_overtime_request_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  sourceOvertimeRequest OvertimeRequest? @relation(fields: [sourceOvertimeRequestId], references: [id], onDelete: SetNull)
+
+  transactions LeaveBalanceTransaction[]
+
+  // 扣抵時依到期日由近至遠排序，此索引支撐該查詢
+  @@index([userId, leaveTypeId, isForfeited, expiresAt])
+  @@index([expiresAt, isForfeited])
+  @@map("leave_balances")
+}
+
+// 額度異動分類帳。只增不改，用以還原每一筆額度的來龍去脈。
+// userId 與 leaveTypeId 為刻意的反正規化：查詢個人歷程時不需 join 額度列。
+model LeaveBalanceTransaction {
+  id          String @id @default(uuid()) @db.Uuid
+  balanceId   String @map("balance_id") @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+  leaveTypeId String @map("leave_type_id") @db.Uuid
+
+  // grant / overtime_conversion / deduction / refund / adjustment / deferral / forfeiture
+  type String @db.VarChar(30)
+  // 正值為增加，負值為扣減
+  deltaMinutes Int @map("delta_minutes")
+
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  reason     String?  @db.VarChar(500)
+
+  operatorId String? @map("operator_id") @db.Uuid
+  // 關聯單據。以型別加識別碼表示，與簽核關卡採相同做法
+  relatedRequestType String? @map("related_request_type") @db.VarChar(20)
+  relatedRequestId   String? @map("related_request_id") @db.Uuid
+
+  balance   LeaveBalance @relation(fields: [balanceId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leaveType LeaveType    @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+
+  @@index([userId, occurredAt])
+  @@index([balanceId])
+  @@index([relatedRequestType, relatedRequestId])
+  @@map("leave_balance_transactions")
+}
+
+// 特休年資級距。以資料表儲存而非寫死於程式碼：修法時新增一組生效日即可，
+// 且舊資料的核給結果仍可被還原解釋。
+model AnnualLeaveTier {
+  id               String   @id @default(uuid()) @db.Uuid
+  minServiceMonths Int      @map("min_service_months")
+  // null 表示無上限（十年以上的遞增級距）
+  maxServiceMonths Int?     @map("max_service_months")
+  grantedDays      Int      @map("granted_days")
+  // 超過上限後每滿一年加給的天數，僅最後一級使用
+  incrementDaysPerYear Int? @map("increment_days_per_year")
+  maxDays              Int? @map("max_days")
+  effectiveFrom        DateTime @map("effective_from") @db.Date
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([effectiveFrom, minServiceMonths])
+  @@index([effectiveFrom])
+  @@map("annual_leave_tiers")
+}
+
+// ---------------------------------------------------------------------------
+// 附件
+// ---------------------------------------------------------------------------
+
+// 假單附件。實體檔案存於掛載的磁碟區，此處只存中繼資料。
+// storedName 為隨機識別碼，避免以原始檔名猜測路徑。
+model Attachment {
+  id           String @id @default(uuid()) @db.Uuid
+  fileName     String @map("file_name") @db.VarChar(255)
+  storedName   String @unique @map("stored_name") @db.VarChar(255)
+  mimeType     String @map("mime_type") @db.VarChar(100)
+  sizeBytes    Int    @map("size_bytes")
+  uploadedById String @map("uploaded_by_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  uploadedBy    User           @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: Cascade)
+  leaveRequests LeaveRequest[]
+
+  @@index([uploadedById])
+  @@map("attachments")
+}
+
+// ---------------------------------------------------------------------------
+// 單據
+// ---------------------------------------------------------------------------
+
+model LeaveRequest {
+  id          String @id @default(uuid()) @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+  leaveTypeId String @map("leave_type_id") @db.Uuid
+
+  /// 建立時所選的請假單位；起訖時間仍是換算與檢查的權威來源
+  unit    String   @default("hourly") @map("unit") @db.VarChar(20)
+
+  startAt DateTime @map("start_at") @db.Timestamptz(3)
+  endAt   DateTime @map("end_at") @db.Timestamptz(3)
+  // 依班表與行事曆換算後的實際請假分鐘數，非工作日與休息時段不計入
+  totalMinutes Int @map("total_minutes")
+
+  reason String @db.VarChar(500)
+  status String @db.VarChar(20)
+
+  // 代理人。deputyStatus 為 null 表示未指定代理人
+  deputyId              String?   @map("deputy_id") @db.Uuid
+  deputyStatus          String?   @map("deputy_status") @db.VarChar(20)
+  deputyRejectionReason String?   @map("deputy_rejection_reason") @db.VarChar(500)
+  deputyRespondedAt     DateTime? @map("deputy_responded_at") @db.Timestamptz(3)
+
+  attachmentId String? @map("attachment_id") @db.Uuid
+
+  // 管理者代為建立時記錄操作者與原因
+  createdByAdminId String? @map("created_by_admin_id") @db.Uuid
+  adminReason      String? @map("admin_reason") @db.VarChar(500)
+
+  closedAt     DateTime? @map("closed_at") @db.Timestamptz(3)
+  closeReason  String?   @map("close_reason") @db.VarChar(500)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user           User        @relation("LeaveRequester", fields: [userId], references: [id], onDelete: Cascade)
+  leaveType      LeaveType   @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  deputy         User?       @relation("LeaveDeputy", fields: [deputyId], references: [id], onDelete: SetNull)
+  attachment     Attachment? @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
+  createdByAdmin User?       @relation("LeaveCreatedByAdmin", fields: [createdByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  // 支撐時段重疊檢查與代理簽核的假期區間查詢
+  @@index([userId, startAt, endAt])
+  @@index([status, startAt, endAt])
+  @@index([deputyId, deputyStatus])
+  @@map("leave_requests")
+}
+
+model OvertimeRequest {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+
+  // 加班所屬的業務日期，供單日上限檢核與報表歸戶
+  workDate DateTime @map("work_date") @db.Date
+  startAt  DateTime @map("start_at") @db.Timestamptz(3)
+  endAt    DateTime @map("end_at") @db.Timestamptz(3)
+
+  requestedMinutes Int  @map("requested_minutes")
+  // 簽核人可調降，但不得超過申請時數（由 CHECK 約束保證）
+  approvedMinutes  Int? @map("approved_minutes")
+
+  // comp_off（轉補休）/ payment（領加班費）
+  compensationType String @map("compensation_type") @db.VarChar(20)
+  reason           String @db.VarChar(500)
+  status           String @db.VarChar(20)
+
+  revokedReason String? @map("revoked_reason") @db.VarChar(500)
+  revokedById   String? @map("revoked_by_id") @db.Uuid
+
+  closedAt DateTime? @map("closed_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User  @relation("OvertimeRequester", fields: [userId], references: [id], onDelete: Cascade)
+  revokedBy User? @relation("OvertimeRevoker", fields: [revokedById], references: [id], onDelete: SetNull)
+
+  // 核准且選擇轉補休時產生的額度
+  compOffBalance LeaveBalance?
+
+  @@index([userId, status])
+  @@index([userId, workDate])
+  @@index([workDate, status])
+  @@map("overtime_requests")
+}
+
+// ---------------------------------------------------------------------------
+// 簽核
+// ---------------------------------------------------------------------------
+
+// 簽核規則。範圍欄位為 null 表示不限，區間上下限為 null 表示無界。
+// 多條同時符合時，由應用層依「假別 > 部門 > 區間」的具體程度擇一。
+model ApprovalFlowRule {
+  id          String  @id @default(uuid()) @db.Uuid
+  name        String  @db.VarChar(100)
+  requestType String  @map("request_type") @db.VarChar(20)
+  leaveTypeId String? @map("leave_type_id") @db.Uuid
+  departmentId String? @map("department_id") @db.Uuid
+
+  minMinutes Int? @map("min_minutes")
+  maxMinutes Int? @map("max_minutes")
+
+  requiredSteps Int @map("required_steps")
+  // 適用於所有情況的保底規則，不可刪除
+  isDefault Boolean @default(false) @map("is_default")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([requestType, isDefault])
+  @@map("approval_flow_rules")
+}
+
+// 簽核關卡。送單時一次展開全部關卡。
+//
+// 以 requestType + requestId 指向單據而非分兩張表：待簽清單必須跨請假與加班
+// 合併呈現並分頁，單表一次查詢即可。代價是失去資料庫層外鍵，因此單據一律
+// 只變更狀態、不做實體刪除。
+model ApprovalStep {
+  id          String @id @default(uuid()) @db.Uuid
+  requestType String @map("request_type") @db.VarChar(20)
+  requestId   String @map("request_id") @db.Uuid
+  stepOrder   Int    @map("step_order")
+
+  // 原指定簽核人
+  approverId String @map("approver_id") @db.Uuid
+  status     String @db.VarChar(20)
+
+  // 實際執行簽核者。與 approverId 不同即代表由代理人代簽
+  actedById String?   @map("acted_by_id") @db.Uuid
+  comment   String?   @db.VarChar(500)
+  actedAt   DateTime? @map("acted_at") @db.Timestamptz(3)
+
+  // 管理者改派的紀錄
+  reassignedFromId String? @map("reassigned_from_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  approver User  @relation("StepApprover", fields: [approverId], references: [id], onDelete: Restrict)
+  actedBy  User? @relation("StepActor", fields: [actedById], references: [id], onDelete: SetNull)
+
+  @@unique([requestType, requestId, stepOrder])
+  // 待簽清單的主要查詢路徑
+  @@index([approverId, status])
+  @@index([requestType, requestId])
+  @@map("approval_steps")
+}
+
+// ---------------------------------------------------------------------------
+// 稽核與系統設定
+// ---------------------------------------------------------------------------
+
+// 稽核紀錄。只增不改，記錄管理者的每一次介入操作。
+// before/after 以 JSON 保存變更前後的值，欄位增減時不需改動此表。
+model AuditLog {
+  id         String  @id @default(uuid()) @db.Uuid
+  actorId    String? @map("actor_id") @db.Uuid
+  action     String  @db.VarChar(50)
+  entityType String  @map("entity_type") @db.VarChar(50)
+  entityId   String? @map("entity_id") @db.Uuid
+
+  before Json?
+  after  Json?
+  reason String? @db.VarChar(500)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// 郵件寄送紀錄。
+// 只記錄模板代碼與收件者，絕不記錄正文 —— 一次性密碼與重設權杖不得落地。
+model EmailLog {
+  id        String @id @default(uuid()) @db.Uuid
+  recipient String @db.VarChar(255)
+  template  String @db.VarChar(50)
+  locale    String @db.VarChar(10)
+  status    String @db.VarChar(20)
+
+  errorMessage String? @map("error_message") @db.VarChar(1000)
+  attemptCount Int     @default(1) @map("attempt_count")
+
+  // 重送所需的模板資料。攜帶機密的模板（一次性密碼、重設權杖）一律留空，
+  // 這類郵件不能重送舊內容，必須改走「重新產生」的流程。
+  payload Json?
+
+  relatedRequestType String? @map("related_request_type") @db.VarChar(20)
+  relatedRequestId   String? @map("related_request_id") @db.Uuid
+
+  sentAt    DateTime? @map("sent_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([recipient])
+  @@index([relatedRequestType, relatedRequestId])
+  @@map("email_logs")
+}
+
+// 系統設定。單列資料表（id 固定為 'singleton'）。
+//
+// 這裡放的是各公司政策不同、需要管理者自行調整的值；部署層級的設定
+// （連線、密鑰、上限保護）仍留在環境變數，兩者不重疊。
+model SystemSettings {
+  id String @id @default("singleton") @db.VarChar(20)
+
+  // defer（遞延一年）/ forfeit（失效並記錄應折發時數）
+  annualLeaveExpiryMode String @default("defer") @map("annual_leave_expiry_mode") @db.VarChar(20)
+  // 補休自核准日起算的有效月數
+  compOffValidMonths    Int    @default(6) @map("comp_off_valid_months")
+
+  overtimeDailyLimitMinutes   Int @default(240) @map("overtime_daily_limit_minutes")
+  overtimeMonthlyLimitMinutes Int @default(2760) @map("overtime_monthly_limit_minutes")
+  overtimeMaxFutureDays       Int @default(30) @map("overtime_max_future_days")
+
+  // 是否強制指定代理人，以及觸發強制的請假時數門檻
+  deputyRequired                  Boolean @default(true) @map("deputy_required")
+  deputyRequiredThresholdMinutes  Int     @default(480) @map("deputy_required_threshold_minutes")
+
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  updatedBy User? @relation("SettingsUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("system_settings")
+}

@@ -1,0 +1,73 @@
+import { ApprovalStepStatus, ErrorCode, type RequestType } from '@ams/shared';
+import type { PrismaClient } from '@prisma/client';
+import { AppError } from '../../lib/app-error';
+import type { PrismaTransaction } from '../../lib/prisma';
+import { resolveApprovers } from './approver-resolution';
+import { pickRule } from './rule-matching';
+
+type Db = PrismaClient | PrismaTransaction;
+
+export interface ExpandInput {
+  requestType: RequestType;
+  requestId: string;
+  requesterId: string;
+  leaveTypeId: string | null;
+  minutes: number;
+}
+
+/**
+ * 送單時一次展開全部簽核關卡。
+ *
+ * 依規則決定關卡數、依管理鏈推導簽核人，第一關立即為待簽、其餘為等待中。
+ * 必須在建立單據的同一個交易內呼叫，避免單據存在卻沒有關卡。
+ */
+export async function expandApprovalSteps(
+  tx: Db,
+  input: ExpandInput,
+): Promise<{ approverIds: string[]; requiredSteps: number }> {
+  const requester = await tx.user.findUnique({
+    where: { id: input.requesterId },
+    select: { departmentId: true },
+  });
+  if (!requester) throw new AppError(ErrorCode.NOT_FOUND, { params: { field: 'requesterId' } });
+
+  const rules = await tx.approvalFlowRule.findMany({ where: { requestType: input.requestType } });
+  const rule = pickRule(rules, {
+    requestType: input.requestType,
+    leaveTypeId: input.leaveTypeId,
+    departmentId: requester.departmentId,
+    minutes: input.minutes,
+  });
+  if (!rule) throw new AppError(ErrorCode.NOT_FOUND, { params: { resource: 'approval_rule' } });
+
+  const approverIds = await resolveApprovers(tx, input.requesterId, rule.requiredSteps);
+
+  await tx.approvalStep.createMany({
+    data: approverIds.map((approverId, index) => ({
+      requestType: input.requestType,
+      requestId: input.requestId,
+      stepOrder: index + 1,
+      approverId,
+      status: index === 0 ? ApprovalStepStatus.PENDING : ApprovalStepStatus.WAITING,
+    })),
+  });
+
+  return { approverIds, requiredSteps: rule.requiredSteps };
+}
+
+/** 單據結案（駁回、取消、撤銷）時，讓尚未進行的關卡一併失效。 */
+export async function invalidatePendingSteps(
+  tx: Db,
+  requestType: RequestType,
+  requestId: string,
+): Promise<number> {
+  const result = await tx.approvalStep.updateMany({
+    where: {
+      requestType,
+      requestId,
+      status: { in: [ApprovalStepStatus.WAITING, ApprovalStepStatus.PENDING] },
+    },
+    data: { status: ApprovalStepStatus.INVALIDATED },
+  });
+  return result.count;
+}

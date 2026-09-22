@@ -1,0 +1,83 @@
+{
+  "title": "Leave",
+  "new": "Request leave",
+  "my": "My leave requests",
+  "detail": "Leave request",
+  "type": {
+    "annual": "Annual leave",
+    "comp_off": "Compensatory leave",
+    "personal": "Personal leave",
+    "sick": "Sick leave",
+    "marriage": "Marriage leave",
+    "bereavement": "Bereavement leave",
+    "maternity": "Maternity leave",
+    "paternity": "Paternity leave",
+    "official": "Official leave"
+  },
+  "form": {
+    "preview": "Calculate",
+    "totalMinutes": "Leave duration",
+    "available": "Available",
+    "reserved": "Reserved by pending requests",
+    "insufficient": "Insufficient balance",
+    "sufficient": "Balance is sufficient",
+    "attachmentRequired": "This leave type requires a supporting document",
+    "deputyHint": "Leave longer than {{hours}} hours requires a deputy",
+    "deputyOptional": "Deputy (optional)",
+    "breakdown": "Daily breakdown",
+    "noWorkingDay": "No working days in the selected range"
+  },
+  "cancel": {
+    "title": "Cancel request",
+    "confirm": "Cancel this leave request?",
+    "refundHint": "Cancelling an approved request refunds the deducted balance in full.",
+    "adminOnly": "The leave has already started. Please contact an administrator.",
+    "reasonRequired": "Please provide a reason"
+  },
+  "history": {
+    "title": "Approval history",
+    "step": "Step {{n}}",
+    "actedBy": "Acted by {{name}} as deputy",
+    "pendingSince": "Awaiting approval"
+  },
+  "balance": {
+    "title": "Leave balances",
+    "granted": "Granted",
+    "used": "Used",
+    "available": "Available",
+    "expiresAt": "Expires",
+    "nextExpiry": "{{minutes}} expiring on {{date}}",
+    "history": "Transaction history",
+    "source": {
+      "statutory": "Statutory",
+      "overtime_conversion": "From overtime",
+      "manual": "Manual"
+    },
+    "transaction": {
+      "grant": "Grant",
+      "overtime_conversion": "From overtime",
+      "deduction": "Deduction",
+      "refund": "Refund",
+      "adjustment": "Adjustment",
+      "deferral": "Deferral",
+      "forfeiture": "Forfeiture"
+    },
+    "deferred": "Deferred",
+    "forfeited": "Forfeited"
+  },
+  "attachment": {
+    "upload": "Upload attachment",
+    "hint": "JPG, PNG, WebP or PDF up to {{mb}} MB"
+  },
+  "unit": {
+    "label": "Leave unit",
+    "full_day": "Full day",
+    "half_day_am": "Morning half day",
+    "half_day_pm": "Afternoon half day",
+    "hourly": "Hourly",
+    "derivedPeriod": "Derived from the work schedule: {{start}} – {{end}}",
+    "derivedHint": "Full-day and half-day periods come from the work schedule; no time entry needed.",
+    "singleDateOnly": "This unit applies to a single date only",
+    "noneAllowed": "This leave type has no leave unit enabled"
+  }
+}

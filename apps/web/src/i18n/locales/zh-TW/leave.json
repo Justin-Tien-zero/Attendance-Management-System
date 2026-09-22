@@ -1,0 +1,83 @@
+{
+  "title": "請假",
+  "new": "申請請假",
+  "my": "我的假單",
+  "detail": "假單詳情",
+  "type": {
+    "annual": "特休",
+    "comp_off": "補休",
+    "personal": "事假",
+    "sick": "病假",
+    "marriage": "婚假",
+    "bereavement": "喪假",
+    "maternity": "產假",
+    "paternity": "陪產假",
+    "official": "公假"
+  },
+  "form": {
+    "preview": "試算時數",
+    "totalMinutes": "請假時數",
+    "available": "可用額度",
+    "reserved": "待簽核佔用",
+    "insufficient": "可用額度不足",
+    "sufficient": "額度足夠",
+    "attachmentRequired": "此假別需上傳證明文件",
+    "deputyHint": "超過 {{hours}} 小時的請假必須指定代理人",
+    "deputyOptional": "代理人（選填）",
+    "breakdown": "逐日明細",
+    "noWorkingDay": "所選區間沒有工作日"
+  },
+  "cancel": {
+    "title": "取消假單",
+    "confirm": "確定要取消這張假單嗎？",
+    "refundHint": "已核准的假單取消後，已扣抵的額度會全額回補。",
+    "adminOnly": "假期已開始，請聯繫管理者處理",
+    "reasonRequired": "請填寫取消原因"
+  },
+  "history": {
+    "title": "簽核歷程",
+    "step": "第 {{n}} 關",
+    "actedBy": "由 {{name}} 代簽",
+    "pendingSince": "等待簽核"
+  },
+  "balance": {
+    "title": "假別額度",
+    "granted": "核給",
+    "used": "已使用",
+    "available": "可用",
+    "expiresAt": "到期日",
+    "nextExpiry": "最近到期 {{minutes}} 於 {{date}}",
+    "history": "異動歷程",
+    "source": {
+      "statutory": "法定核給",
+      "overtime_conversion": "加班轉入",
+      "manual": "人工調整"
+    },
+    "transaction": {
+      "grant": "核給",
+      "overtime_conversion": "加班轉入",
+      "deduction": "請假扣抵",
+      "refund": "回補",
+      "adjustment": "人工調整",
+      "deferral": "遞延",
+      "forfeiture": "失效"
+    },
+    "deferred": "已遞延",
+    "forfeited": "已失效"
+  },
+  "attachment": {
+    "upload": "上傳附件",
+    "hint": "允許 JPG、PNG、WebP、PDF，上限 {{mb}} MB"
+  },
+  "unit": {
+    "label": "請假單位",
+    "full_day": "整天",
+    "half_day_am": "上半天",
+    "half_day_pm": "下半天",
+    "hourly": "小時假",
+    "derivedPeriod": "系統依班表帶出：{{start}} ~ {{end}}",
+    "derivedHint": "整天與半天的時間由班表決定，不需自行選擇時刻。",
+    "singleDateOnly": "此單位僅能申請單一日期",
+    "noneAllowed": "此假別未開放任何請假單位"
+  }
+}

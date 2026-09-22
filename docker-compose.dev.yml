@@ -1,0 +1,53 @@
+# ============================================================================
+# 開發環境 override。
+#
+# 用法：
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile dev up -d --build
+#   （或 npm run docker:dev）
+#
+# 與基礎檔的差異：
+#   - api / web 改用 development 建置階段，掛載原始碼並啟用熱重載
+#   - web 直接跑 Vite dev server（含 HMR），不經 nginx
+#   - --profile dev 會一併啟動 mailpit
+# ============================================================================
+
+services:
+  api:
+    build:
+      target: development
+    environment:
+      NODE_ENV: development
+    volumes:
+      # 掛載原始碼：修改後 tsx watch 會自動重載
+      - ./apps/api/src:/app/apps/api/src
+      - ./apps/api/prisma:/app/apps/api/prisma
+      - ./packages/shared/src:/app/packages/shared/src
+      - ./tsconfig.base.json:/app/tsconfig.base.json:ro
+      # 附件維持使用具名磁碟區
+      - uploads_data:${UPLOAD_DIR}
+      # node_modules 由映像提供，不被主機目錄覆蓋
+      - /app/node_modules
+      - /app/apps/api/node_modules
+      - /app/packages/shared/node_modules
+    command: ['npm', 'run', 'dev', '--workspace', '@ams/api']
+
+  web:
+    build:
+      target: development
+    environment:
+      NODE_ENV: development
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    volumes:
+      - ./apps/web/src:/app/apps/web/src
+      - ./apps/web/index.html:/app/apps/web/index.html
+      - ./apps/web/vite.config.ts:/app/apps/web/vite.config.ts
+      - ./packages/shared/src:/app/packages/shared/src
+      - ./tsconfig.base.json:/app/tsconfig.base.json:ro
+      - /app/node_modules
+      - /app/apps/web/node_modules
+      - /app/packages/shared/node_modules
+    # 基礎檔已把 WEB_PORT 綁到 nginx 的 80，這裡必須用 !override 取代而非追加，
+    # 否則同一個主機埠會被綁兩次而啟動失敗
+    ports: !override
+      - '${WEB_PORT:-3000}:3000'
+    command: ['npm', 'run', 'dev', '--workspace', '@ams/web', '--', '--host', '0.0.0.0']

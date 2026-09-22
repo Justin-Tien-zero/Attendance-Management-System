@@ -1,0 +1,9 @@
+node_modules
+dist
+build
+coverage
+package-lock.json
+
+# 由 OpenSpec 與 Claude Code 管理的文件，不套用本專案的格式規則
+.claude/
+openspec/

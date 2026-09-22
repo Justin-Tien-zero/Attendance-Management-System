@@ -1,0 +1,20 @@
+{
+  "title": "報表",
+  "monthly": "月度出勤報表",
+  "department": "部門出勤報表",
+  "anomalies": "異常出勤",
+  "balances": "假別額度總覽",
+  "daily": "逐日明細",
+  "workingDay": "工作日",
+  "holiday": "假日",
+  "exportHint": "匯出範圍與目前篩選條件一致",
+  "anomalyType": {
+    "late": "遲到",
+    "early_leave": "早退",
+    "missing_punch": "缺卡",
+    "absent": "缺勤"
+  },
+  "expiringWithin": "{{days}} 天內到期",
+  "includeInactive": "含非在職",
+  "tooManyRows": "匯出筆數超過上限 {{max}}，請縮小查詢範圍"
+}

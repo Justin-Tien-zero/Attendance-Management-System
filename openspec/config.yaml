@@ -1,0 +1,77 @@
+schema: spec-driven
+
+context: |
+  Domain: 企業內部出缺勤管理系統（Attendance Management System）。
+  員工線上打卡、請假／加班申請與多關卡簽核、特休與補休額度管理、代理人制度、
+  月度報表與 CSV 匯出；管理者維護使用者，新增使用者時以 Email 寄送一次性登入密碼。
+
+  Current state: 系統已完整實作並可運行，非 greenfield。
+  openspec/specs/ 有 13 個 capability（approval-workflow、attendance-clocking、
+  authentication、deputy、email-notification、i18n、leave-balance、leave-request、
+  overtime-request、platform-infrastructure、reporting、user-management、work-calendar），
+  描述系統現行的應有行為。新的 change 幾乎都是修改既有 capability 的 delta，
+  撰寫 MODIFIED 區塊前務必先讀該 capability 的主規格全文。
+
+  Tech stack:
+  - Monorepo，npm workspaces：apps/api、apps/web、packages/shared。Node >= 22
+  - 前端：React 18 + Vite + TypeScript + Ant Design 5 + TanStack Query + react-i18next
+  - 後端：Express 4 + TypeScript + zod
+  - 資料庫：PostgreSQL 16 + Prisma（19 個 model；migration 以 scripts/new-migration.mjs 產生，
+    因為 prisma migrate dev 需要互動確認）
+  - Email：nodemailer；開發用 Mailpit 容器，環境變數可切正式 SMTP
+  - 容器：docker-compose（db / pgadmin / mailpit / api / web）
+
+  Code layout:
+  - packages/shared 是前後端的契約：zod schema、列舉、錯誤代碼、DTO 型別。
+    後端用它驗證請求，前端用它建構請求與翻譯錯誤
+  - apps/api/src/modules/<領域>/ 一個領域一個資料夾；每個模組匯出 create<X>Router(deps)，
+    由 src/routes/index.ts 統一掛載，deps 為 { env, logger, prisma, mailer } 的依賴注入
+  - apps/web/src/api/*.ts 集中所有 API 呼叫；pages/ 依領域分頁面
+
+  Conventions（這些會直接影響 requirement 的寫法）:
+  - 全專案 TypeScript 嚴格模式；程式碼註解與 OpenSpec artifact 一律繁體中文
+  - API 錯誤回應為 { error: { code, params?, fields? } }，伺服端 MUST NOT 回傳顯示文字。
+    新增錯誤情境＝在 shared 新增錯誤代碼 ＋ 在 zh-TW 與 en 兩份 errors.json 都加訊息
+  - 資料庫只存代碼形式的列舉值（假別、單據狀態、出勤狀態、角色、請假單位），
+    MUST NOT 存顯示名稱；顯示文字一律由前端語系字典產生
+  - 使用者輸入的內容（事由、簽核意見、駁回原因）原樣儲存與顯示，不翻譯
+  - 時間點一律以 UTC timestamptz 儲存；「業務日期」是該時間點在 Asia/Taipei 下
+    所屬的日期字串。兩者語意不同，混用會讓跨日班歸戶到錯誤的日子
+  - 介面雙語 zh-TW / en，兩份字典的鍵集合必須完全相同（有自動化一致性檢查）
+  - Ant Design 以 ConfigProvider locale 連動語系
+
+  Domain rules:
+  - 角色僅 admin / employee；主管身分由 users.manager_id 組織階層遞迴推導
+  - 簽核為多關卡 approval_steps，關卡數依 approval_flow_rules（單據類型／假別／部門／
+    時數區間）於送單時一次展開；最後一關核准才實際扣抵額度
+  - 班表（work_schedules）是打卡判定、請假時數換算、加班檢核與報表共用的唯一依據。
+    休息時段以明確的起訖時刻記錄，不做位置推測；上下半天以休息時段為分界，
+    因此休息不在班次正中央時上下半天時數不相等
+  - 請假單位為整天／上半天／下半天／小時假；只有小時假需要使用者輸入時刻，
+    其餘由班表推導。單據存下的 startAt / endAt 才是權威時間，unit 僅記錄輸入方式
+  - 特休依台灣勞基法年資級距自動核給，含遞延與到期；管理者可手動調整並留稽核紀錄
+  - 加班核准後依申請時選擇轉補休（設到期日）或領加班費
+  - 打卡為純網頁按鈕，記錄時間與來源 IP（僅記錄不阻擋）
+  - 代理人需按「接受」才生效；簽核人假期內的待簽件自動轉給已接受的代理人
+
+  Testing: 單元測試（純函式、zod schema、語系一致性）與整合測試（supertest ＋ 真實
+  PostgreSQL，序列執行）分開。目前 301 個單元測試、387 個整合測試。
+  整合測試的 globalSetup 會在測試資料庫跑 migrate deploy，遺漏的 migration 會在此被抓到。
+
+rules:
+  proposal:
+    - 明確列出 Non-goals 與 Assumptions
+    - Modified Capabilities 必須使用 openspec/specs/ 下既有的確切路徑，不可自創近似名稱
+    - 破壞性變更（API 契約、資料庫欄位移除）標記為 BREAKING 並說明既有資料如何遷移
+  specs:
+    - MODIFIED 區塊必須包含該 requirement 的完整內容，含所有存續的 scenario；
+      漏掉既有 scenario 會在 archive 時被拒絕
+    - Requirement 描述外部可觀察的行為，不寫函式名稱、套件選擇或實作步驟
+    - 錯誤情境以「系統拒絕並回傳 X 的錯誤代碼」描述，不寫錯誤訊息文字
+  design:
+    - 每個決策附上替代方案與否決理由
+    - 涉及資料庫欄位變更時必須寫 Migration Plan，說明既有資料如何回填
+  tasks:
+    - 依「共用型別 → 資料庫與遷移 → 後端領域功能 → 前端 → 端對端驗證」順序排列
+    - 每項任務都要寫明如何驗證完成（測試、指令或可觀察的行為）
+    - 新增顯示文字或錯誤代碼的任務，必須同時涵蓋 zh-TW 與 en 兩份字典

@@ -1,0 +1,14 @@
+{
+  "title": "加班",
+  "new": "申請加班",
+  "my": "我的加班單",
+  "detail": "加班單詳情",
+  "compensation": { "label": "補償方式", "comp_off": "轉補休", "payment": "領加班費" },
+  "form": {
+    "requestedMinutes": "申請時數",
+    "approvedMinutes": "核准時數",
+    "hint": "加班時段不得與正常班表重疊；假日整日皆可申請。"
+  },
+  "revoke": { "title": "撤銷加班單", "hint": "已轉入的補休會一併扣回；補休已被使用則無法撤銷。" },
+  "cancel": { "confirm": "確定要取消這張加班單嗎？" }
+}

@@ -1,0 +1,163 @@
+# ============================================================================
+# 出缺勤管理系統 — 基礎容器編排（正式環境組態）
+#
+# 開發環境請一併套用 docker-compose.dev.yml：
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile dev up -d --build
+#
+# 正式環境（不含開發用收信匣）：
+#   docker compose up -d --build
+# ============================================================================
+
+name: ams
+
+services:
+  # --------------------------------------------------------------------------
+  # PostgreSQL。具名磁碟區保存資料，健康檢查供 api 等待就緒。
+  # --------------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # 以 UTC 執行，時區換算一律由應用層負責。
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # --------------------------------------------------------------------------
+  # pgAdmin。以 servers.json 預先註冊 db 連線，登入後無需手動新增伺服器。
+  # --------------------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:9.18
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      # 單人使用的內部工具，關閉主密碼可少一道登入步驟。
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+      # 內部開發工具，不需要每次啟動連網比對版本
+      PGADMIN_CONFIG_UPGRADE_CHECK_ENABLED: 'False'
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      # 供 entrypoint 產生 servers.json 與 pgpass，與 .env 維持單一來源
+      PG_TARGET_HOST: db
+      PG_TARGET_PORT: '5432'
+      PG_TARGET_DB: ${POSTGRES_DB}
+      PG_TARGET_USER: ${POSTGRES_USER}
+      PG_TARGET_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - '${PGADMIN_PORT:-5050}:80'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./docker/pgadmin/entrypoint.sh:/usr/local/bin/pgadmin-entrypoint.sh:ro
+    entrypoint: ['/bin/sh', '/usr/local/bin/pgadmin-entrypoint.sh']
+
+  # --------------------------------------------------------------------------
+  # Mailpit：開發用假 SMTP 與網頁收信匣。
+  # 掛在 dev profile 之下，正式環境啟動時不會被建立。
+  # --------------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    profiles: ['dev']
+    environment:
+      MP_MAX_MESSAGES: 5000
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      - '${MAILPIT_UI_PORT:-8025}:8025'
+      - '1025:1025'
+
+  # --------------------------------------------------------------------------
+  # 後端 API。啟動時先套用資料庫結構與初始資料，成功後才開始服務。
+  # --------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      target: production
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      APP_TIMEZONE: ${APP_TIMEZONE}
+      DEFAULT_LOCALE: ${DEFAULT_LOCALE}
+      DATABASE_URL: ${DATABASE_URL}
+      API_PORT: ${API_PORT:-4000}
+      APP_BASE_URL: ${APP_BASE_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      ACCESS_TOKEN_TTL_MINUTES: ${ACCESS_TOKEN_TTL_MINUTES}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS}
+      PASSWORD_MIN_LENGTH: ${PASSWORD_MIN_LENGTH}
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS}
+      LOGIN_LOCKOUT_MINUTES: ${LOGIN_LOCKOUT_MINUTES}
+      PASSWORD_RESET_TTL_HOURS: ${PASSWORD_RESET_TTL_HOURS}
+      DEFAULT_ADMIN_EMAIL: ${DEFAULT_ADMIN_EMAIL}
+      DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD}
+      DEFAULT_ADMIN_NAME: ${DEFAULT_ADMIN_NAME}
+      DEFAULT_ADMIN_EMPLOYEE_NO: ${DEFAULT_ADMIN_EMPLOYEE_NO}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_SECURE: ${SMTP_SECURE}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS}
+      UPLOAD_DIR: ${UPLOAD_DIR}
+      UPLOAD_MAX_BYTES: ${UPLOAD_MAX_BYTES}
+      UPLOAD_ALLOWED_MIME_TYPES: ${UPLOAD_ALLOWED_MIME_TYPES}
+      EXPORT_MAX_ROWS: ${EXPORT_MAX_ROWS}
+      BALANCE_MAINTENANCE_CRON: ${BALANCE_MAINTENANCE_CRON}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED}
+    ports:
+      - '${API_PORT:-4000}:${API_PORT:-4000}'
+    volumes:
+      # 假單附件。具名磁碟區，容器重建不會遺失，需納入備份。
+      - uploads_data:${UPLOAD_DIR}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:' + (process.env.API_PORT || 4000) + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+
+  # --------------------------------------------------------------------------
+  # 前端。正式組態下由 nginx 提供建置後的靜態產物。
+  # --------------------------------------------------------------------------
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      target: production
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '${WEB_PORT:-3000}:80'
+
+volumes:
+  db_data:
+  pgadmin_data:
+  uploads_data:

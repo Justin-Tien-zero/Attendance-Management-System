@@ -1,0 +1,155 @@
+import { RequestStatus, RequestType, type Locale } from '@ams/shared';
+import type { PrismaClient } from '@prisma/client';
+import type { Env } from '../../config/env';
+import { formatDateTime, formatMinutes } from '../../lib/datetime';
+import type { MailPort } from '../mail/mail-port';
+import type { ActResult } from './approval.service';
+
+/**
+ * 簽核相關通知。
+ *
+ * 一律在交易提交之後呼叫：寄信失敗不得影響已成立的簽核結果。
+ */
+
+interface RequestSummary {
+  requesterId: string;
+  requesterName: string;
+  requesterEmail: string;
+  requesterLocale: Locale;
+  leaveTypeCode: string | null;
+  startAt: Date;
+  endAt: Date;
+  minutes: number;
+  url: string;
+}
+
+async function summarize(
+  prisma: PrismaClient,
+  env: Env,
+  requestType: RequestType,
+  requestId: string,
+): Promise<RequestSummary | null> {
+  if (requestType === RequestType.LEAVE) {
+    const r = await prisma.leaveRequest.findUnique({
+      where: { id: requestId },
+      include: { user: true, leaveType: { select: { code: true } } },
+    });
+    if (!r) return null;
+    return {
+      requesterId: r.userId,
+      requesterName: r.user.name,
+      requesterEmail: r.user.email,
+      requesterLocale: r.user.locale as Locale,
+      leaveTypeCode: r.leaveType.code,
+      startAt: r.startAt,
+      endAt: r.endAt,
+      minutes: r.totalMinutes,
+      url: env.APP_BASE_URL + '/leaves/' + r.id,
+    };
+  }
+  const r = await prisma.overtimeRequest.findUnique({
+    where: { id: requestId },
+    include: { user: true },
+  });
+  if (!r) return null;
+  return {
+    requesterId: r.userId,
+    requesterName: r.user.name,
+    requesterEmail: r.user.email,
+    requesterLocale: r.user.locale as Locale,
+    leaveTypeCode: null,
+    startAt: r.startAt,
+    endAt: r.endAt,
+    minutes: r.approvedMinutes ?? r.requestedMinutes,
+    url: env.APP_BASE_URL + '/overtimes/' + r.id,
+  };
+}
+
+const period = (s: RequestSummary, locale: string) =>
+  formatDateTime(s.startAt, locale) + ' - ' + formatDateTime(s.endAt, locale);
+
+/** 通知指定簽核人有待簽事項。 */
+export async function notifyPendingApprover(
+  prisma: PrismaClient,
+  env: Env,
+  mailer: MailPort,
+  requestType: RequestType,
+  requestId: string,
+  approverId: string,
+): Promise<void> {
+  const [summary, approver] = await Promise.all([
+    summarize(prisma, env, requestType, requestId),
+    prisma.user.findUnique({ where: { id: approverId } }),
+  ]);
+  if (!summary || !approver) return;
+  const locale = approver.locale as Locale;
+
+  await mailer.send({
+    to: approver.email,
+    locale,
+    template: 'approval_pending',
+    data: {
+      approverName: approver.name,
+      requesterName: summary.requesterName,
+      requestKind: requestType,
+      leaveTypeName: summary.leaveTypeCode,
+      period: period(summary, locale),
+      duration: formatMinutes(summary.minutes, locale),
+      requestUrl: summary.url,
+    },
+    relatedRequestType: requestType,
+    relatedRequestId: requestId,
+  });
+}
+
+/** 依簽核結果通知相關人：下一關簽核人、或申請人（核准／駁回）。 */
+export async function notifyAfterAction(
+  prisma: PrismaClient,
+  env: Env,
+  mailer: MailPort,
+  result: ActResult,
+  approverName: string,
+): Promise<void> {
+  if (!result.finalized && result.nextApproverId) {
+    await notifyPendingApprover(
+      prisma,
+      env,
+      mailer,
+      result.requestType,
+      result.requestId,
+      result.nextApproverId,
+    );
+    return;
+  }
+
+  const summary = await summarize(prisma, env, result.requestType, result.requestId);
+  if (!summary) return;
+  const locale = summary.requesterLocale;
+  const common = {
+    requesterName: summary.requesterName,
+    requestKind: result.requestType,
+    leaveTypeName: summary.leaveTypeCode,
+    period: period(summary, locale),
+    requestUrl: summary.url,
+  };
+
+  if (result.requestStatus === RequestStatus.APPROVED) {
+    await mailer.send({
+      to: summary.requesterEmail,
+      locale,
+      template: 'approval_approved',
+      data: { ...common, duration: formatMinutes(summary.minutes, locale) },
+      relatedRequestType: result.requestType,
+      relatedRequestId: result.requestId,
+    });
+  } else if (result.requestStatus === RequestStatus.REJECTED) {
+    await mailer.send({
+      to: summary.requesterEmail,
+      locale,
+      template: 'approval_rejected',
+      data: { ...common, approverName, comment: result.step.comment ?? '' },
+      relatedRequestType: result.requestType,
+      relatedRequestId: result.requestId,
+    });
+  }
+}

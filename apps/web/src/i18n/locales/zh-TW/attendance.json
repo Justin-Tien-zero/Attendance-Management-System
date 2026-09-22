@@ -1,0 +1,46 @@
+{
+  "clock": {
+    "title": "今日打卡",
+    "clockIn": "上班打卡",
+    "clockOut": "下班打卡",
+    "done": "今日打卡已完成",
+    "nonWorkingDay": "今天不是工作日",
+    "clockedInAt": "上班時間 {{time}}",
+    "clockedOutAt": "下班時間 {{time}}",
+    "success": "打卡成功",
+    "workMinutes": "工作時數"
+  },
+  "status": {
+    "normal": "正常",
+    "late": "遲到",
+    "early_leave": "早退",
+    "late_and_early_leave": "遲到且早退",
+    "missing_punch": "缺卡",
+    "non_working_day": "非工作日",
+    "absent": "缺勤"
+  },
+  "list": {
+    "title": "出勤紀錄",
+    "my": "我的出勤",
+    "department": "部門出勤",
+    "adjusted": "人工調整",
+    "ip": "來源 IP"
+  },
+  "adjust": {
+    "title": "補登／修正打卡",
+    "hint": "補登或修正後會重新判定狀態並留下稽核紀錄。",
+    "reasonRequired": "必須填寫修改原因"
+  },
+  "summary": {
+    "expectedDays": "應出勤日數",
+    "attendedDays": "實際出勤",
+    "workMinutes": "總工時",
+    "lateCount": "遲到",
+    "earlyLeaveCount": "早退",
+    "missingPunchDays": "缺卡",
+    "absentDays": "缺勤",
+    "leaveMinutes": "請假",
+    "overtimeMinutes": "加班",
+    "times": "{{count}} 次"
+  }
+}
