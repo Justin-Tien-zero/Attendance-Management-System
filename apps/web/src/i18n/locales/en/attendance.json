@@ -42,5 +42,27 @@
     "leaveMinutes": "Leave",
     "overtimeMinutes": "Overtime",
     "times": "{{count}} times"
+  },
+  "missingPunch": {
+    "title": "Punch correction",
+    "new": "Request correction",
+    "my": "My corrections",
+    "detail": "Correction detail",
+    "side": {
+      "label": "Which punch",
+      "clock_in": "Clock in",
+      "clock_out": "Clock out"
+    },
+    "punchTime": "Corrected time",
+    "workDate": "Date",
+    "corrected": "Corrected",
+    "quotaUsed": "{{used}} / {{limit}} used this month",
+    "quotaUnlimited": "No monthly limit",
+    "quotaRemaining": "{{remaining}} left",
+    "deadlineHint": "Only records from the last {{days}} days can be corrected",
+    "deadlineUnlimited": "No date limit",
+    "scheduleHint": "Company policy sets the corrected time to the scheduled {{time}}",
+    "cancelConfirm": "Cancel this correction request?",
+    "applyFor": "Request a correction for {{date}}"
   }
 }

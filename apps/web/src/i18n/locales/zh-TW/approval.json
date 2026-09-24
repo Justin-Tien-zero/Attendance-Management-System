@@ -2,7 +2,11 @@
   "title": "待簽核",
   "count": "{{count}} 件待簽",
   "empty": "目前沒有待簽核的單據",
-  "requestType": { "leave": "請假單", "overtime": "加班單" },
+  "requestType": {
+    "leave": "請假單",
+    "overtime": "加班單",
+    "missing_punch": "補卡申請"
+  },
   "progress": "第 {{step}} / {{total}} 關",
   "delegated": "代理簽核",
   "onBehalfOf": "代 {{name}} 簽核",

@@ -74,6 +74,7 @@ export function DepartmentReportPage() {
     num('earlyLeaveCount'),
     num('missingPunchDays'),
     num('absentDays'),
+    num('correctedDays'),
     num('leaveMinutes', (v) => fmtMinutes(t, v)),
     num('overtimeMinutes', (v) => fmtMinutes(t, v)),
   ];

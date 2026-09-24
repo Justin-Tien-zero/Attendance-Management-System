@@ -45,6 +45,9 @@ export async function buildLeaveOrg(t: TestApp) {
     data: { name: '預設加班', requestType: 'overtime', requiredSteps: 1, isDefault: true },
   });
   await prisma.approvalFlowRule.create({
+    data: { name: '預設補卡', requestType: 'missing_punch', requiredSteps: 1, isDefault: true },
+  });
+  await prisma.approvalFlowRule.create({
     data: {
       name: '特休長假',
       requestType: 'leave',

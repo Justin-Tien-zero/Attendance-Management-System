@@ -87,6 +87,7 @@ model User {
   deputyFor           LeaveRequest[]    @relation("LeaveDeputy")
   leavesCreatedAsAdmin LeaveRequest[]   @relation("LeaveCreatedByAdmin")
   overtimeRequests    OvertimeRequest[] @relation("OvertimeRequester")
+  missingPunchRequests MissingPunchRequest[] @relation("MissingPunchRequester")
   overtimesRevoked    OvertimeRequest[] @relation("OvertimeRevoker")
   approvalSteps       ApprovalStep[]    @relation("StepApprover")
   approvalStepsActed  ApprovalStep[]    @relation("StepActor")
@@ -199,13 +200,19 @@ model AttendanceRecord {
   workMinutes Int?   @map("work_minutes")
   status      String @db.VarChar(30)
 
+  // 管理者直接補登所留下的標記
   isManuallyAdjusted Boolean @default(false) @map("is_manually_adjusted")
-  note               String? @db.VarChar(200)
+  /// 由已核准的補卡申請寫入時指向該單；為 null 表示非補卡而來。
+  /// 以外鍵而非布林旗標記錄，報表統計補卡次數時直接數非空的日數，
+  /// 也能從出勤紀錄追回是哪一張單造成的。
+  correctedByRequestId String? @map("corrected_by_request_id") @db.Uuid
+  note                 String? @db.VarChar(200)
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  correctedByRequest MissingPunchRequest?  @relation(fields: [correctedByRequestId], references: [id], onDelete: SetNull)
 
   @@unique([userId, workDate])
   @@index([workDate])
@@ -573,6 +580,40 @@ model EmailLog {
 //
 // 這裡放的是各公司政策不同、需要管理者自行調整的值；部署層級的設定
 // （連線、密鑰、上限保護）仍留在環境變數，兩者不重疊。
+// 補卡申請。與請假、加班並列為第三種走簽核流程的單據；
+// 簽核關卡透過 approval_steps 的 requestType + requestId 指向此表。
+model MissingPunchRequest {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+
+  /// 要補卡的業務日期
+  workDate DateTime @map("work_date") @db.Date
+  /// clock_in（補上班卡）/ clock_out（補下班卡）
+  side     String   @db.VarChar(20)
+  /// 補登的時間點。自行輸入模式為使用者填寫，套用班表模式由伺服端填入
+  punchAt  DateTime @map("punch_at") @db.Timestamptz(3)
+
+  reason String @db.VarChar(500)
+  status String @db.VarChar(20)
+
+  closedAt    DateTime? @map("closed_at") @db.Timestamptz(3)
+  closeReason String?   @map("close_reason") @db.VarChar(500)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation("MissingPunchRequester", fields: [userId], references: [id], onDelete: Cascade)
+
+  // 核准後寫入的出勤紀錄。一張單最多對應一筆紀錄
+  correctedRecords AttendanceRecord[]
+
+  @@index([userId, status])
+  // 支撐「該月已用次數」的查詢
+  @@index([userId, workDate])
+  @@index([status, workDate])
+  @@map("missing_punch_requests")
+}
+
 model SystemSettings {
   id String @id @default("singleton") @db.VarChar(20)
 
@@ -588,6 +629,13 @@ model SystemSettings {
   // 是否強制指定代理人，以及觸發強制的請假時數門檻
   deputyRequired                  Boolean @default(true) @map("deputy_required")
   deputyRequiredThresholdMinutes  Int     @default(480) @map("deputy_required_threshold_minutes")
+
+  /// 補卡期限：補卡日期與送出日期相差的天數上限。0 表示不限
+  missingPunchDeadlineDays Int    @default(7) @map("missing_punch_deadline_days")
+  /// 每月自助補卡次數上限。0 表示不限
+  missingPunchMonthlyLimit Int    @default(3) @map("missing_punch_monthly_limit")
+  /// manual（自行輸入）/ schedule（一律套用班表時刻）
+  missingPunchTimeSource   String @default("manual") @map("missing_punch_time_source") @db.VarChar(20)
 
   updatedById String?  @map("updated_by_id") @db.Uuid
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)

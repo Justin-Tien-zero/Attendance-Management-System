@@ -1,6 +1,7 @@
 import { RequestStatus, RequestType, type Locale } from '@ams/shared';
 import type { PrismaClient } from '@prisma/client';
 import type { Env } from '../../config/env';
+import { assertNever } from '../../lib/exhaustive';
 import { formatDateTime, formatMinutes } from '../../lib/datetime';
 import type { MailPort } from '../mail/mail-port';
 import type { ActResult } from './approval.service';
@@ -29,40 +30,65 @@ async function summarize(
   requestType: RequestType,
   requestId: string,
 ): Promise<RequestSummary | null> {
-  if (requestType === RequestType.LEAVE) {
-    const r = await prisma.leaveRequest.findUnique({
-      where: { id: requestId },
-      include: { user: true, leaveType: { select: { code: true } } },
-    });
-    if (!r) return null;
-    return {
-      requesterId: r.userId,
-      requesterName: r.user.name,
-      requesterEmail: r.user.email,
-      requesterLocale: r.user.locale as Locale,
-      leaveTypeCode: r.leaveType.code,
-      startAt: r.startAt,
-      endAt: r.endAt,
-      minutes: r.totalMinutes,
-      url: env.APP_BASE_URL + '/leaves/' + r.id,
-    };
+  switch (requestType) {
+    case RequestType.LEAVE: {
+      const r = await prisma.leaveRequest.findUnique({
+        where: { id: requestId },
+        include: { user: true, leaveType: { select: { code: true } } },
+      });
+      if (!r) return null;
+      return {
+        requesterId: r.userId,
+        requesterName: r.user.name,
+        requesterEmail: r.user.email,
+        requesterLocale: r.user.locale as Locale,
+        leaveTypeCode: r.leaveType.code,
+        startAt: r.startAt,
+        endAt: r.endAt,
+        minutes: r.totalMinutes,
+        url: env.APP_BASE_URL + '/leaves/' + r.id,
+      };
+    }
+    case RequestType.OVERTIME: {
+      const r = await prisma.overtimeRequest.findUnique({
+        where: { id: requestId },
+        include: { user: true },
+      });
+      if (!r) return null;
+      return {
+        requesterId: r.userId,
+        requesterName: r.user.name,
+        requesterEmail: r.user.email,
+        requesterLocale: r.user.locale as Locale,
+        leaveTypeCode: null,
+        startAt: r.startAt,
+        endAt: r.endAt,
+        minutes: r.approvedMinutes ?? r.requestedMinutes,
+        url: env.APP_BASE_URL + '/overtimes/' + r.id,
+      };
+    }
+    case RequestType.MISSING_PUNCH: {
+      const r = await prisma.missingPunchRequest.findUnique({
+        where: { id: requestId },
+        include: { user: true },
+      });
+      if (!r) return null;
+      // 補卡沒有期間與時數：起訖都以補登的時間點表示，收件者看到的是「要補哪一刻」
+      return {
+        requesterId: r.userId,
+        requesterName: r.user.name,
+        requesterEmail: r.user.email,
+        requesterLocale: r.user.locale as Locale,
+        leaveTypeCode: null,
+        startAt: r.punchAt,
+        endAt: r.punchAt,
+        minutes: 0,
+        url: env.APP_BASE_URL + '/missing-punches/' + r.id,
+      };
+    }
+    default:
+      return assertNever(requestType, 'requestType');
   }
-  const r = await prisma.overtimeRequest.findUnique({
-    where: { id: requestId },
-    include: { user: true },
-  });
-  if (!r) return null;
-  return {
-    requesterId: r.userId,
-    requesterName: r.user.name,
-    requesterEmail: r.user.email,
-    requesterLocale: r.user.locale as Locale,
-    leaveTypeCode: null,
-    startAt: r.startAt,
-    endAt: r.endAt,
-    minutes: r.approvedMinutes ?? r.requestedMinutes,
-    url: env.APP_BASE_URL + '/overtimes/' + r.id,
-  };
 }
 
 const period = (s: RequestSummary, locale: string) =>

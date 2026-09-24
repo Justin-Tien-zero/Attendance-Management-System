@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AnnualLeaveExpiryMode } from '../enums';
+import { AnnualLeaveExpiryMode, MissingPunchTimeSource } from '../enums';
 import { paginationQuerySchema } from './common';
 
 /**
@@ -35,6 +35,12 @@ export const systemSettingsSchema = z.object({
     .int()
     .min(0)
     .max(365 * 24 * 60),
+  /** 補卡期限：補卡日期與送出日期相差的天數上限。0 表示不限 */
+  missingPunchDeadlineDays: z.coerce.number().int().min(0).max(365),
+  /** 每月自助補卡次數上限。0 表示不限 */
+  missingPunchMonthlyLimit: z.coerce.number().int().min(0).max(31),
+  /** 補卡時刻的來源：自行輸入或一律套用班表時刻 */
+  missingPunchTimeSource: z.nativeEnum(MissingPunchTimeSource),
 });
 export type SystemSettingsInput = z.infer<typeof systemSettingsSchema>;
 

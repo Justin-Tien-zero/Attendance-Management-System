@@ -42,5 +42,27 @@
     "leaveMinutes": "請假",
     "overtimeMinutes": "加班",
     "times": "{{count}} 次"
+  },
+  "missingPunch": {
+    "title": "補卡申請",
+    "new": "申請補卡",
+    "my": "我的補卡申請",
+    "detail": "補卡申請詳情",
+    "side": {
+      "label": "補哪一筆",
+      "clock_in": "上班卡",
+      "clock_out": "下班卡"
+    },
+    "punchTime": "補登時刻",
+    "workDate": "補卡日期",
+    "corrected": "經補卡",
+    "quotaUsed": "本月已用 {{used}} / {{limit}} 次",
+    "quotaUnlimited": "本月補卡次數不限",
+    "quotaRemaining": "尚可補 {{remaining}} 次",
+    "deadlineHint": "僅能補 {{days}} 天內的紀錄",
+    "deadlineUnlimited": "補卡日期不限",
+    "scheduleHint": "依公司設定，補登時刻一律套用班表的 {{time}}",
+    "cancelConfirm": "確定要取消這張補卡申請嗎？",
+    "applyFor": "為 {{date}} 申請補卡"
   }
 }

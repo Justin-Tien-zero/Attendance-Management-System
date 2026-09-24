@@ -14,8 +14,11 @@ import { getSettings } from '../../lib/settings';
 import { recalculateStatus } from '../attendance/attendance.service';
 import { deductMinutes } from '../balance/balance.service';
 import { createCompOffFromOvertime } from '../balance/grant.service';
+import { assertNever } from '../../lib/exhaustive';
+import { finalizeMissingPunch } from '../attendance/missing-punch.service';
 import { resolveActingCapacity } from './delegation.service';
 import { invalidatePendingSteps } from './expand.service';
+import { closeRequest, loadRequestCore, parseRequestType } from './request-registry';
 
 /**
  * 簽核執行。
@@ -47,10 +50,8 @@ async function loadActiveStep(tx: PrismaTransaction, stepId: string) {
   const step = await tx.approvalStep.findUnique({ where: { id: stepId } });
   if (!step) throw new AppError(ErrorCode.NOT_FOUND);
 
-  const request =
-    step.requestType === RequestType.LEAVE
-      ? await tx.leaveRequest.findUnique({ where: { id: step.requestId } })
-      : await tx.overtimeRequest.findUnique({ where: { id: step.requestId } });
+  const requestType = parseRequestType(step.requestType);
+  const request = await loadRequestCore(tx, requestType, step.requestId);
   if (!request) throw new AppError(ErrorCode.NOT_FOUND);
 
   if (request.status !== RequestStatus.PENDING) {
@@ -59,7 +60,32 @@ async function loadActiveStep(tx: PrismaTransaction, stepId: string) {
   if (step.status !== ApprovalStepStatus.PENDING) {
     throw new AppError(ErrorCode.APPROVAL_STEP_NOT_ACTIVE, { params: { status: step.status } });
   }
-  return { step, request };
+  return { step, request, requestType };
+}
+
+/**
+ * 依單據類型執行最後一關的收尾。
+ *
+ * 以窮盡式 switch 撰寫：新增單據類型而漏補分支時，assertNever 會讓型別檢查失敗，
+ * 不會像先前的二元分派那樣把新型別靜默地當成加班單處理。
+ */
+async function finalizeByType(
+  tx: PrismaTransaction,
+  requestType: RequestType,
+  requestId: string,
+  input: ActInput,
+  now: Date,
+): Promise<string> {
+  switch (requestType) {
+    case RequestType.LEAVE:
+      return finalizeLeave(tx, requestId, now);
+    case RequestType.OVERTIME:
+      return finalizeOvertime(tx, requestId, input.approvedMinutes, now);
+    case RequestType.MISSING_PUNCH:
+      return finalizeMissingPunch(tx, requestId, now);
+    default:
+      return assertNever(requestType, 'requestType');
+  }
 }
 
 /** 請假單最後一關：扣抵額度、更新狀態、重算涵蓋日期的出勤。 */
@@ -130,13 +156,16 @@ export async function approveStep(prisma: PrismaClient, input: ActInput): Promis
   const now = input.now ?? new Date();
 
   return prisma.$transaction(async (tx) => {
-    const { step, request } = await loadActiveStep(tx, input.stepId);
+    const { step, request, requestType } = await loadActiveStep(tx, input.stepId);
 
     const capacity = await resolveActingCapacity(tx, input.actorId, step, now);
     if (!capacity.allowed) throw new AppError(ErrorCode.FORBIDDEN);
 
-    if (step.requestType === RequestType.OVERTIME && input.approvedMinutes !== undefined) {
-      const requested = (request as { requestedMinutes: number }).requestedMinutes;
+    if (requestType === RequestType.OVERTIME && input.approvedMinutes !== undefined) {
+      const { requestedMinutes: requested } = await tx.overtimeRequest.findUniqueOrThrow({
+        where: { id: step.requestId },
+        select: { requestedMinutes: true },
+      });
       if (input.approvedMinutes > requested) {
         throw new AppError(ErrorCode.APPROVED_MINUTES_EXCEED_REQUESTED, {
           params: { requestedMinutes: requested, approvedMinutes: input.approvedMinutes },
@@ -169,7 +198,7 @@ export async function approveStep(prisma: PrismaClient, input: ActInput): Promis
 
     const base = {
       step: updatedStep,
-      requestType: step.requestType as RequestType,
+      requestType,
       requestId: step.requestId,
     };
 
@@ -187,10 +216,7 @@ export async function approveStep(prisma: PrismaClient, input: ActInput): Promis
       };
     }
 
-    const requesterId =
-      step.requestType === RequestType.LEAVE
-        ? await finalizeLeave(tx, step.requestId, now)
-        : await finalizeOvertime(tx, step.requestId, input.approvedMinutes, now);
+    const requesterId = await finalizeByType(tx, requestType, step.requestId, input, now);
 
     return {
       ...base,
@@ -210,7 +236,7 @@ export async function rejectStep(
   if (!input.comment?.trim()) throw new AppError(ErrorCode.REJECTION_COMMENT_REQUIRED);
 
   return prisma.$transaction(async (tx) => {
-    const { step, request } = await loadActiveStep(tx, input.stepId);
+    const { step, request, requestType } = await loadActiveStep(tx, input.stepId);
     const capacity = await resolveActingCapacity(tx, input.actorId, step, now);
     if (!capacity.allowed) throw new AppError(ErrorCode.FORBIDDEN);
 
@@ -223,21 +249,19 @@ export async function rejectStep(
         actedAt: now,
       },
     });
-    await invalidatePendingSteps(tx, step.requestType as RequestType, step.requestId);
+    await invalidatePendingSteps(tx, requestType, step.requestId);
 
-    const closed = { status: RequestStatus.REJECTED, closedAt: now };
-    if (step.requestType === RequestType.LEAVE) {
-      await tx.leaveRequest.update({ where: { id: step.requestId }, data: closed });
-    } else {
-      await tx.overtimeRequest.update({ where: { id: step.requestId }, data: closed });
-    }
+    await closeRequest(tx, requestType, step.requestId, {
+      status: RequestStatus.REJECTED,
+      closedAt: now,
+    });
 
     return {
       step: updatedStep,
       finalized: true,
       requestStatus: RequestStatus.REJECTED,
       nextApproverId: null,
-      requestType: step.requestType as RequestType,
+      requestType,
       requestId: step.requestId,
       requesterId: (request as { userId: string }).userId,
     };

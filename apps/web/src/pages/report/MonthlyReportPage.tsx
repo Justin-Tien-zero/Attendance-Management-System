@@ -51,6 +51,7 @@ export function MonthlyReportPage() {
     },
     { key: 'missingPunchDays', render: (v) => t('common:unit.days', { count: v }) },
     { key: 'absentDays', render: (v) => t('common:unit.days', { count: v }) },
+    { key: 'correctedDays', render: (v) => t('attendance:summary.times', { count: v }) },
     { key: 'leaveMinutes', render: (v) => fmtMinutes(t, v) },
     { key: 'overtimeMinutes', render: (v) => fmtMinutes(t, v) },
   ];
@@ -87,9 +88,15 @@ export function MonthlyReportPage() {
     },
     {
       title: t('common:field.status'),
-      dataIndex: 'status',
-      render: (v: DailyAttendanceRow['status'], d) =>
-        d.isWorkingDay || d.clockInAt ? <AttendanceStatusTag status={v} /> : '-',
+      render: (_, d) =>
+        d.isWorkingDay || d.clockInAt ? (
+          <Space size={4}>
+            <AttendanceStatusTag status={d.status} />
+            {d.isCorrected && <Tag color="blue">{t('attendance:missingPunch.corrected')}</Tag>}
+          </Space>
+        ) : (
+          '-'
+        ),
     },
     {
       title: t('common:nav.leaves'),

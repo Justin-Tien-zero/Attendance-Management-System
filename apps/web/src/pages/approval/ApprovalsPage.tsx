@@ -22,11 +22,23 @@ import { approvalsApi } from '../../api/approvals';
 import { describeError, messageForError } from '../../lib/errors';
 import { fmtDateTime, fmtMinutes, leaveTypeLabel } from '../../lib/format';
 
+/** 單據類型 → 詳情頁路徑。 */
+function requestPath(r: PendingApprovalItem): string {
+  switch (r.requestType) {
+    case RequestType.LEAVE:
+      return '/leaves/' + r.requestId;
+    case RequestType.OVERTIME:
+      return '/overtimes/' + r.requestId;
+    case RequestType.MISSING_PUNCH:
+      return '/missing-punches/' + r.requestId;
+  }
+}
+
 type ActionMode = 'approve' | 'reject';
 
 /** 待簽核清單：逐筆核准/駁回、加班單可調整核准時數、批次核准，並標示代理簽核。 */
 export function ApprovalsPage() {
-  const { t } = useTranslation(['approval', 'leave', 'overtime', 'common']);
+  const { t } = useTranslation(['approval', 'leave', 'overtime', 'attendance', 'common']);
   const { message } = App.useApp();
   const qc = useQueryClient();
   const [type, setType] = useState<RequestType | undefined>();
@@ -104,11 +116,7 @@ export function ApprovalsPage() {
       title: t('common:field.type'),
       render: (_, r) => (
         <Space size={4}>
-          <Link
-            to={(r.requestType === RequestType.LEAVE ? '/leaves/' : '/overtimes/') + r.requestId}
-          >
-            {t('approval:requestType.' + r.requestType)}
-          </Link>
+          <Link to={requestPath(r)}>{t('approval:requestType.' + r.requestType)}</Link>
           {r.requestType === RequestType.LEAVE && r.leaveTypeCode && (
             <Tag>{leaveTypeLabel(t, r.leaveTypeCode)}</Tag>
           )}
@@ -127,8 +135,11 @@ export function ApprovalsPage() {
     },
     {
       title: t('common:field.startAt'),
-      dataIndex: 'startAt',
-      render: (v: string) => fmtDateTime(v),
+      // 補卡沒有期間概念，改顯示補卡日期與側別
+      render: (_, r) =>
+        r.requestType === RequestType.MISSING_PUNCH && r.workDate
+          ? r.workDate + '（' + t('attendance:missingPunch.side.' + r.missingPunchSide) + '）'
+          : fmtDateTime(r.startAt),
     },
     { title: t('common:field.endAt'), dataIndex: 'endAt', render: (v: string) => fmtDateTime(v) },
     {
@@ -192,6 +203,9 @@ export function ApprovalsPage() {
             <Radio.Button value={RequestType.LEAVE}>{t('approval:requestType.leave')}</Radio.Button>
             <Radio.Button value={RequestType.OVERTIME}>
               {t('approval:requestType.overtime')}
+            </Radio.Button>
+            <Radio.Button value={RequestType.MISSING_PUNCH}>
+              {t('approval:requestType.missing_punch')}
             </Radio.Button>
           </Radio.Group>
           <Button

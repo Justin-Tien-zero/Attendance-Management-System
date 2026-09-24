@@ -36,7 +36,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.test.ts', '**/*.test.tsx', '**/seed.ts', '**/scripts/**', '**/test/**'],
+    files: [
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      '**/seed.ts',
+      '**/seed-demo.ts',
+      '**/scripts/**',
+      '**/test/**',
+    ],
     rules: {
       'no-console': 'off',
       '@typescript-eslint/no-explicit-any': 'off',

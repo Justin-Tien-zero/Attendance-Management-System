@@ -5,6 +5,7 @@ import type { Logger } from '../lib/logger';
 import { createApprovalRouter } from '../modules/approval/approval.routes';
 import { createRuleRouter } from '../modules/approval/rule.routes';
 import { createAttendanceRouter } from '../modules/attendance/attendance.routes';
+import { createMissingPunchRouter } from '../modules/attendance/missing-punch.routes';
 import { createAuthRouter } from '../modules/auth/auth.routes';
 import { createBalanceRouter } from '../modules/balance/balance.routes';
 import { createLeaveTypeRouter } from '../modules/balance/leave-type.routes';
@@ -45,6 +46,7 @@ export function createApiRouter(deps: RouterDeps): Router {
   router.use('/work-schedules', createScheduleRouter(deps));
   router.use('/holidays', createHolidayRouter(deps));
   router.use('/attendance', createAttendanceRouter(deps));
+  router.use('/missing-punches', createMissingPunchRouter(deps));
   router.use('/leave-types', createLeaveTypeRouter(deps));
   router.use('/balances', createBalanceRouter(deps));
   router.use('/approval-rules', createRuleRouter(deps));

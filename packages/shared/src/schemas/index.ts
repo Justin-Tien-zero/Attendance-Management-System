@@ -4,6 +4,7 @@ export * from './org';
 export * from './calendar';
 export * from './leave';
 export * from './overtime';
+export * from './missing-punch';
 export * from './approval';
 export * from './report';
 export * from './settings';

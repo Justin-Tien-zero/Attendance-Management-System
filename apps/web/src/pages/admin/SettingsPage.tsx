@@ -1,4 +1,8 @@
-import { AnnualLeaveExpiryMode, type SystemSettingsInput } from '@ams/shared';
+import {
+  AnnualLeaveExpiryMode,
+  MissingPunchTimeSource,
+  type SystemSettingsInput,
+} from '@ams/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -21,7 +25,7 @@ import { fmtDateTime } from '../../lib/format';
 
 /** 系統設定：政策值存於資料庫、修改後立即生效；寄信連線由環境變數決定，僅供檢視。 */
 export function SettingsPage() {
-  const { t } = useTranslation(['admin', 'common']);
+  const { t } = useTranslation(['admin', 'attendance', 'common']);
   const { message } = App.useApp();
   const qc = useQueryClient();
   const [form] = Form.useForm<SystemSettingsInput>();
@@ -120,6 +124,41 @@ export function SettingsPage() {
               {...err('deputyRequiredThresholdMinutes')}
             >
               <InputNumber min={0} step={480} disabled={!deputyRequired} />
+            </Form.Item>
+          </Space>
+          <Typography.Title level={5}>{t('attendance:missingPunch.title')}</Typography.Title>
+          <Space size="large" wrap>
+            <Form.Item
+              name="missingPunchDeadlineDays"
+              label={t('admin:settings.missingPunchDeadline')}
+              rules={[{ required: true }]}
+              extra={t('admin:settings.missingPunchDeadlineHint')}
+              {...err('missingPunchDeadlineDays')}
+            >
+              <InputNumber min={0} max={365} />
+            </Form.Item>
+            <Form.Item
+              name="missingPunchMonthlyLimit"
+              label={t('admin:settings.missingPunchLimit')}
+              rules={[{ required: true }]}
+              extra={t('admin:settings.missingPunchLimitHint')}
+              {...err('missingPunchMonthlyLimit')}
+            >
+              <InputNumber min={0} max={31} />
+            </Form.Item>
+            <Form.Item
+              name="missingPunchTimeSource"
+              label={t('admin:settings.missingPunchTimeSource')}
+              rules={[{ required: true }]}
+              {...err('missingPunchTimeSource')}
+            >
+              <Select
+                style={{ width: 200 }}
+                options={Object.values(MissingPunchTimeSource).map((v) => ({
+                  value: v,
+                  label: t('admin:settings.timeSource.' + v),
+                }))}
+              />
             </Form.Item>
           </Space>
           {q.data?.updatedByName && (

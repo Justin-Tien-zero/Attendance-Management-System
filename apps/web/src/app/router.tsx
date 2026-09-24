@@ -5,6 +5,9 @@ import { ForgotPasswordPage, ResetPasswordPage } from '../pages/auth/PasswordRes
 import { ForceChangePasswordPage } from '../pages/auth/ForceChangePasswordPage';
 import { ProfilePage } from '../pages/auth/ProfilePage';
 import { AttendancePage } from '../pages/attendance/AttendancePage';
+import { MissingPunchFormPage } from '../pages/attendance/MissingPunchFormPage';
+import { MissingPunchListPage } from '../pages/attendance/MissingPunchListPage';
+import { MissingPunchDetailPage } from '../pages/attendance/MissingPunchDetailPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { LeaveFormPage } from '../pages/leave/LeaveFormPage';
 import { LeaveListPage } from '../pages/leave/LeaveListPage';
@@ -47,6 +50,9 @@ export const router = createBrowserRouter([
           { path: '/', element: <DashboardPage /> },
           { path: '/profile', element: <ProfilePage /> },
           { path: '/attendance', element: <AttendancePage /> },
+          { path: '/missing-punches', element: <MissingPunchListPage /> },
+          { path: '/missing-punches/new', element: <MissingPunchFormPage /> },
+          { path: '/missing-punches/:id', element: <MissingPunchDetailPage /> },
           { path: '/leaves', element: <LeaveListPage /> },
           { path: '/leaves/new', element: <LeaveFormPage /> },
           { path: '/leaves/:id', element: <LeaveDetailPage /> },

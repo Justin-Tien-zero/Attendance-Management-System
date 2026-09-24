@@ -62,12 +62,42 @@ export const HolidayType = {
 } as const;
 export type HolidayType = (typeof HolidayType)[keyof typeof HolidayType];
 
-/** 單據類型。簽核關卡以此區分所指向的單據。 */
+/**
+ * 單據類型。簽核關卡以此區分所指向的單據。
+ *
+ * 新增型別時，簽核流程中所有依此分派的位置都必須一併補上分支；
+ * 那些位置以窮盡式 switch 撰寫，漏改會在型別檢查階段失敗。
+ */
 export const RequestType = {
   LEAVE: 'leave',
   OVERTIME: 'overtime',
+  MISSING_PUNCH: 'missing_punch',
 } as const;
 export type RequestType = (typeof RequestType)[keyof typeof RequestType];
+
+export const ALL_REQUEST_TYPES: readonly RequestType[] = Object.values(RequestType);
+
+/** 補卡的側別：要補的是上班卡還是下班卡。 */
+export const MissingPunchSide = {
+  CLOCK_IN: 'clock_in',
+  CLOCK_OUT: 'clock_out',
+} as const;
+export type MissingPunchSide = (typeof MissingPunchSide)[keyof typeof MissingPunchSide];
+
+export const ALL_MISSING_PUNCH_SIDES: readonly MissingPunchSide[] = Object.values(MissingPunchSide);
+
+/**
+ * 補卡時刻的來源。
+ *
+ * MANUAL：使用者自行輸入時刻。
+ * SCHEDULE：一律套用該日班表的上下班時刻，使用者送出的時刻會被忽略。
+ */
+export const MissingPunchTimeSource = {
+  MANUAL: 'manual',
+  SCHEDULE: 'schedule',
+} as const;
+export type MissingPunchTimeSource =
+  (typeof MissingPunchTimeSource)[keyof typeof MissingPunchTimeSource];
 
 /** 單據狀態。 */
 export const RequestStatus = {

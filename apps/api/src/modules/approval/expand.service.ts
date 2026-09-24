@@ -11,8 +11,10 @@ export interface ExpandInput {
   requestType: RequestType;
   requestId: string;
   requesterId: string;
-  leaveTypeId: string | null;
-  minutes: number;
+  /** 僅請假單用於規則比對；其餘單據為 null */
+  leaveTypeId?: string | null;
+  /** 用於規則的時數區間比對。補卡沒有時數概念，以 0 參與比對 */
+  minutes?: number;
 }
 
 /**
@@ -34,9 +36,9 @@ export async function expandApprovalSteps(
   const rules = await tx.approvalFlowRule.findMany({ where: { requestType: input.requestType } });
   const rule = pickRule(rules, {
     requestType: input.requestType,
-    leaveTypeId: input.leaveTypeId,
+    leaveTypeId: input.leaveTypeId ?? null,
     departmentId: requester.departmentId,
-    minutes: input.minutes,
+    minutes: input.minutes ?? 0,
   });
   if (!rule) throw new AppError(ErrorCode.NOT_FOUND, { params: { resource: 'approval_rule' } });
 

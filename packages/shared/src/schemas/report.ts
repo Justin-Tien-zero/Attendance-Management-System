@@ -27,6 +27,7 @@ export const departmentReportQuerySchema = yearMonthQuerySchema.extend({
       'earlyLeaveCount',
       'missingPunchDays',
       'absentDays',
+      'correctedDays',
       'leaveMinutes',
       'overtimeMinutes',
     ])
@@ -50,6 +51,8 @@ export interface AttendanceSummary {
   earlyLeaveMinutes: number;
   missingPunchDays: number;
   absentDays: number;
+  /** 經已核准的補卡申請寫入時間的日數。該日狀態已轉正常，仍計入此數 */
+  correctedDays: number;
   /** 依假別彙總的請假時數 */
   leaveMinutesByType: Record<string, number>;
   leaveMinutes: number;
@@ -68,6 +71,8 @@ export interface DailyAttendanceRow {
   workMinutes: number | null;
   /** 無打卡且無假單的工作日為推導出的缺勤，此時為 absent */
   status: AttendanceStatus | 'absent';
+  /** 該日的時間是否由已核准的補卡申請寫入 */
+  isCorrected: boolean;
   leaveTypeCode: string | null;
   leaveMinutes: number | null;
   leaveRequestId: string | null;

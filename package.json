@@ -34,6 +34,7 @@
     "prisma:deploy": "node --env-file-if-exists=.env --env-file-if-exists=.env.local node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma",
     "prisma:studio": "node --env-file-if-exists=.env --env-file-if-exists=.env.local node_modules/prisma/build/index.js studio --schema apps/api/prisma/schema.prisma",
     "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local apps/api/prisma/seed.ts",
+    "db:seed:demo": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local apps/api/prisma/seed-demo.ts",
     "prisma:new": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/new-migration.mjs"
   },
   "devDependencies": {

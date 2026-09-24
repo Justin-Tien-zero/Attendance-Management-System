@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type ApprovalStepStatus, RequestType } from '../enums';
+import { type ApprovalStepStatus, type MissingPunchSide, RequestType } from '../enums';
 import {
   commentSchema,
   idSchema,
@@ -109,6 +109,10 @@ export interface PendingApprovalItem {
   stepOrder: number;
   totalSteps: number;
   submittedAt: string;
+  /** 補卡單的側別；其餘單據為 undefined */
+  missingPunchSide?: MissingPunchSide;
+  /** 補卡單要補的業務日期；其餘單據為 undefined */
+  workDate?: string;
   /** 因原簽核人請假而轉派給自己時為 true */
   isDelegated: boolean;
   /** 代理簽核時顯示原指定簽核人 */

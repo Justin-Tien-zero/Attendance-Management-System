@@ -32,6 +32,7 @@ cd apps/api && npx vitest run --config vitest.integration.config.ts -t "上半�
 npm run prisma:new -- <migration_name>   # 產生 migration 並立即套用
 npm run prisma:deploy                    # 套用既有 migration
 npm run db:seed                          # 初始資料（既有資料不覆寫）
+npm run db:seed:demo                     # 示範組織：7 部門、13 位使用者（密碼 Demo1234）、數張待簽單據
 npm run prisma:studio
 ```
 
@@ -50,6 +51,11 @@ docker compose --profile dev up -d db pgadmin mailpit   # 只跑相依服務，�
 
 服務位址：web 3000、api 4000、pgAdmin 5050、Mailpit 8025、PostgreSQL 5432。
 預設管理者 `admin@example.com` / `Admin1234`（`.env` 的 `DEFAULT_ADMIN_*`）。
+
+要測試簽核得有多層主管，`db:seed:demo`（`apps/api/prisma/seed-demo.ts`）建立四層管理鏈與
+請假／加班／補卡各數張待簽單據，帳號為 `<代號>@demo.local`。它直接以 Prisma 寫入並設定已知
+密碼、關閉首次強制改密碼，因此在 `NODE_ENV=production` 下會拒絕執行；待簽單據一律走正式
+service 建立，規則與使用者實際操作相同。
 
 ## 環境變數
 
@@ -111,6 +117,16 @@ API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不�
 單據存下的 `startAt` / `endAt` 才是權威時間；`unit` 只記錄輸入方式，
 下游的重疊檢查、簽核展開、額度扣抵與報表都只讀時間，不需要理解單位。
 
+### 簽核的單據類型必須窮盡式分派
+
+`RequestType` 有請假、加班、補卡三種，`approval_steps` 以 `requestType + requestId`
+多型指向單據。所有依類型分派的位置（`approval.service.ts`、`pending.service.ts`、
+`notify.service.ts`）一律用 `switch` + `lib/exhaustive.ts` 的 `assertNever`，
+新增第四種單據型別時漏改的分支會在 `npm run typecheck` 失敗。
+**不要改回 `type === LEAVE ? A : B` 的二元條件**——那會讓新型別被靜默當成加班單。
+
+依類型載入或結案單據走 `modules/approval/request-registry.ts`，不要各自寫 if/else。
+
 ### 前端慣例
 
 - 所有 API 呼叫集中在 `apps/web/src/api/*.ts`，元件不直接用 axios。
@@ -152,7 +168,9 @@ delta 的 `## MODIFIED Requirements` 必須包含該 requirement 的**完整內�
 
 ## 環境注意事項
 
-- Windows 開發環境，**非 git repo**。
+- Windows 開發環境。git repo 已初始化（分支 main）。
+- `.gitignore` 刻意把 `.claude/` 與 `openspec/` 納入版控（規格與工作流程是專案資產），
+  只排除 `.claude/settings.local.json` 這個因機器而異的權限設定。
 - 本機執行的 api dev server 會鎖住 Prisma 的 query engine DLL，
   `prisma:generate` 若報 EPERM，先停掉 dev server 再跑。
 - 容器內的 tsx watch 抓不到 Windows 主機的檔案變更，改了 `apps/api/src` 要

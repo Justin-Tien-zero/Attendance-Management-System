@@ -2,7 +2,11 @@
   "title": "Approvals",
   "count": "{{count}} pending",
   "empty": "Nothing waiting for your approval",
-  "requestType": { "leave": "Leave", "overtime": "Overtime" },
+  "requestType": {
+    "leave": "Leave",
+    "overtime": "Overtime",
+    "missing_punch": "Punch correction"
+  },
   "progress": "Step {{step}} of {{total}}",
   "delegated": "Delegated",
   "onBehalfOf": "On behalf of {{name}}",

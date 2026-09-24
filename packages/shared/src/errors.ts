@@ -87,6 +87,22 @@ export const ErrorCode = {
   /** 補登或修正必須填寫原因 */
   ADJUSTMENT_REASON_REQUIRED: 'adjustment_reason_required',
 
+  // --- 補卡 ---------------------------------------------------------------
+  /** 補卡日期晚於今日 */
+  MISSING_PUNCH_DATE_IN_FUTURE: 'missing_punch_date_in_future',
+  /** 補卡日期非該使用者的工作日 */
+  MISSING_PUNCH_DATE_NOT_WORKDAY: 'missing_punch_date_not_workday',
+  /** 該側已有打卡紀錄，修正既有時間屬於管理者的補登範圍 */
+  PUNCH_ALREADY_EXISTS: 'punch_already_exists',
+  /** 同一日同一側已有未結案的補卡申請 */
+  MISSING_PUNCH_ALREADY_REQUESTED: 'missing_punch_already_requested',
+  /** 逾越補卡期限，params.deadlineDays 為期限天數、params.daysAgo 為實際相差天數 */
+  MISSING_PUNCH_DEADLINE_EXCEEDED: 'missing_punch_deadline_exceeded',
+  /** 超過每月補卡次數上限，params.limit 為上限、params.used 為已使用次數 */
+  MISSING_PUNCH_MONTHLY_LIMIT_EXCEEDED: 'missing_punch_monthly_limit_exceeded',
+  /** 補登時刻不在該日班次區間內 */
+  MISSING_PUNCH_TIME_OUTSIDE_SHIFT: 'missing_punch_time_outside_shift',
+
   // --- 假別與額度 ---------------------------------------------------------
   /** 假別代碼不可變更 */
   LEAVE_TYPE_CODE_IMMUTABLE: 'leave_type_code_immutable',

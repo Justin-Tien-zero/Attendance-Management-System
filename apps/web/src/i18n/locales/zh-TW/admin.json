@@ -92,7 +92,16 @@
     "deputyThreshold": "強制門檻（分）",
     "updatedBy": "最後修改：{{name}} 於 {{time}}",
     "mail": "寄信設定",
-    "mailHint": "SMTP 連線由環境變數設定，此處僅供檢視。"
+    "mailHint": "SMTP 連線由環境變數設定，此處僅供檢視。",
+    "missingPunchDeadline": "補卡期限（天）",
+    "missingPunchDeadlineHint": "0 表示不限期限。管理者的直接補登不受此限制。",
+    "missingPunchLimit": "每月補卡次數上限",
+    "missingPunchLimitHint": "0 表示不限次數。待簽核中的申請也佔用次數。",
+    "missingPunchTimeSource": "補卡時刻填寫方式",
+    "timeSource": {
+      "manual": "員工自行輸入",
+      "schedule": "一律套用班表時刻"
+    }
   },
   "emailLogs": {
     "title": "寄送紀錄",

@@ -80,6 +80,7 @@ export async function buildMonthlyReport(
     earlyLeaveMinutes: 0,
     missingPunchDays: 0,
     absentDays: 0,
+    correctedDays: 0,
     leaveMinutesByType: {},
     leaveMinutes: 0,
     overtimeMinutes: 0,
@@ -150,6 +151,8 @@ export async function buildMonthlyReport(
           }
         }
         if (record.status === AttendanceStatus.MISSING_PUNCH) summary.missingPunchDays += 1;
+        // 補卡核准後該日狀態已轉正常，仍另計一次，管理者才看得出誰常忘記打卡
+        if (record.correctedByRequestId) summary.correctedDays += 1;
       } else if (date < today && !effective.fullyOnLeave) {
         // 已過去的工作日、無打卡、非整日請假：推導為缺勤
         summary.absentDays += 1;
@@ -167,6 +170,7 @@ export async function buildMonthlyReport(
       clockOutAt: record?.clockOutAt?.toISOString() ?? null,
       workMinutes: record?.workMinutes ?? null,
       status: record ? status : info.isWorkingDay ? status : AttendanceStatus.NON_WORKING_DAY,
+      isCorrected: record?.correctedByRequestId != null,
       leaveTypeCode: primaryLeave?.leaveType.code ?? null,
       leaveMinutes: leaveMinutesToday || null,
       leaveRequestId: primaryLeave?.id ?? null,

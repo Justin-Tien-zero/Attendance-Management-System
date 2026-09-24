@@ -1,4 +1,4 @@
-import { ALL_LEAVE_UNITS, LeaveUnit } from '@ams/shared';
+import { ALL_LEAVE_UNITS, ALL_REQUEST_TYPES, LeaveUnit, RequestType } from '@ams/shared';
 import { PrismaClient } from '@prisma/client';
 import { loadEnv } from '../src/config/env';
 import { hashPassword } from '../src/lib/password';
@@ -185,15 +185,21 @@ async function seedApprovalRules() {
   const leaveTypes = await prisma.leaveType.findMany({ select: { id: true, code: true } });
   const annual = leaveTypes.find((t) => t.code === 'annual');
 
-  // 保底規則：適用於所有情況，不可刪除
-  for (const requestType of ['leave', 'overtime'] as const) {
+  // 保底規則：每種單據類型各一條，適用於所有情況且不可刪除。
+  // 少了任何一種，該類型的單據送出時會因找不到規則而失敗。
+  const DEFAULT_RULE_NAMES: Record<RequestType, string> = {
+    [RequestType.LEAVE]: '預設請假簽核',
+    [RequestType.OVERTIME]: '預設加班簽核',
+    [RequestType.MISSING_PUNCH]: '預設補卡簽核',
+  };
+  for (const requestType of ALL_REQUEST_TYPES) {
     const existing = await prisma.approvalFlowRule.findFirst({
       where: { requestType, isDefault: true },
     });
     if (!existing) {
       await prisma.approvalFlowRule.create({
         data: {
-          name: requestType === 'leave' ? '預設請假簽核' : '預設加班簽核',
+          name: DEFAULT_RULE_NAMES[requestType],
           requestType,
           requiredSteps: 1,
           isDefault: true,

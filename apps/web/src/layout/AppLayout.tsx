@@ -3,6 +3,7 @@ import {
   BarChartOutlined,
   CalendarOutlined,
   ClockCircleOutlined,
+  FileSyncOutlined,
   FieldTimeOutlined,
   HomeOutlined,
   LogoutOutlined,
@@ -47,6 +48,11 @@ export function AppLayout() {
         key: '/attendance',
         icon: <ClockCircleOutlined />,
         label: <Link to="/attendance">{t('nav.attendance')}</Link>,
+      },
+      {
+        key: '/missing-punches',
+        icon: <FileSyncOutlined />,
+        label: <Link to="/missing-punches">{t('nav.missingPunches')}</Link>,
       },
       {
         key: '/leaves',

@@ -34,6 +34,10 @@ async function toDetail(prisma: PrismaClient, s: SystemSettings): Promise<System
     overtimeMaxFutureDays: s.overtimeMaxFutureDays,
     deputyRequired: s.deputyRequired,
     deputyRequiredThresholdMinutes: s.deputyRequiredThresholdMinutes,
+    missingPunchDeadlineDays: s.missingPunchDeadlineDays,
+    missingPunchMonthlyLimit: s.missingPunchMonthlyLimit,
+    missingPunchTimeSource:
+      s.missingPunchTimeSource as SystemSettingsDetail['missingPunchTimeSource'],
     updatedAt: s.updatedAt.toISOString(),
     updatedById: s.updatedById,
     updatedByName: updater?.name ?? null,

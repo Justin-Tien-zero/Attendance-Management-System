@@ -1,9 +1,10 @@
-import { Role, type AttendanceRecordDetail, type AttendanceStatus } from '@ams/shared';
+import { AttendanceStatus, MissingPunchSide, Role, type AttendanceRecordDetail } from '@ams/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Button, DatePicker, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { attendanceApi } from '../../api/attendance';
 import { departmentsApi, flattenDepartments } from '../../api/departments';
 import { useAuth } from '../../auth/AuthContext';
@@ -68,6 +69,8 @@ function MyAttendance() {
     queryFn: () => attendanceApi.mine(from, to),
   });
   const columns = useColumns(false);
+  const navigate = useNavigate();
+  const { t } = useTranslation(['attendance', 'common']);
 
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
@@ -81,7 +84,29 @@ function MyAttendance() {
         size="small"
         loading={q.isLoading}
         dataSource={q.data ?? []}
-        columns={columns}
+        columns={[
+          ...columns,
+          {
+            title: t('common:field.actions'),
+            width: 120,
+            // 缺卡的日子才需要補卡；帶入日期與缺少的那一側，使用者不必重填
+            render: (_: unknown, r: AttendanceRecordDetail) =>
+              r.status === AttendanceStatus.MISSING_PUNCH ? (
+                <Button
+                  size="small"
+                  onClick={() =>
+                    navigate(
+                      `/missing-punches/new?workDate=${r.workDate}&side=${
+                        r.clockInAt ? MissingPunchSide.CLOCK_OUT : MissingPunchSide.CLOCK_IN
+                      }`,
+                    )
+                  }
+                >
+                  {t('attendance:missingPunch.new')}
+                </Button>
+              ) : null,
+          },
+        ]}
         pagination={false}
       />
     </Space>

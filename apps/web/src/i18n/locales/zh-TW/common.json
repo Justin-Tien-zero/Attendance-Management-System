@@ -2,7 +2,10 @@
   "all": "全部",
   "yes": "是",
   "no": "否",
-  "app": { "name": "出缺勤管理系統", "shortName": "出缺勤" },
+  "app": {
+    "name": "出缺勤管理系統",
+    "shortName": "出缺勤"
+  },
   "nav": {
     "dashboard": "首頁",
     "attendance": "出勤紀錄",
@@ -22,7 +25,8 @@
     "settings": "系統設定",
     "emailLogs": "寄送紀錄",
     "profile": "個人設定",
-    "logout": "登出"
+    "logout": "登出",
+    "missingPunches": "補卡"
   },
   "action": {
     "submit": "送出",
@@ -102,8 +106,14 @@
     "sent": "已寄出",
     "failed": "失敗"
   },
-  "role": { "admin": "管理者", "employee": "一般使用者" },
-  "locale": { "zh-TW": "繁體中文", "en": "English" },
+  "role": {
+    "admin": "管理者",
+    "employee": "一般使用者"
+  },
+  "locale": {
+    "zh-TW": "繁體中文",
+    "en": "English"
+  },
   "unit": {
     "hours": "{{count}} 小時",
     "minutes": "{{count}} 分鐘",

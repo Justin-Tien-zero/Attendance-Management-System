@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_LEAVE_UNITS, CompensationType, HolidayType, LeaveUnit, Role, Weekday } from '../enums';
+import {
+  ALL_LEAVE_UNITS,
+  CompensationType,
+  HolidayType,
+  LeaveUnit,
+  MissingPunchSide,
+  MissingPunchTimeSource,
+  Role,
+  Weekday,
+} from '../enums';
 import {
   approvalFlowRuleSchema,
   approveSchema,
   changePasswordSchema,
   createLeaveRequestForUserSchema,
+  createMissingPunchRequestSchema,
   createLeaveRequestSchema,
   previewLeaveDurationSchema,
+  systemSettingsSchema,
   createLeaveTypeSchema,
   createOvertimeRequestSchema,
   createPasswordSchema,
@@ -452,6 +463,97 @@ describe('共用 schema', () => {
       const result = createLeaveTypeSchema.safeParse({ code: 'custom_leave' });
       expect(result.success).toBe(true);
       expect(result.data?.allowedUnits).toEqual([...ALL_LEAVE_UNITS]);
+    });
+  });
+
+  describe('補卡規則設定', () => {
+    const base = {
+      annualLeaveExpiryMode: 'defer',
+      compOffValidMonths: 6,
+      overtimeDailyLimitMinutes: 240,
+      overtimeMonthlyLimitMinutes: 2700,
+      overtimeMaxFutureDays: 30,
+      deputyRequired: true,
+      deputyRequiredThresholdMinutes: 480,
+      missingPunchDeadlineDays: 7,
+      missingPunchMonthlyLimit: 3,
+      missingPunchTimeSource: MissingPunchTimeSource.MANUAL,
+    };
+
+    it('合法設定通過驗證', () => {
+      expect(systemSettingsSchema.safeParse(base).success).toBe(true);
+    });
+
+    it('0 表示不限期限與不限次數', () => {
+      expect(
+        systemSettingsSchema.safeParse({
+          ...base,
+          missingPunchDeadlineDays: 0,
+          missingPunchMonthlyLimit: 0,
+        }).success,
+      ).toBe(true);
+    });
+
+    it('負值與超出上限被拒', () => {
+      expect(
+        systemSettingsSchema.safeParse({ ...base, missingPunchDeadlineDays: -1 }).success,
+      ).toBe(false);
+      expect(
+        systemSettingsSchema.safeParse({ ...base, missingPunchMonthlyLimit: 32 }).success,
+      ).toBe(false);
+    });
+
+    it('時刻來源限定為兩種模式', () => {
+      expect(
+        systemSettingsSchema.safeParse({ ...base, missingPunchTimeSource: 'auto' }).success,
+      ).toBe(false);
+      expect(
+        systemSettingsSchema.safeParse({
+          ...base,
+          missingPunchTimeSource: MissingPunchTimeSource.SCHEDULE,
+        }).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('補卡申請', () => {
+    const base = { workDate: '2026-09-21', side: MissingPunchSide.CLOCK_OUT, reason: '忘記打卡' };
+
+    it('不帶時刻時通過驗證（時刻是否必填由伺服端依系統設定判斷）', () => {
+      expect(createMissingPunchRequestSchema.safeParse(base).success).toBe(true);
+    });
+
+    it('帶時刻時通過驗證', () => {
+      expect(
+        createMissingPunchRequestSchema.safeParse({ ...base, punchTime: '18:00' }).success,
+      ).toBe(true);
+    });
+
+    it('時刻格式須為 HH:mm', () => {
+      expect(
+        createMissingPunchRequestSchema.safeParse({ ...base, punchTime: '18:00:00' }).success,
+      ).toBe(false);
+      expect(
+        createMissingPunchRequestSchema.safeParse({ ...base, punchTime: '25:00' }).success,
+      ).toBe(false);
+    });
+
+    it('側別限定為上班或下班', () => {
+      expect(createMissingPunchRequestSchema.safeParse({ ...base, side: 'lunch' }).success).toBe(
+        false,
+      );
+    });
+
+    it('日期格式須為 YYYY-MM-DD', () => {
+      expect(
+        createMissingPunchRequestSchema.safeParse({ ...base, workDate: '2026/09/21' }).success,
+      ).toBe(false);
+    });
+
+    it('原因必填', () => {
+      expect(createMissingPunchRequestSchema.safeParse({ ...base, reason: '   ' }).success).toBe(
+        false,
+      );
     });
   });
 

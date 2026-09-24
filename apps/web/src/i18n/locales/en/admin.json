@@ -92,7 +92,16 @@
     "deputyThreshold": "Threshold (min)",
     "updatedBy": "Last updated by {{name}} at {{time}}",
     "mail": "Mail",
-    "mailHint": "SMTP is configured via environment variables; shown here for reference."
+    "mailHint": "SMTP is configured via environment variables; shown here for reference.",
+    "missingPunchDeadline": "Correction window (days)",
+    "missingPunchDeadlineHint": "0 means no limit. Administrator adjustments are never restricted.",
+    "missingPunchLimit": "Monthly correction limit",
+    "missingPunchLimitHint": "0 means no limit. Pending requests also count.",
+    "missingPunchTimeSource": "Corrected time entry",
+    "timeSource": {
+      "manual": "Employee enters the time",
+      "schedule": "Always use the schedule"
+    }
   },
   "emailLogs": {
     "title": "Email logs",

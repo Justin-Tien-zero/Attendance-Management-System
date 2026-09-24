@@ -16,5 +16,6 @@
   },
   "expiringWithin": "{{days}} 天內到期",
   "includeInactive": "含非在職",
-  "tooManyRows": "匯出筆數超過上限 {{max}}，請縮小查詢範圍"
+  "tooManyRows": "匯出筆數超過上限 {{max}}，請縮小查詢範圍",
+  "correctedDays": "補卡次數"
 }

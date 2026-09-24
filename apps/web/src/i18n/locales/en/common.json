@@ -2,7 +2,10 @@
   "all": "All",
   "yes": "Yes",
   "no": "No",
-  "app": { "name": "Attendance Management System", "shortName": "Attendance" },
+  "app": {
+    "name": "Attendance Management System",
+    "shortName": "Attendance"
+  },
   "nav": {
     "dashboard": "Dashboard",
     "attendance": "Attendance",
@@ -22,7 +25,8 @@
     "settings": "Settings",
     "emailLogs": "Email logs",
     "profile": "Profile",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "missingPunches": "Corrections"
   },
   "action": {
     "submit": "Submit",
@@ -102,15 +106,29 @@
     "sent": "Sent",
     "failed": "Failed"
   },
-  "role": { "admin": "Administrator", "employee": "Employee" },
-  "locale": { "zh-TW": "繁體中文", "en": "English" },
+  "role": {
+    "admin": "Administrator",
+    "employee": "Employee"
+  },
+  "locale": {
+    "zh-TW": "繁體中文",
+    "en": "English"
+  },
   "unit": {
     "hours": "{{count}} hr",
     "minutes": "{{count}} min",
     "days": "{{count}} days",
     "hoursMinutes": "{{hours}} hr {{minutes}} min"
   },
-  "weekday": { "0": "Sun", "1": "Mon", "2": "Tue", "3": "Wed", "4": "Thu", "5": "Fri", "6": "Sat" },
+  "weekday": {
+    "0": "Sun",
+    "1": "Mon",
+    "2": "Tue",
+    "3": "Wed",
+    "4": "Thu",
+    "5": "Fri",
+    "6": "Sat"
+  },
   "message": {
     "saved": "Saved",
     "created": "Created",

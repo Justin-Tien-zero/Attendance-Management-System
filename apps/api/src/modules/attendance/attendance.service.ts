@@ -215,6 +215,68 @@ export interface AdjustInput {
 }
 
 /**
+ * 在既有交易內寫入打卡時間、留下稽核紀錄並重算狀態。
+ *
+ * 補卡核准的收尾必須在簽核的交易內完成（核准與寫入要嘛一起成立、要嘛一起失敗），
+ * 因此把交易內的邏輯抽出來共用，避免補卡另寫一條打卡寫入路徑而與此處分歧。
+ */
+export async function applyAttendanceAdjustment(
+  tx: PrismaTransaction,
+  actorId: string,
+  input: AdjustInput & {
+    /** 由補卡申請寫入時指向該單；管理者直接補登時為 undefined */
+    correctedByRequestId?: string;
+    /** 管理者補登標記為人工調整；補卡寫入不標記，兩種來源在報表上可區分 */
+    markManuallyAdjusted?: boolean;
+  },
+): Promise<AttendanceRecord> {
+  const workDate = fromBusinessDate(input.workDate);
+
+  const before = await tx.attendanceRecord.findUnique({
+    where: { userId_workDate: { userId: input.userId, workDate } },
+  });
+
+  const data = {
+    ...(input.clockInAt !== undefined ? { clockInAt: input.clockInAt } : {}),
+    ...(input.clockOutAt !== undefined ? { clockOutAt: input.clockOutAt } : {}),
+    ...(input.note !== undefined ? { note: input.note } : {}),
+    ...(input.correctedByRequestId !== undefined
+      ? { correctedByRequestId: input.correctedByRequestId }
+      : {}),
+    isManuallyAdjusted: input.markManuallyAdjusted ?? true,
+  };
+
+  const record = before
+    ? await tx.attendanceRecord.update({ where: { id: before.id }, data })
+    : await tx.attendanceRecord.create({
+        data: { userId: input.userId, workDate, status: 'normal', ...data },
+      });
+
+  const snapshot = (r: AttendanceRecord | null) =>
+    r
+      ? {
+          clockInAt: r.clockInAt?.toISOString() ?? null,
+          clockOutAt: r.clockOutAt?.toISOString() ?? null,
+        }
+      : null;
+
+  await tx.auditLog.create({
+    data: {
+      actorId,
+      action: AuditAction.ATTENDANCE_ADJUSTED,
+      entityType: 'attendance_record',
+      entityId: record.id,
+      before: snapshot(before) ?? undefined,
+      after: snapshot(record) ?? undefined,
+      reason: input.reason,
+    },
+  });
+
+  const updated = await recalculateStatus(tx, input.userId, input.workDate);
+  return updated ?? record;
+}
+
+/**
  * 管理者補登或修正。
  *
  * 留下含變更前後值與原因的稽核紀錄，標記為人工調整，並重算狀態。
@@ -224,47 +286,5 @@ export async function adjustAttendance(
   actorId: string,
   input: AdjustInput,
 ): Promise<AttendanceRecord> {
-  const workDate = fromBusinessDate(input.workDate);
-
-  return prisma.$transaction(async (tx) => {
-    const before = await tx.attendanceRecord.findUnique({
-      where: { userId_workDate: { userId: input.userId, workDate } },
-    });
-
-    const data = {
-      ...(input.clockInAt !== undefined ? { clockInAt: input.clockInAt } : {}),
-      ...(input.clockOutAt !== undefined ? { clockOutAt: input.clockOutAt } : {}),
-      ...(input.note !== undefined ? { note: input.note } : {}),
-      isManuallyAdjusted: true,
-    };
-
-    const record = before
-      ? await tx.attendanceRecord.update({ where: { id: before.id }, data })
-      : await tx.attendanceRecord.create({
-          data: { userId: input.userId, workDate, status: 'normal', ...data },
-        });
-
-    const snapshot = (r: AttendanceRecord | null) =>
-      r
-        ? {
-            clockInAt: r.clockInAt?.toISOString() ?? null,
-            clockOutAt: r.clockOutAt?.toISOString() ?? null,
-          }
-        : null;
-
-    await tx.auditLog.create({
-      data: {
-        actorId,
-        action: AuditAction.ATTENDANCE_ADJUSTED,
-        entityType: 'attendance_record',
-        entityId: record.id,
-        before: snapshot(before) ?? undefined,
-        after: snapshot(record) ?? undefined,
-        reason: input.reason,
-      },
-    });
-
-    const updated = await recalculateStatus(tx, input.userId, input.workDate);
-    return updated ?? record;
-  });
+  return prisma.$transaction((tx) => applyAttendanceAdjustment(tx, actorId, input));
 }

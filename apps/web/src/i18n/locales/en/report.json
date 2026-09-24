@@ -16,5 +16,6 @@
   },
   "expiringWithin": "Expiring within {{days}} days",
   "includeInactive": "Include inactive",
-  "tooManyRows": "Export exceeds {{max}} rows. Narrow the query."
+  "tooManyRows": "Export exceeds {{max}} rows. Narrow the query.",
+  "correctedDays": "Corrections"
 }

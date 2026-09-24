@@ -95,9 +95,14 @@ describe('初始資料', () => {
     expect(tiers[5]?.maxDays).toBe(30);
   });
 
-  it('建立請假與加班的預設簽核規則，以及特休分級規則', async () => {
+  it('每種單據類型各建立一條預設簽核規則，以及特休分級規則', async () => {
     const defaults = await prisma.approvalFlowRule.findMany({ where: { isDefault: true } });
-    expect(defaults.map((r) => r.requestType).sort()).toEqual(['leave', 'overtime']);
+    // 少了任何一種類型的預設規則，該類型的單據送出時會因找不到規則而失敗
+    expect(defaults.map((r) => r.requestType).sort()).toEqual([
+      'leave',
+      'missing_punch',
+      'overtime',
+    ]);
     expect(defaults.every((r) => r.requiredSteps === 1)).toBe(true);
 
     const tiered = await prisma.approvalFlowRule.findFirstOrThrow({ where: { isDefault: false } });
@@ -110,6 +115,10 @@ describe('初始資料', () => {
     expect(settings.annualLeaveExpiryMode).toBe('defer');
     expect(settings.overtimeMonthlyLimitMinutes).toBe(2760);
     expect(settings.compOffValidMonths).toBe(6);
+    // 補卡規則的預設值：7 天內、每月 3 次、時刻自行輸入
+    expect(settings.missingPunchDeadlineDays).toBe(7);
+    expect(settings.missingPunchMonthlyLimit).toBe(3);
+    expect(settings.missingPunchTimeSource).toBe('manual');
   });
 
   it('建立可立即登入的管理者帳號，且密碼經過雜湊', async () => {
