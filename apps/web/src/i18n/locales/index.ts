@@ -3,6 +3,7 @@ import enApproval from './en/approval.json';
 import enAttendance from './en/attendance.json';
 import enAuth from './en/auth.json';
 import enCommon from './en/common.json';
+import enDashboard from './en/dashboard.json';
 import enDeputy from './en/deputy.json';
 import enErrors from './en/errors.json';
 import enLeave from './en/leave.json';
@@ -13,6 +14,7 @@ import zhApproval from './zh-TW/approval.json';
 import zhAttendance from './zh-TW/attendance.json';
 import zhAuth from './zh-TW/auth.json';
 import zhCommon from './zh-TW/common.json';
+import zhDashboard from './zh-TW/dashboard.json';
 import zhDeputy from './zh-TW/deputy.json';
 import zhErrors from './zh-TW/errors.json';
 import zhLeave from './zh-TW/leave.json';
@@ -31,6 +33,8 @@ export const resources = {
     deputy: zhDeputy,
     report: zhReport,
     admin: zhAdmin,
+    // 此頁暫時只有英文：兩份字典的值相同，鍵集合仍一致，日後補翻譯只需改這裡的值
+    dashboard: zhDashboard,
     errors: zhErrors,
   },
   en: {
@@ -43,6 +47,7 @@ export const resources = {
     deputy: enDeputy,
     report: enReport,
     admin: enAdmin,
+    dashboard: enDashboard,
     errors: enErrors,
   },
 } as const;

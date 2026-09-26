@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '../layout/AppLayout';
 import { LoginPage } from '../pages/auth/LoginPage';
@@ -27,9 +28,25 @@ import { ApprovalRulesPage } from '../pages/admin/ApprovalRulesPage';
 import { BalancesPage } from '../pages/admin/BalancesPage';
 import { SettingsPage } from '../pages/admin/SettingsPage';
 import { EmailLogsPage } from '../pages/admin/EmailLogsPage';
-import { RedirectIfAuthenticated, RequireAdmin, RequireAuth } from './guards';
+import {
+  RedirectIfAuthenticated,
+  RequireAdmin,
+  RequireAdminOrManager,
+  RequireAuth,
+} from './guards';
 
 const admin = (el: React.ReactNode) => <RequireAdmin>{el}</RequireAdmin>;
+
+/** 儀表板一頁就佔掉整個圖表套件，動態載入讓不進這頁的人不必下載 */
+const HrDashboardPage = lazy(() =>
+  import('../pages/dashboard/HrDashboardPage').then((m) => ({ default: m.HrDashboardPage })),
+);
+
+const adminOrManager = (el: React.ReactNode) => (
+  <RequireAdminOrManager>
+    <Suspense fallback={null}>{el}</Suspense>
+  </RequireAdminOrManager>
+);
 
 export const router = createBrowserRouter([
   {
@@ -63,6 +80,7 @@ export const router = createBrowserRouter([
           { path: '/deputies', element: <DeputiesPage /> },
           { path: '/reports', element: <ReportsPage /> },
           { path: '/reports/:tab', element: <ReportsPage /> },
+          { path: '/hr-dashboard', element: adminOrManager(<HrDashboardPage />) },
           { path: '/admin/users', element: admin(<UsersPage />) },
           { path: '/admin/departments', element: admin(<DepartmentsPage />) },
           { path: '/admin/schedules', element: admin(<SchedulesPage />) },

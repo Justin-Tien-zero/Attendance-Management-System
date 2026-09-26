@@ -27,6 +27,8 @@ import { fmtMinutes } from '../../lib/format';
 
 interface Values {
   name: string;
+  /** 班別代碼。報表與儀表板依此分組，留空者歸入未指派 */
+  code?: string | null;
   startTime: Dayjs;
   endTime: Dayjs;
   breakStartTime: Dayjs;
@@ -122,6 +124,7 @@ export function SchedulesPage() {
         </Space>
       ),
     },
+    { title: t('admin:schedules.code'), dataIndex: 'code', render: (v: string | null) => v ?? '—' },
     { title: t('admin:schedules.startTime'), dataIndex: 'startTime' },
     { title: t('admin:schedules.endTime'), dataIndex: 'endTime' },
     {
@@ -218,6 +221,14 @@ export function SchedulesPage() {
             {...err('name')}
           >
             <Input />
+          </Form.Item>
+          <Form.Item
+            name="code"
+            label={t('admin:schedules.code')}
+            extra={t('admin:schedules.codeHint')}
+            {...err('code')}
+          >
+            <Input maxLength={10} style={{ maxWidth: 160 }} />
           </Form.Item>
           <Space>
             <Form.Item

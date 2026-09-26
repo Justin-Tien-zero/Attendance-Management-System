@@ -8,3 +8,4 @@ export * from './missing-punch';
 export * from './approval';
 export * from './report';
 export * from './settings';
+export * from './dashboard';

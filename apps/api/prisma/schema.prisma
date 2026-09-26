@@ -55,6 +55,12 @@ model User {
   locale String @default("zh-TW") @db.VarChar(10)
 
   hireDate DateTime @map("hire_date") @db.Date
+  /// 離職日。僅離職狀態的使用者有值；人數與離職率的統計以此回推各日在職者。
+  /// 一致性由應用層維護而非 CHECK 約束——既有的離職資料回填為 null 會立刻違反約束。
+  terminationDate DateTime? @map("termination_date") @db.Date
+
+  /// 性別代碼。以明確的 undisclosed 取代 null，統計時才能區分「未填」與「不願揭露」。
+  gender String @default("undisclosed") @db.VarChar(20)
 
   departmentId   String? @map("department_id") @db.Uuid
   managerId      String? @map("manager_id") @db.Uuid
@@ -147,6 +153,9 @@ model PasswordToken {
 model WorkSchedule {
   id                     String  @id @default(uuid()) @db.Uuid
   name                   String  @db.VarChar(100)
+  /// 班別代碼（A/B/C/G/G1…）。報表與統計以此分組，名稱僅供介面顯示。
+  /// 可為空：既有班表由管理者自由命名，不保證推得出代碼。
+  code                   String? @unique @db.VarChar(10)
   startMinute            Int     @map("start_minute")
   endMinute              Int     @map("end_minute")
   // 休息時段以明確的起訖時刻表示（距午夜的分鐘數）；兩者相同表示沒有休息時段。

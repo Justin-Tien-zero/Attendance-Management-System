@@ -127,6 +127,26 @@ API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不�
 
 依類型載入或結案單據走 `modules/approval/request-registry.ts`，不要各自寫 if/else。
 
+### 人力儀表板的三個定義
+
+`/hr-dashboard`（`modules/dashboard/`）只有管理者與主管看得到，可視範圍沿用
+`users/visibility.service.ts` 的 `getVisibleUserIds()`：管理者回傳 null 表示不設限。
+
+- **出勤率 = (應出勤日 − 曠職日) ÷ 應出勤日**，已核准的請假視為出席。缺勤判定走
+  `modules/attendance/absence.ts` 的 `isAbsentDay()`，**月報與儀表板共用同一個純函式**，
+  兩頁的數字必須對得上帳；不要在任一邊另外複製一份判定。
+- **出勤指標只統計到今日**（`period.attendanceThrough`）。未來的工作日不會被判成曠職，
+  計入分母會讓出勤率虛高。人力指標不受此限，可含預先登記的未來離職日。
+- **在職與否由 `hireDate` 與 `terminationDate` 推導**，不維護人數快照表：補登過去的
+  離職日時歷史的人數趨勢必須跟著修正，快照做不到。
+
+資料一次撈齊（使用者／班表／行事曆／出勤／假單共 5 次查詢）後在記憶體逐日推導，
+**不要改用 `getWorkingDays()` 逐人呼叫**——那是單人介面，會造成 N+1。
+整合測試以查詢計數守住這條界線。
+
+依班別分組看 `work_schedules.code`（A／B／C／G／G1）而非名稱，名稱是自由文字且含中文。
+儀表板暫時只有英文：字串仍走字典，但 zh-TW 與 en 兩份填的都是英文值。
+
 ### 前端慣例
 
 - 所有 API 呼叫集中在 `apps/web/src/api/*.ts`，元件不直接用 axios。

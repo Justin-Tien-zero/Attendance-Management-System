@@ -9,6 +9,7 @@ import {
   Role,
   Weekday,
 } from '../enums';
+import { Gender } from '../enums';
 import {
   approvalFlowRuleSchema,
   approveSchema,
@@ -21,8 +22,12 @@ import {
   createLeaveTypeSchema,
   createOvertimeRequestSchema,
   createPasswordSchema,
+  changeUserStatusSchema,
   createUserSchema,
+  dailyAttendanceQuerySchema,
+  dashboardRangeQuerySchema,
   dateRangeQuerySchema,
+  exceedsMaxRange,
   holidaySchema,
   listUsersQuerySchema,
   loginSchema,
@@ -31,7 +36,9 @@ import {
   respondToDeputySchema,
   timeOfDaySchema,
   updateMyProfileSchema,
+  updateUserSchema,
   workScheduleSchema,
+  workforceQuerySchema,
 } from './index';
 
 describe('共用 schema', () => {
@@ -568,5 +575,115 @@ describe('共用 schema', () => {
     it('接受代理不需填寫原因', () => {
       expect(respondToDeputySchema.safeParse({ accept: true }).success).toBe(true);
     });
+  });
+});
+
+describe('性別與離職日', () => {
+  const baseUser = {
+    email: 'someone@example.com',
+    name: '某人',
+    employeeNo: 'E9001',
+    hireDate: '2026-01-05',
+  };
+
+  it('未提供性別時預設為未揭露', () => {
+    const parsed = createUserSchema.parse(baseUser);
+    expect(parsed.gender).toBe(Gender.UNDISCLOSED);
+  });
+
+  it('接受四個允許的性別值', () => {
+    for (const gender of [Gender.MALE, Gender.FEMALE, Gender.OTHER, Gender.UNDISCLOSED]) {
+      expect(createUserSchema.safeParse({ ...baseUser, gender }).success).toBe(true);
+    }
+  });
+
+  it('拒絕允許值以外的性別', () => {
+    expect(createUserSchema.safeParse({ ...baseUser, gender: 'unknown' }).success).toBe(false);
+  });
+
+  it('修改使用者時性別為選填', () => {
+    expect(updateUserSchema.safeParse({}).success).toBe(true);
+    expect(updateUserSchema.safeParse({ gender: Gender.FEMALE }).success).toBe(true);
+    expect(updateUserSchema.safeParse({ gender: 'n/a' }).success).toBe(false);
+  });
+
+  it('離職日須為 YYYY-MM-DD', () => {
+    expect(
+      changeUserStatusSchema.safeParse({ status: 'resigned', terminationDate: '2026-03-31' })
+        .success,
+    ).toBe(true);
+    expect(
+      changeUserStatusSchema.safeParse({ status: 'resigned', terminationDate: '2026/03/31' })
+        .success,
+    ).toBe(false);
+  });
+
+  it('離職日為選填，必填與否由伺服端依狀態判定', () => {
+    expect(changeUserStatusSchema.safeParse({ status: 'suspended' }).success).toBe(true);
+  });
+});
+
+describe('班表代碼', () => {
+  const baseSchedule = {
+    name: 'A 班',
+    startTime: '06:00',
+    endTime: '14:00',
+    breakStartTime: '00:00',
+    breakEndTime: '00:00',
+    lateGraceMinutes: 10,
+    earlyLeaveGraceMinutes: 0,
+    workdays: [Weekday.MONDAY, Weekday.TUESDAY],
+  };
+
+  it('代碼為選填', () => {
+    expect(workScheduleSchema.safeParse(baseSchedule).success).toBe(true);
+  });
+
+  it('代碼不得超過 10 字元', () => {
+    expect(workScheduleSchema.safeParse({ ...baseSchedule, code: 'A' }).success).toBe(true);
+    expect(workScheduleSchema.safeParse({ ...baseSchedule, code: 'A'.repeat(10) }).success).toBe(
+      true,
+    );
+    expect(workScheduleSchema.safeParse({ ...baseSchedule, code: 'A'.repeat(11) }).success).toBe(
+      false,
+    );
+  });
+
+  it('空字串視同未指定', () => {
+    const parsed = workScheduleSchema.parse({ ...baseSchedule, code: '   ' });
+    expect(parsed.code).toBeNull();
+  });
+});
+
+describe('儀表板查詢', () => {
+  it('期間為選填，省略時由伺服端補上當月', () => {
+    expect(dashboardRangeQuerySchema.safeParse({}).success).toBe(true);
+  });
+
+  it('結束日早於起始日會被拒絕', () => {
+    expect(
+      dashboardRangeQuerySchema.safeParse({ from: '2026-03-01', to: '2026-02-01' }).success,
+    ).toBe(false);
+    expect(
+      dashboardRangeQuerySchema.safeParse({ from: '2026-02-01', to: '2026-03-01' }).success,
+    ).toBe(true);
+  });
+
+  it('期間長度上限為 366 天，含頭含尾', () => {
+    expect(exceedsMaxRange('2026-01-01', '2026-12-31')).toBe(false);
+    expect(exceedsMaxRange('2026-01-01', '2027-01-01')).toBe(false);
+    expect(exceedsMaxRange('2026-01-01', '2027-01-02')).toBe(true);
+  });
+
+  it('每日明細預設以部門分組', () => {
+    expect(dailyAttendanceQuerySchema.parse({}).dimension).toBe('department');
+    expect(dailyAttendanceQuerySchema.parse({ dimension: 'shift' }).dimension).toBe('shift');
+    expect(dailyAttendanceQuerySchema.safeParse({ dimension: 'team' }).success).toBe(false);
+  });
+
+  it('人數趨勢預設以月彙總', () => {
+    expect(workforceQuerySchema.parse({}).interval).toBe('month');
+    expect(workforceQuerySchema.parse({ interval: 'year' }).interval).toBe('year');
+    expect(workforceQuerySchema.safeParse({ interval: 'week' }).success).toBe(false);
   });
 });

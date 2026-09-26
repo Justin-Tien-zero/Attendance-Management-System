@@ -72,6 +72,7 @@ const STATUS_BY_CODE: Partial<Record<ErrorCode, number>> = {
   [ErrorCode.DEPARTMENT_HAS_MEMBERS]: 409,
   [ErrorCode.DEPARTMENT_HAS_CHILDREN]: 409,
   [ErrorCode.SCHEDULE_IN_USE]: 409,
+  [ErrorCode.SCHEDULE_CODE_DUPLICATED]: 409,
   [ErrorCode.LEAVE_TYPE_IN_USE]: 409,
   [ErrorCode.USER_HAS_SUBORDINATES]: 409,
   [ErrorCode.USER_HAS_PENDING_APPROVALS]: 409,

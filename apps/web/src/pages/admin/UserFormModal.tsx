@@ -1,4 +1,11 @@
-import { Locale, Role, type CreateUserInput, type UserDetail } from '@ams/shared';
+import {
+  ALL_GENDERS,
+  Gender,
+  Locale,
+  Role,
+  type CreateUserInput,
+  type UserDetail,
+} from '@ams/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, DatePicker, Form, Input, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -20,6 +27,7 @@ interface Values {
   hireDate: Dayjs;
   role: Role;
   locale?: Locale;
+  gender: Gender;
 }
 
 /** 新增／編輯使用者。新增成功後依寄信結果顯示不同提示。 */
@@ -63,10 +71,11 @@ export function UserFormModal({
         hireDate: dayjs(editing.hireDate),
         role: editing.role,
         locale: editing.locale as Locale,
+        gender: editing.gender,
       });
     } else {
       form.resetFields();
-      form.setFieldsValue({ role: Role.EMPLOYEE, hireDate: dayjs() });
+      form.setFieldsValue({ role: Role.EMPLOYEE, hireDate: dayjs(), gender: Gender.UNDISCLOSED });
     }
   }, [open, editing, form]);
 
@@ -82,6 +91,7 @@ export function UserFormModal({
         hireDate: v.hireDate.format('YYYY-MM-DD'),
         role: v.role,
         locale: v.locale,
+        gender: v.gender,
       };
       if (editing) return { user: await usersApi.update(editing.id, input), emailDelivery: null };
       return usersApi.create(input);
@@ -183,6 +193,11 @@ export function UserFormModal({
         <Form.Item name="role" label={t('common:field.role')} rules={[{ required: true }]}>
           <Select
             options={Object.values(Role).map((r) => ({ value: r, label: t('common:role.' + r) }))}
+          />
+        </Form.Item>
+        <Form.Item name="gender" label={t('common:field.gender')} {...err('gender')}>
+          <Select
+            options={ALL_GENDERS.map((g) => ({ value: g, label: t('common:gender.' + g) }))}
           />
         </Form.Item>
         <Form.Item name="locale" label={t('common:field.locale')}>

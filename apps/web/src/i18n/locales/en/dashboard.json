@@ -1,0 +1,71 @@
+{
+  "title": "HR Dashboard",
+  "subtitle": "Workforce and attendance at a glance",
+  "period": {
+    "label": "Period",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "last90Days": "Last 90 days",
+    "thisYear": "This year",
+    "attendanceThrough": "Attendance metrics through {{date}}"
+  },
+  "workforce": {
+    "heading": "Workforce",
+    "totalEmployees": "Total Employees",
+    "totalEmployeesHint": "Headcount at period end",
+    "employeesLeft": "Employees Left",
+    "employeesLeftHint": "Terminations within the period",
+    "attritionRate": "Attrition Rate",
+    "attritionRateHint": "Leavers / average headcount",
+    "avgTenure": "Avg Tenure",
+    "avgTenureHint": "Active employees only",
+    "years": "{{count}} yr",
+    "months": "{{count}} mo"
+  },
+  "attendance": {
+    "heading": "Attendance",
+    "overall": "Attendance Rate (Overall)",
+    "overallHint": "Approved leave counts as present",
+    "byDepartment": "Attendance Rate by Department",
+    "byShift": "Attendance Rate by Shift",
+    "expectedDays": "Expected days",
+    "absentDays": "Absent days",
+    "headcount": "Headcount",
+    "drillDownHint": "Select a bar to see the daily breakdown"
+  },
+  "daily": {
+    "heading": "Daily Attendance",
+    "dimension": "Group by",
+    "department": "Department",
+    "shift": "Shift",
+    "allDepartments": "All departments",
+    "allShifts": "All shifts",
+    "date": "Date",
+    "expectedHeadcount": "Expected HC",
+    "attendedHeadcount": "Attended HC",
+    "absentHeadcount": "Absent HC",
+    "rate": "Attendance Rate",
+    "total": "Total",
+    "close": "Close"
+  },
+  "growth": {
+    "heading": "HC Growth",
+    "byMonth": "By month",
+    "byYear": "By year",
+    "headcount": "Headcount"
+  },
+  "composition": {
+    "gender": "Diversity % (Gender)",
+    "department": "HC % by Department",
+    "people": "{{count}} people"
+  },
+  "gender": {
+    "male": "Male",
+    "female": "Female",
+    "other": "Other",
+    "undisclosed": "Undisclosed"
+  },
+  "unassigned": "Unassigned",
+  "notApplicable": "N/A",
+  "empty": "No data for the selected period"
+}

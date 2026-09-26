@@ -23,6 +23,7 @@ export async function createWorkSchedule(
   prisma: PrismaClient,
   overrides: Partial<{
     name: string;
+    code: string | null;
     startMinute: number;
     endMinute: number;
     breakStartMinute: number;
@@ -36,6 +37,7 @@ export async function createWorkSchedule(
   return prisma.workSchedule.create({
     data: {
       name: overrides.name ?? '班表' + seq(),
+      code: overrides.code ?? null,
       startMinute: overrides.startMinute ?? 9 * 60,
       endMinute: overrides.endMinute ?? 18 * 60,
       breakStartMinute: overrides.breakStartMinute ?? 12 * 60,
@@ -58,6 +60,8 @@ export async function createUser(
     status: string;
     locale: string;
     hireDate: Date;
+    terminationDate: Date | null;
+    gender: string;
     departmentId: string | null;
     managerId: string | null;
     mustChangePassword: boolean;
@@ -78,6 +82,8 @@ export async function createUser(
       status: overrides.status ?? 'active',
       locale: overrides.locale ?? 'zh-TW',
       hireDate: overrides.hireDate ?? new Date('2024-01-01'),
+      terminationDate: overrides.terminationDate ?? null,
+      gender: overrides.gender ?? 'undisclosed',
       departmentId: overrides.departmentId ?? null,
       managerId: overrides.managerId ?? null,
       mustChangePassword: overrides.mustChangePassword ?? false,

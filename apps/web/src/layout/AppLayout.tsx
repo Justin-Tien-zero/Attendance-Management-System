@@ -1,6 +1,7 @@
 import {
   AuditOutlined,
   BarChartOutlined,
+  FundOutlined,
   CalendarOutlined,
   ClockCircleOutlined,
   FileSyncOutlined,
@@ -87,6 +88,16 @@ export function AppLayout() {
         label: <Link to="/reports">{t('nav.reports')}</Link>,
       },
     ];
+
+    // 「主管」不是角色而是由下屬關係推導，因此看 isManager 而非 role
+    if (user?.role === Role.ADMIN || user?.isManager) {
+      base.push({
+        key: '/hr-dashboard',
+        icon: <FundOutlined />,
+        label: <Link to="/hr-dashboard">{t('nav.hrDashboard')}</Link>,
+      });
+    }
+
     if (user?.role === Role.ADMIN) {
       base.push({
         key: 'admin',
@@ -125,7 +136,7 @@ export function AppLayout() {
       });
     }
     return base;
-  }, [t, user?.role, pendingCount.data]);
+  }, [t, user?.role, user?.isManager, pendingCount.data]);
 
   const selected = ['/' + location.pathname.split('/').filter(Boolean).slice(0, 2).join('/')];
 

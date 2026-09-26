@@ -121,29 +121,89 @@ const ANNUAL_LEAVE_TIERS = [
   },
 ] as const;
 
-async function seedWorkSchedule() {
-  const existing = await prisma.workSchedule.findFirst({ where: { isDefault: true } });
-  if (existing) {
-    console.log('  班表：預設班表已存在，略過');
-    return existing;
+/**
+ * 五個班別。以代碼為鍵，報表與儀表板依代碼分組，名稱僅供介面顯示。
+ *
+ * G 班是唯一有休息時段的班別（12:00-12:40 共 40 分鐘）；C 班跨日，
+ * 下班時間早於上班時間，工時歸戶以上班日為準。
+ */
+const WORK_SHIFTS = [
+  {
+    code: 'A',
+    name: 'A班',
+    startMinute: 6 * 60,
+    endMinute: 14 * 60,
+    breakStartMinute: 0,
+    breakEndMinute: 0,
+  },
+  {
+    code: 'B',
+    name: 'B班',
+    startMinute: 14 * 60,
+    endMinute: 22 * 60,
+    breakStartMinute: 0,
+    breakEndMinute: 0,
+  },
+  {
+    code: 'C',
+    name: 'C班',
+    startMinute: 22 * 60,
+    endMinute: 6 * 60,
+    breakStartMinute: 0,
+    breakEndMinute: 0,
+  },
+  {
+    code: 'G',
+    name: 'G班',
+    startMinute: 8 * 60,
+    endMinute: 16 * 60 + 40,
+    breakStartMinute: 12 * 60,
+    breakEndMinute: 12 * 60 + 40,
+  },
+  {
+    code: 'G1',
+    name: 'G1班',
+    startMinute: 8 * 60,
+    endMinute: 16 * 60,
+    breakStartMinute: 0,
+    breakEndMinute: 0,
+  },
+] as const;
+
+/** 未指定時作為預設的班別。 */
+const DEFAULT_SHIFT_CODE = 'G';
+
+async function seedWorkSchedules() {
+  for (const shift of WORK_SHIFTS) {
+    await prisma.workSchedule.upsert({
+      where: { code: shift.code },
+      // 已存在時不覆寫：管理者可能已調整過緩衝分鐘數或工作日
+      update: {},
+      create: {
+        ...shift,
+        lateGraceMinutes: 10,
+        earlyLeaveGraceMinutes: 0,
+        workdays: [1, 2, 3, 4, 5],
+        isDefault: false,
+      },
+    });
   }
 
-  const schedule = await prisma.workSchedule.create({
-    data: {
-      name: '標準班',
-      startMinute: 9 * 60,
-      endMinute: 18 * 60,
-      // 休息 12:00-13:00，單日應出勤仍為 8 小時
-      breakStartMinute: 12 * 60,
-      breakEndMinute: 13 * 60,
-      lateGraceMinutes: 10,
-      earlyLeaveGraceMinutes: 0,
-      workdays: [1, 2, 3, 4, 5],
-      isDefault: true,
-    },
+  // 既有資料庫可能已有別的預設班表，此時不搶走預設身分
+  const existingDefault = await prisma.workSchedule.findFirst({ where: { isDefault: true } });
+  if (existingDefault) {
+    console.log(
+      `  班表：${WORK_SHIFTS.length} 個班別就緒，預設班表「${existingDefault.name}」維持不變`,
+    );
+    return existingDefault;
+  }
+
+  const fallback = await prisma.workSchedule.update({
+    where: { code: DEFAULT_SHIFT_CODE },
+    data: { isDefault: true },
   });
-  console.log('  班表：已建立預設班表「標準班」');
-  return schedule;
+  console.log(`  班表：${WORK_SHIFTS.length} 個班別就緒，預設班表為「${fallback.name}」`);
+  return fallback;
 }
 
 async function seedLeaveTypes() {
@@ -268,7 +328,7 @@ async function seedAdmin(workScheduleId: string) {
 
 async function main() {
   console.log('[seed] 建立初始資料...');
-  const schedule = await seedWorkSchedule();
+  const schedule = await seedWorkSchedules();
   await seedLeaveTypes();
   await seedAnnualLeaveTiers();
   await seedApprovalRules();

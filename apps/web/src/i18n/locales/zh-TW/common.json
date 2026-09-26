@@ -8,6 +8,7 @@
   },
   "nav": {
     "dashboard": "首頁",
+    "hrDashboard": "HR Dashboard",
     "attendance": "出勤紀錄",
     "leaves": "請假",
     "overtimes": "加班",
@@ -87,7 +88,9 @@
     "progress": "進度",
     "yearMonth": "年月",
     "from": "起",
-    "to": "迄"
+    "to": "迄",
+    "gender": "性別",
+    "terminationDate": "離職日"
   },
   "status": {
     "active": "在職",
@@ -142,5 +145,11 @@
     "required": "必填",
     "networkError": "無法連線到伺服器，請稍後再試",
     "sessionExpired": "登入已過期，請重新登入"
+  },
+  "gender": {
+    "male": "男性",
+    "female": "女性",
+    "other": "其他",
+    "undisclosed": "未揭露"
   }
 }

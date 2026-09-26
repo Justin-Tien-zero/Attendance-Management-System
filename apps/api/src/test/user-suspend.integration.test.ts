@@ -197,7 +197,8 @@ describe('停用後的效果', () => {
     await request(app)
       .post('/api/users/' + user.id + '/status')
       .set('Cookie', cookies)
-      .send({ status: 'resigned' })
+      // 離職狀態必須一併提供離職日，否則人數與離職率無從回推
+      .send({ status: 'resigned', terminationDate: '2026-03-31' })
       .expect(200);
 
     expect(await prisma.attendanceRecord.count({ where: { userId: user.id } })).toBe(1);
@@ -218,7 +219,8 @@ describe('停用後的效果', () => {
       where: { entityId: user.id, action: 'user_suspended' },
     });
     expect(log.reason).toBe('留職停薪');
-    expect(log.before).toEqual({ status: 'active' });
-    expect(log.after).toEqual({ status: 'suspended' });
+    // 離職日一併入帳，日後追查某人何時離職不必再翻使用者現況
+    expect(log.before).toEqual({ status: 'active', terminationDate: null });
+    expect(log.after).toEqual({ status: 'suspended', terminationDate: null });
   });
 });

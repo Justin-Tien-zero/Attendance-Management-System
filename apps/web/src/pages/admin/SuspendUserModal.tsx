@@ -1,6 +1,7 @@
 import { UserStatus, type UserDetail } from '@ams/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Form, Input, List, Modal, Select, Space, Typography } from 'antd';
+import { Alert, App, DatePicker, Form, Input, List, Modal, Select, Space, Typography } from 'antd';
+import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usersApi } from '../../api/users';
@@ -9,6 +10,8 @@ import { describeError } from '../../lib/errors';
 
 interface Values {
   status: UserStatus;
+  /** 僅離職狀態需要，且不得早於到職日 */
+  terminationDate?: Dayjs;
   subordinateTransferToId?: string;
   approvalTransferToId?: string;
   reason?: string;
@@ -47,7 +50,11 @@ export function SuspendUserModal({
   }, [open, user, form]);
 
   const save = useMutation({
-    mutationFn: (v: Values) => usersApi.changeStatus(user!.id, v),
+    mutationFn: (v: Values) =>
+      usersApi.changeStatus(user!.id, {
+        ...v,
+        terminationDate: v.terminationDate?.format('YYYY-MM-DD'),
+      }),
     onSuccess: () => {
       message.success(t('common:message.saved'));
       void qc.invalidateQueries({ queryKey: ['users'] });
@@ -131,6 +138,20 @@ export function SuspendUserModal({
           </Space>
         )}
 
+        {status === UserStatus.RESIGNED && (
+          <Form.Item
+            name="terminationDate"
+            label={t('common:field.terminationDate')}
+            rules={[{ required: true }]}
+          >
+            <DatePicker
+              style={{ width: '100%' }}
+              format="YYYY-MM-DD"
+              // 離職日不得早於到職日；可為未來以便預先登記
+              disabledDate={(d) => (user ? d.isBefore(dayjs(user.hireDate), 'day') : false)}
+            />
+          </Form.Item>
+        )}
         <Form.Item name="reason" label={t('common:field.reason')}>
           <Input.TextArea rows={2} />
         </Form.Item>

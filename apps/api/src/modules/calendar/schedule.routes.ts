@@ -25,11 +25,36 @@ export interface ScheduleRouterDeps {
 
 const idParams = z.object({ id: z.string().uuid() });
 
+/** Prisma 的唯一鍵衝突錯誤代碼。 */
+const UNIQUE_VIOLATION = 'P2002';
+
+/**
+ * 把班表代碼的唯一鍵衝突換成明確的錯誤代碼。
+ *
+ * 靠資料庫的唯一索引把關而非先查後寫，併發建立同一代碼時才不會兩筆都通過。
+ */
+async function withCodeConflict<T>(code: string | null | undefined, fn: () => Promise<T>) {
+  try {
+    return await fn();
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      (error as { code?: string }).code === UNIQUE_VIOLATION &&
+      String((error as { meta?: { target?: unknown } }).meta?.target ?? '').includes('code')
+    ) {
+      throw new AppError(ErrorCode.SCHEDULE_CODE_DUPLICATED, { params: { code: code ?? '' } });
+    }
+    throw error;
+  }
+}
+
 async function toDetail(prisma: PrismaClient, schedule: WorkSchedule) {
   const assignedUserCount = await prisma.user.count({ where: { workScheduleId: schedule.id } });
   return {
     id: schedule.id,
     name: schedule.name,
+    code: schedule.code,
     startTime: minutesToTime(schedule.startMinute),
     endTime: minutesToTime(schedule.endMinute),
     breakStartTime: minutesToTime(schedule.breakStartMinute),
@@ -66,28 +91,31 @@ export function createScheduleRouter({ prisma, env }: ScheduleRouterDeps): Route
     asyncHandler(async (req, res) => {
       const input = body<WorkScheduleInput>(req);
 
-      const schedule = await prisma.$transaction(async (tx) => {
-        // 預設班表全系統唯一：設定新的預設之前先取消既有的
-        if (input.isDefault) {
-          await tx.workSchedule.updateMany({
-            where: { isDefault: true },
-            data: { isDefault: false },
+      const schedule = await withCodeConflict(input.code, () =>
+        prisma.$transaction(async (tx) => {
+          // 預設班表全系統唯一：設定新的預設之前先取消既有的
+          if (input.isDefault) {
+            await tx.workSchedule.updateMany({
+              where: { isDefault: true },
+              data: { isDefault: false },
+            });
+          }
+          return tx.workSchedule.create({
+            data: {
+              name: input.name,
+              code: input.code ?? null,
+              startMinute: timeToMinutes(input.startTime),
+              endMinute: timeToMinutes(input.endTime),
+              breakStartMinute: timeToMinutes(input.breakStartTime),
+              breakEndMinute: timeToMinutes(input.breakEndTime),
+              lateGraceMinutes: input.lateGraceMinutes,
+              earlyLeaveGraceMinutes: input.earlyLeaveGraceMinutes,
+              workdays: input.workdays,
+              isDefault: input.isDefault,
+            },
           });
-        }
-        return tx.workSchedule.create({
-          data: {
-            name: input.name,
-            startMinute: timeToMinutes(input.startTime),
-            endMinute: timeToMinutes(input.endTime),
-            breakStartMinute: timeToMinutes(input.breakStartTime),
-            breakEndMinute: timeToMinutes(input.breakEndTime),
-            lateGraceMinutes: input.lateGraceMinutes,
-            earlyLeaveGraceMinutes: input.earlyLeaveGraceMinutes,
-            workdays: input.workdays,
-            isDefault: input.isDefault,
-          },
-        });
-      });
+        }),
+      );
 
       res.status(201).json({ schedule: await toDetail(prisma, schedule) });
     }),
@@ -133,38 +161,41 @@ export function createScheduleRouter({ prisma, env }: ScheduleRouterDeps): Route
         throw new AppError(ErrorCode.BREAK_WINDOW_OUTSIDE_SHIFT);
       }
 
-      const schedule = await prisma.$transaction(async (tx) => {
-        if (input.isDefault === true && !existing.isDefault) {
-          await tx.workSchedule.updateMany({
-            where: { isDefault: true },
-            data: { isDefault: false },
+      const schedule = await withCodeConflict(input.code, () =>
+        prisma.$transaction(async (tx) => {
+          if (input.isDefault === true && !existing.isDefault) {
+            await tx.workSchedule.updateMany({
+              where: { isDefault: true },
+              data: { isDefault: false },
+            });
+          }
+          return tx.workSchedule.update({
+            where: { id },
+            data: {
+              ...(input.name !== undefined ? { name: input.name } : {}),
+              ...(input.code !== undefined ? { code: input.code } : {}),
+              ...(input.startTime !== undefined
+                ? { startMinute: timeToMinutes(input.startTime) }
+                : {}),
+              ...(input.endTime !== undefined ? { endMinute: timeToMinutes(input.endTime) } : {}),
+              ...(input.breakStartTime !== undefined
+                ? { breakStartMinute: timeToMinutes(input.breakStartTime) }
+                : {}),
+              ...(input.breakEndTime !== undefined
+                ? { breakEndMinute: timeToMinutes(input.breakEndTime) }
+                : {}),
+              ...(input.lateGraceMinutes !== undefined
+                ? { lateGraceMinutes: input.lateGraceMinutes }
+                : {}),
+              ...(input.earlyLeaveGraceMinutes !== undefined
+                ? { earlyLeaveGraceMinutes: input.earlyLeaveGraceMinutes }
+                : {}),
+              ...(input.workdays !== undefined ? { workdays: input.workdays } : {}),
+              ...(input.isDefault !== undefined ? { isDefault: input.isDefault } : {}),
+            },
           });
-        }
-        return tx.workSchedule.update({
-          where: { id },
-          data: {
-            ...(input.name !== undefined ? { name: input.name } : {}),
-            ...(input.startTime !== undefined
-              ? { startMinute: timeToMinutes(input.startTime) }
-              : {}),
-            ...(input.endTime !== undefined ? { endMinute: timeToMinutes(input.endTime) } : {}),
-            ...(input.breakStartTime !== undefined
-              ? { breakStartMinute: timeToMinutes(input.breakStartTime) }
-              : {}),
-            ...(input.breakEndTime !== undefined
-              ? { breakEndMinute: timeToMinutes(input.breakEndTime) }
-              : {}),
-            ...(input.lateGraceMinutes !== undefined
-              ? { lateGraceMinutes: input.lateGraceMinutes }
-              : {}),
-            ...(input.earlyLeaveGraceMinutes !== undefined
-              ? { earlyLeaveGraceMinutes: input.earlyLeaveGraceMinutes }
-              : {}),
-            ...(input.workdays !== undefined ? { workdays: input.workdays } : {}),
-            ...(input.isDefault !== undefined ? { isDefault: input.isDefault } : {}),
-          },
-        });
-      });
+        }),
+      );
 
       res.json({ schedule: await toDetail(prisma, schedule) });
     }),

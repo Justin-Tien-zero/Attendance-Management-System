@@ -11,6 +11,7 @@ import { createBalanceRouter } from '../modules/balance/balance.routes';
 import { createLeaveTypeRouter } from '../modules/balance/leave-type.routes';
 import { createHolidayRouter } from '../modules/calendar/holiday.routes';
 import { createScheduleRouter } from '../modules/calendar/schedule.routes';
+import { createDashboardRouter } from '../modules/dashboard/dashboard.routes';
 import { createDepartmentRouter } from '../modules/departments/department.routes';
 import { createDeputyRouter } from '../modules/deputy/deputy.routes';
 import type { MailPort } from '../modules/mail/mail-port';
@@ -44,6 +45,7 @@ export function createApiRouter(deps: RouterDeps): Router {
   router.use('/departments', createDepartmentRouter(deps));
   router.use('/users', createUserRouter(deps));
   router.use('/work-schedules', createScheduleRouter(deps));
+  router.use('/dashboard', createDashboardRouter(deps));
   router.use('/holidays', createHolidayRouter(deps));
   router.use('/attendance', createAttendanceRouter(deps));
   router.use('/missing-punches', createMissingPunchRouter(deps));

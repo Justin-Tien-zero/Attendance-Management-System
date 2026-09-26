@@ -68,6 +68,10 @@ export const ErrorCode = {
   USER_NOT_DELETABLE: 'user_not_deletable',
   /** 該使用者不在必須更改密碼的狀態，無法重送一次性密碼 */
   CREDENTIALS_RESEND_NOT_APPLICABLE: 'credentials_resend_not_applicable',
+  /** 狀態改為離職時必須提供離職日 */
+  TERMINATION_DATE_REQUIRED: 'termination_date_required',
+  /** 離職日早於到職日，params.hireDate 與 params.terminationDate 為兩個日期 */
+  TERMINATION_DATE_BEFORE_HIRE_DATE: 'termination_date_before_hire_date',
 
   // --- 班表與行事曆 -------------------------------------------------------
   /** 預設班表不可刪除 */
@@ -77,6 +81,8 @@ export const ErrorCode = {
   /** 休息時段未完整落在班次的上下班區間內 */
   BREAK_WINDOW_OUTSIDE_SHIFT: 'break_window_outside_shift',
   /** 該日期已存在行事曆設定 */
+  /** 班表代碼已被其他班表使用，params.code 為該代碼 */
+  SCHEDULE_CODE_DUPLICATED: 'schedule_code_duplicated',
   HOLIDAY_DATE_DUPLICATE: 'holiday_date_duplicate',
 
   // --- 打卡 ---------------------------------------------------------------
@@ -192,6 +198,8 @@ export const ErrorCode = {
   DEPUTY_CHANGE_REQUIRES_ADMIN: 'deputy_change_requires_admin',
 
   // --- 報表與匯出 ---------------------------------------------------------
+  /** 查詢期間超過上限，params.maxDays 為允許的最大天數、params.days 為實際天數 */
+  DATE_RANGE_TOO_LONG: 'date_range_too_long',
   /** 匯出筆數超過上限，params 含 maxRows 與 actualRows */
   EXPORT_TOO_MANY_ROWS: 'export_too_many_rows',
 } as const;

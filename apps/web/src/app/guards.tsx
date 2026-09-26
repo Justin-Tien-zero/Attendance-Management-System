@@ -24,6 +24,18 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * 管理者或主管。
+ *
+ * 「主管」不是角色而是由下屬關係推導，因此看 isManager 而非 role；
+ * 這是人力儀表板的可視門檻，與只擋角色的 RequireAdmin 不同。
+ */
+export function RequireAdminOrManager({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user || (user.role !== Role.ADMIN && !user.isManager)) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 /** 已登入者不應再看到登入頁。 */
 export function RedirectIfAuthenticated() {
   const { user, loading } = useAuth();

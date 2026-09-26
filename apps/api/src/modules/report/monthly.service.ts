@@ -7,6 +7,7 @@ import {
 } from '@ams/shared';
 import type { PrismaClient } from '@prisma/client';
 import { datesInMonth, fromBusinessDate, toBusinessDate } from '../../lib/datetime';
+import { isAbsentDay } from '../attendance/absence';
 import { scheduledWindow } from '../attendance/status';
 import { effectiveWindow } from '../attendance/status';
 import { getHolidayMap, getUserSchedule } from '../calendar/calendar.service';
@@ -153,8 +154,16 @@ export async function buildMonthlyReport(
         if (record.status === AttendanceStatus.MISSING_PUNCH) summary.missingPunchDays += 1;
         // 補卡核准後該日狀態已轉正常，仍另計一次，管理者才看得出誰常忘記打卡
         if (record.correctedByRequestId) summary.correctedDays += 1;
-      } else if (date < today && !effective.fullyOnLeave) {
-        // 已過去的工作日、無打卡、非整日請假：推導為缺勤
+      } else if (
+        // 判定與人力儀表板共用，兩頁的缺勤日數才能對帳
+        isAbsentDay({
+          date,
+          today,
+          isWorkingDay: info.isWorkingDay,
+          hasRecord: false,
+          fullyOnLeave: effective.fullyOnLeave,
+        })
+      ) {
         summary.absentDays += 1;
         status = 'absent';
       } else if (effective.fullyOnLeave) {

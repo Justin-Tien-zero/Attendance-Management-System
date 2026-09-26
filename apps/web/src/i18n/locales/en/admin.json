@@ -40,7 +40,9 @@
     "breakEnd": "Break end",
     "breakWindow": "Break",
     "noBreak": "No break",
-    "breakHint": "The break must fall within the shift; identical start and end means no break. Half days are split here."
+    "breakHint": "The break must fall within the shift; identical start and end means no break. Half days are split here.",
+    "code": "Shift code",
+    "codeHint": "Reports and the dashboard group by this code (e.g. A, B, C, G, G1); blank falls under Unassigned"
   },
   "holidays": {
     "title": "Calendar",

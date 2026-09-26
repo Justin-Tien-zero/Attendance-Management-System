@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Role, UserStatus } from '../enums';
+import { Gender, Role, UserStatus } from '../enums';
 import {
   idSchema,
   isoDateSchema,
@@ -34,6 +34,7 @@ export interface DepartmentNode {
 /** 使用者。 */
 export const roleSchema = z.nativeEnum(Role);
 export const userStatusSchema = z.nativeEnum(UserStatus);
+export const genderSchema = z.nativeEnum(Gender);
 
 export const createUserSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -45,6 +46,7 @@ export const createUserSchema = z.object({
   hireDate: isoDateSchema,
   role: roleSchema.default(Role.EMPLOYEE),
   locale: localeSchema.optional(),
+  gender: genderSchema.default(Gender.UNDISCLOSED),
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
@@ -59,6 +61,7 @@ export const updateUserSchema = z.object({
   hireDate: isoDateSchema.optional(),
   role: roleSchema.optional(),
   locale: localeSchema.optional(),
+  gender: genderSchema.optional(),
 });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
@@ -68,6 +71,8 @@ export type UpdateUserInput = z.infer<typeof updateUserSchema>;
  */
 export const changeUserStatusSchema = z.object({
   status: userStatusSchema,
+  /** 離職日。狀態為離職時必填，其餘狀態會被忽略並清空既有值 */
+  terminationDate: isoDateSchema.optional(),
   /** 接手其下屬的直屬主管 */
   subordinateTransferToId: idSchema.optional(),
   /** 接手其待簽關卡的簽核人 */
@@ -102,6 +107,9 @@ export interface UserDetail {
   managerName: string | null;
   workScheduleId: string;
   workScheduleName: string;
+  gender: Gender;
+  /** 離職日。僅離職狀態的使用者有值 */
+  terminationDate: string | null;
   mustChangePassword: boolean;
   createdAt: string;
   updatedAt: string;

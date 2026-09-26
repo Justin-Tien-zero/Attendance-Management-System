@@ -22,6 +22,17 @@ import {
  */
 const workScheduleBase = z.object({
   name: trimmedString(100),
+  /**
+   * 班別代碼。跨語系的識別依據，報表與統計以此分組而非以名稱。
+   * 既有班表不保證推得出代碼，因此可留空；留空者在依班別分組時歸入未指派。
+   */
+  code: z
+    .string()
+    .trim()
+    .max(10)
+    .nullable()
+    .optional()
+    .transform((v) => (v === '' ? null : v)),
   startTime: timeOfDaySchema,
   endTime: timeOfDaySchema,
   breakStartTime: timeOfDaySchema,

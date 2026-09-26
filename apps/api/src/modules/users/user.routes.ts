@@ -20,7 +20,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import type { Env } from '../../config/env';
 import { AppError } from '../../lib/app-error';
-import { fromBusinessDate } from '../../lib/datetime';
+import { businessDateToString, fromBusinessDate } from '../../lib/datetime';
 import { grantStatutoryAnnualLeave } from '../balance/grant.service';
 import { generateTemporaryPassword, hashPassword } from '../../lib/password';
 import {
@@ -197,6 +197,7 @@ export function createUserRouter({ prisma, env, mailer }: UserRouterDeps): Route
             role: input.role,
             status: UserStatus.ACTIVE,
             locale: input.locale ?? (env.DEFAULT_LOCALE as Locale),
+            gender: input.gender,
             hireDate: fromBusinessDate(input.hireDate),
             departmentId: input.departmentId ?? null,
             managerId: input.managerId ?? null,
@@ -360,6 +361,7 @@ export function createUserRouter({ prisma, env, mailer }: UserRouterDeps): Route
             ...(input.hireDate !== undefined ? { hireDate: fromBusinessDate(input.hireDate) } : {}),
             ...(input.role !== undefined ? { role: input.role } : {}),
             ...(input.locale !== undefined ? { locale: input.locale } : {}),
+            ...(input.gender !== undefined ? { gender: input.gender } : {}),
           },
           include: userDetailInclude,
         });
@@ -417,6 +419,22 @@ export function createUserRouter({ prisma, env, mailer }: UserRouterDeps): Route
 
       const isDeactivating = input.status !== UserStatus.ACTIVE;
 
+      // 離職日是人數與離職率回推各日在職者的依據，因此離職狀態必填；
+      // 狀態離開離職時一併清空，避免留下與現況矛盾的日期。
+      const isResigning = input.status === UserStatus.RESIGNED;
+      if (isResigning && !input.terminationDate) {
+        throw new AppError(ErrorCode.TERMINATION_DATE_REQUIRED);
+      }
+      if (isResigning) {
+        const hireDate = businessDateToString(existing.hireDate);
+        if (input.terminationDate! < hireDate) {
+          throw new AppError(ErrorCode.TERMINATION_DATE_BEFORE_HIRE_DATE, {
+            params: { hireDate, terminationDate: input.terminationDate! },
+          });
+        }
+      }
+      const terminationDate = isResigning ? fromBusinessDate(input.terminationDate!) : null;
+
       if (isDeactivating) {
         await assertNotLastAdmin(prisma, id);
 
@@ -468,7 +486,7 @@ export function createUserRouter({ prisma, env, mailer }: UserRouterDeps): Route
 
         const updated = await tx.user.update({
           where: { id },
-          data: { status: input.status },
+          data: { status: input.status, terminationDate },
           include: userDetailInclude,
         });
 
@@ -478,8 +496,13 @@ export function createUserRouter({ prisma, env, mailer }: UserRouterDeps): Route
             action: AuditAction.USER_SUSPENDED,
             entityType: 'user',
             entityId: id,
-            before: { status: existing.status },
-            after: { status: input.status },
+            before: {
+              status: existing.status,
+              terminationDate: existing.terminationDate
+                ? businessDateToString(existing.terminationDate)
+                : null,
+            },
+            after: { status: input.status, terminationDate: input.terminationDate ?? null },
             reason: input.reason ?? null,
           },
         });

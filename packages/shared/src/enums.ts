@@ -20,6 +20,22 @@ export const UserStatus = {
 } as const;
 export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus];
 
+/**
+ * 使用者性別。
+ *
+ * 以代碼儲存，顯示文字由前端語系字典產生。UNDISCLOSED 是明確的一項而非空值：
+ * 空值同時意味「沒填」與「不願揭露」，統計時無從區分。
+ */
+export const Gender = {
+  MALE: 'male',
+  FEMALE: 'female',
+  OTHER: 'other',
+  UNDISCLOSED: 'undisclosed',
+} as const;
+export type Gender = (typeof Gender)[keyof typeof Gender];
+
+export const ALL_GENDERS: readonly Gender[] = Object.values(Gender);
+
 /** 介面與郵件語系。 */
 export const Locale = {
   ZH_TW: 'zh-TW',

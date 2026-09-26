@@ -1,4 +1,4 @@
-import { ErrorCode, Role, UserStatus, type UserDetail } from '@ams/shared';
+import { ErrorCode, Role, UserStatus, type Gender, type UserDetail } from '@ams/shared';
 import type { Prisma, PrismaClient, User } from '@prisma/client';
 import { AppError } from '../../lib/app-error';
 import { businessDateToString } from '../../lib/datetime';
@@ -117,6 +117,8 @@ export function toUserDetail(
     managerName: user.manager?.name ?? null,
     workScheduleId: user.workScheduleId,
     workScheduleName: user.workSchedule?.name ?? '',
+    gender: user.gender as Gender,
+    terminationDate: user.terminationDate ? businessDateToString(user.terminationDate) : null,
     mustChangePassword: user.mustChangePassword,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),

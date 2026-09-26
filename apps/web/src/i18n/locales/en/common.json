@@ -8,6 +8,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "hrDashboard": "HR Dashboard",
     "attendance": "Attendance",
     "leaves": "Leave",
     "overtimes": "Overtime",
@@ -87,7 +88,9 @@
     "progress": "Progress",
     "yearMonth": "Month",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "gender": "Gender",
+    "terminationDate": "Termination date"
   },
   "status": {
     "active": "Active",
@@ -142,5 +145,11 @@
     "required": "Required",
     "networkError": "Cannot reach the server. Please try again later.",
     "sessionExpired": "Your session has expired. Please sign in again."
+  },
+  "gender": {
+    "male": "Male",
+    "female": "Female",
+    "other": "Other",
+    "undisclosed": "Undisclosed"
   }
 }

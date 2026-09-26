@@ -34,6 +34,12 @@ const DEMO_PASSWORD = 'Demo1234';
 /** 示範資料一律使用此 email 網域，方便辨識與日後清除。 */
 const DOMAIN = 'demo.local';
 
+/** 產生多久的出勤歷史。涵蓋一季，足以讓「近 90 天」與「本月」都有資料 */
+const ATTENDANCE_HISTORY_DAYS = 120;
+
+/** 未指定所屬群組者的缺勤傾向 */
+const DEFAULT_ABSENCE_RATE = 0.04;
+
 interface DeptSpec {
   name: string;
   children?: DeptSpec[];
@@ -46,6 +52,10 @@ const DEPARTMENTS: DeptSpec[] = [
     children: [
       { name: '技術處', children: [{ name: '研發部' }, { name: '品保部' }] },
       { name: '營運處', children: [{ name: '業務部' }, { name: '人資部' }] },
+      {
+        name: '製造處',
+        children: [{ name: '產線一課' }, { name: '產線二課' }, { name: '設備課' }],
+      },
     ],
   },
 ];
@@ -59,6 +69,11 @@ interface UserSpec {
   role?: string;
   /** 到職日決定特休級距。刻意避開「最近一次級距核給已過期」的到職日 */
   hireDate: string;
+  /** 班別代碼。未指定時套用預設班表 */
+  shift?: string;
+  gender?: string;
+  /** 離職日。有值者狀態為離職，供離職率與人數趨勢有東西可算 */
+  terminationDate?: string;
 }
 
 /**
@@ -67,23 +82,125 @@ interface UserSpec {
  * 刻意做到四層，才測得到「特休超過門檻天數自動加簽上層」這類分級規則；
  * 同一層放兩人以上，才測得到代理人與主管可視範圍只涵蓋自己的下屬。
  */
-const USERS: UserSpec[] = [
-  { key: 'ceo', name: '示範-總經理', department: '示範總部', manager: null, role: 'admin', hireDate: '2023-01-01' }, // prettier-ignore
+const CORE_USERS: UserSpec[] = [
+  { key: 'ceo', name: '示範-總經理', department: '示範總部', manager: null, role: 'admin', hireDate: '2023-01-01', shift: 'G', gender: 'male' }, // prettier-ignore
 
-  { key: 'cto', name: '示範-技術總監', department: '技術處', manager: 'ceo', hireDate: '2023-01-01' }, // prettier-ignore
-  { key: 'rdmgr', name: '示範-研發經理', department: '研發部', manager: 'cto', hireDate: '2023-03-01' }, // prettier-ignore
-  { key: 'dev1', name: '示範-前端工程師', department: '研發部', manager: 'rdmgr', hireDate: '2023-06-01' }, // prettier-ignore
-  { key: 'dev2', name: '示範-後端工程師', department: '研發部', manager: 'rdmgr', hireDate: '2024-06-01' }, // prettier-ignore
-  { key: 'dev3', name: '示範-資料工程師', department: '研發部', manager: 'rdmgr', hireDate: '2025-03-01' }, // prettier-ignore
-  { key: 'qamgr', name: '示範-品保經理', department: '品保部', manager: 'cto', hireDate: '2023-03-01' }, // prettier-ignore
-  { key: 'qa1', name: '示範-測試工程師', department: '品保部', manager: 'qamgr', hireDate: '2025-06-01' }, // prettier-ignore
+  { key: 'cto', name: '示範-技術總監', department: '技術處', manager: 'ceo', hireDate: '2023-01-01', shift: 'G', gender: 'female' }, // prettier-ignore
+  { key: 'rdmgr', name: '示範-研發經理', department: '研發部', manager: 'cto', hireDate: '2023-03-01', shift: 'G', gender: 'male' }, // prettier-ignore
+  { key: 'dev1', name: '示範-前端工程師', department: '研發部', manager: 'rdmgr', hireDate: '2023-06-01', shift: 'G', gender: 'female' }, // prettier-ignore
+  { key: 'dev2', name: '示範-後端工程師', department: '研發部', manager: 'rdmgr', hireDate: '2024-06-01', shift: 'G1', gender: 'male' }, // prettier-ignore
+  { key: 'dev3', name: '示範-資料工程師', department: '研發部', manager: 'rdmgr', hireDate: '2025-03-01', shift: 'G1', gender: 'other' }, // prettier-ignore
+  { key: 'qamgr', name: '示範-品保經理', department: '品保部', manager: 'cto', hireDate: '2023-03-01', shift: 'G', gender: 'female' }, // prettier-ignore
+  { key: 'qa1', name: '示範-測試工程師', department: '品保部', manager: 'qamgr', hireDate: '2025-06-01', shift: 'G1', gender: 'male' }, // prettier-ignore
 
-  { key: 'coo', name: '示範-營運總監', department: '營運處', manager: 'ceo', hireDate: '2023-01-01' }, // prettier-ignore
-  { key: 'salesmgr', name: '示範-業務經理', department: '業務部', manager: 'coo', hireDate: '2023-03-01' }, // prettier-ignore
-  { key: 'rep1', name: '示範-業務專員A', department: '業務部', manager: 'salesmgr', hireDate: '2023-06-01' }, // prettier-ignore
-  { key: 'rep2', name: '示範-業務專員B', department: '業務部', manager: 'salesmgr', hireDate: '2024-06-01' }, // prettier-ignore
-  { key: 'hr', name: '示範-人資專員', department: '人資部', manager: 'coo', role: 'admin', hireDate: '2023-06-01' }, // prettier-ignore
+  { key: 'coo', name: '示範-營運總監', department: '營運處', manager: 'ceo', hireDate: '2023-01-01', shift: 'G', gender: 'male' }, // prettier-ignore
+  { key: 'salesmgr', name: '示範-業務經理', department: '業務部', manager: 'coo', hireDate: '2023-03-01', shift: 'G', gender: 'female' }, // prettier-ignore
+  { key: 'rep1', name: '示範-業務專員A', department: '業務部', manager: 'salesmgr', hireDate: '2023-06-01', shift: 'G', gender: 'male' }, // prettier-ignore
+  { key: 'rep2', name: '示範-業務專員B', department: '業務部', manager: 'salesmgr', hireDate: '2024-06-01', shift: 'G', gender: 'female' }, // prettier-ignore
+  { key: 'hr', name: '示範-人資專員', department: '人資部', manager: 'coo', role: 'admin', hireDate: '2023-06-01', shift: 'G', gender: 'female' }, // prettier-ignore
+
+  // 製造處：三班制的主管，讓依班別的出勤率有對照組
+  { key: 'mfgmgr', name: '示範-製造處長', department: '製造處', manager: 'ceo', hireDate: '2022-05-01', shift: 'G', gender: 'male' }, // prettier-ignore
+  { key: 'line1mgr', name: '示範-產線一課長', department: '產線一課', manager: 'mfgmgr', hireDate: '2022-09-01', shift: 'A', gender: 'female' }, // prettier-ignore
+  { key: 'line2mgr', name: '示範-產線二課長', department: '產線二課', manager: 'mfgmgr', hireDate: '2023-02-01', shift: 'B', gender: 'male' }, // prettier-ignore
+  { key: 'eqmgr', name: '示範-設備課長', department: '設備課', manager: 'mfgmgr', hireDate: '2023-04-01', shift: 'C', gender: 'male' }, // prettier-ignore
 ];
+
+/**
+ * 產線人員的產生規則。
+ *
+ * 儀表板的每一張圖都需要足夠的樣本才看得出差異：只有十幾個人時，
+ * 離職率不是 0 就是暴衝、部門環圈圖只有兩三塊、各班別的出勤率也分不出高低。
+ * 因此依下列規則程式化產生一批人員，涵蓋各班別、各性別與不同年資。
+ */
+interface CohortSpec {
+  department: string;
+  manager: string;
+  shift: string;
+  count: number;
+  /** 該群組的缺勤傾向，0 至 1。用來讓各班別的出勤率有明顯差異 */
+  absenceRate: number;
+}
+
+const COHORTS: CohortSpec[] = [
+  { department: '產線一課', manager: 'line1mgr', shift: 'A', count: 14, absenceRate: 0.03 },
+  { department: '產線二課', manager: 'line2mgr', shift: 'B', count: 12, absenceRate: 0.06 },
+  // 大夜班的缺勤率刻意最高，讓「依班別的出勤率」一眼看得出問題班別
+  { department: '設備課', manager: 'eqmgr', shift: 'C', count: 10, absenceRate: 0.11 },
+  { department: '研發部', manager: 'rdmgr', shift: 'G1', count: 6, absenceRate: 0.02 },
+  { department: '品保部', manager: 'qamgr', shift: 'G', count: 5, absenceRate: 0.04 },
+  { department: '業務部', manager: 'salesmgr', shift: 'G', count: 5, absenceRate: 0.05 },
+];
+
+/**
+ * 可重現的偽亂數。
+ *
+ * 用固定種子而非 Math.random()：重複執行必須產生同一批人與同一組出勤紀錄，
+ * 否則每次跑完儀表板的數字都不一樣，就沒辦法拿來驗證。
+ */
+function makeRandom(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+}
+
+const GENDER_POOL = ['male', 'female', 'female', 'male', 'other', 'undisclosed'];
+
+/** 依群組規則展開出所有產線人員。 */
+function buildCohortUsers(): (UserSpec & { absenceRate: number })[] {
+  const random = makeRandom(20260926);
+  const users: (UserSpec & { absenceRate: number })[] = [];
+  const now = new Date();
+
+  for (const cohort of COHORTS) {
+    for (let i = 1; i <= cohort.count; i += 1) {
+      const key = cohort.shift.toLowerCase() + 'op' + String(i).padStart(2, '0');
+
+      // 到職日散佈於過去 1 至 8 年，讓平均年資與人數趨勢有變化
+      const hire = new Date(
+        Date.UTC(
+          now.getUTCFullYear() - (1 + Math.floor(random() * 7)),
+          now.getUTCMonth() - Math.floor(random() * 12),
+          1 + Math.floor(random() * 27),
+        ),
+      );
+
+      // 約六分之一的人員在過去一年內離職，離職率才不會是 0
+      const resigns = random() < 0.17;
+      const termination = resigns
+        ? new Date(
+            Date.UTC(
+              now.getUTCFullYear(),
+              now.getUTCMonth() - Math.floor(random() * 11),
+              1 + Math.floor(random() * 27),
+            ),
+          )
+        : null;
+
+      users.push({
+        key,
+        name: `示範-${cohort.shift}班作業員${String(i).padStart(2, '0')}`,
+        department: cohort.department,
+        manager: cohort.manager,
+        hireDate: hire.toISOString().slice(0, 10),
+        shift: cohort.shift,
+        gender: GENDER_POOL[Math.floor(random() * GENDER_POOL.length)],
+        // 離職日早於到職日的組合不成立，出現時視為未離職
+        ...(termination && termination > hire
+          ? { terminationDate: termination.toISOString().slice(0, 10) }
+          : {}),
+        absenceRate: cohort.absenceRate,
+      });
+    }
+  }
+
+  return users;
+}
+
+const COHORT_USERS = buildCohortUsers();
+const USERS: UserSpec[] = [...CORE_USERS, ...COHORT_USERS];
 
 const emailOf = (key: string) => `${key}@${DOMAIN}`;
 
@@ -111,6 +228,14 @@ async function seedUsers(deptIds: Map<string, string>): Promise<Map<string, stri
   const schedule = await prisma.workSchedule.findFirst({ where: { isDefault: true } });
   if (!schedule) throw new Error('找不到預設班表，請先執行 npm run db:seed');
 
+  // 依代碼取班表，讓示範人員分佈在五個班別上
+  const byCode = new Map(
+    (await prisma.workSchedule.findMany({ where: { code: { not: null } } })).map((s) => [
+      s.code!,
+      s.id,
+    ]),
+  );
+
   const passwordHash = await hashPassword(DEMO_PASSWORD);
   const ids = new Map<string, string>();
 
@@ -121,10 +246,13 @@ async function seedUsers(deptIds: Map<string, string>): Promise<Map<string, stri
       name: spec.name,
       employeeNo: 'D-' + spec.key.toUpperCase(),
       departmentId: deptIds.get(spec.department) ?? null,
-      workScheduleId: schedule.id,
+      workScheduleId: (spec.shift ? byCode.get(spec.shift) : undefined) ?? schedule.id,
       hireDate: fromBusinessDate(spec.hireDate),
       role: spec.role ?? 'employee',
-      status: 'active',
+      gender: spec.gender ?? 'undisclosed',
+      // 有離職日者狀態即為離職，兩者必須一致才算得出離職率
+      status: spec.terminationDate ? 'resigned' : 'active',
+      terminationDate: spec.terminationDate ? fromBusinessDate(spec.terminationDate) : null,
       passwordHash,
       // 示範帳號要能直接登入，因此不走首次強制改密碼
       mustChangePassword: false,
@@ -167,6 +295,119 @@ async function nthWorkday(userId: string, offset: number, from?: string): Promis
   }
   if (found < target) throw new Error('找不到足夠的工作日');
   return date;
+}
+
+/**
+ * 過去一段期間的出勤紀錄。
+ *
+ * 沒有這批資料時，儀表板的每一個出勤率都會是 0%：應出勤日算得出來，
+ * 但沒有任何打卡紀錄，逐日判定一律落在「缺勤」。
+ *
+ * 各群組的缺勤率刻意不同（見 COHORTS），讓依部門與依班別的長條圖分得出高低。
+ */
+async function seedAttendanceHistory(): Promise<void> {
+  const today = toBusinessDate(new Date());
+  const earliest = addDays(today, -ATTENDANCE_HISTORY_DAYS);
+
+  const existing = await prisma.attendanceRecord.count({
+    where: { workDate: { gte: fromBusinessDate(earliest) } },
+  });
+  if (existing > ATTENDANCE_HISTORY_DAYS) {
+    console.log(`  出勤紀錄：近 ${ATTENDANCE_HISTORY_DAYS} 天已有 ${existing} 筆，略過`);
+    return;
+  }
+
+  const schedules = new Map((await prisma.workSchedule.findMany()).map((s) => [s.id, s] as const));
+  const holidayByDate = new Map(
+    (await prisma.holiday.findMany()).map((h) => [toBusinessDate(h.date), h.type] as const),
+  );
+
+  // 示範群組各有不同的缺勤傾向，讓依班別與依部門的長條圖分得出高低
+  const absenceByEmail = new Map(COHORT_USERS.map((u) => [emailOf(u.key), u.absenceRate] as const));
+
+  // 涵蓋全部使用者而非只有示範帳號：留下一批完全沒有打卡紀錄的人，
+  // 會讓他們每個工作日都被判為曠職，把整體出勤率拉到失真的低點。
+  const users = await prisma.user.findMany({
+    select: {
+      id: true,
+      email: true,
+      hireDate: true,
+      terminationDate: true,
+      workScheduleId: true,
+    },
+  });
+
+  const dates: string[] = [];
+  for (let i = ATTENDANCE_HISTORY_DAYS; i >= 1; i -= 1) dates.push(addDays(today, -i));
+
+  const rows: {
+    userId: string;
+    workDate: Date;
+    clockInAt: Date;
+    clockOutAt: Date;
+    workMinutes: number;
+    status: string;
+  }[] = [];
+
+  for (const user of users) {
+    const schedule = schedules.get(user.workScheduleId);
+    if (!schedule) continue;
+
+    const hireDate = toBusinessDate(user.hireDate);
+    const terminationDate = user.terminationDate ? toBusinessDate(user.terminationDate) : null;
+    const absenceRate = absenceByEmail.get(user.email) ?? DEFAULT_ABSENCE_RATE;
+    // 每人一組獨立且可重現的序列，重跑時同一個人得到同一組出勤
+    const random = makeRandom(hashKey(user.email));
+
+    for (const date of dates) {
+      // 到職前與離職後不該有出勤紀錄
+      if (date < hireDate) continue;
+      if (terminationDate && date > terminationDate) continue;
+
+      const weekday = new Date(date + 'T00:00:00Z').getUTCDay();
+      const holidayType = holidayByDate.get(date);
+      const isWorkday =
+        holidayType === 'makeup_workday' ||
+        (holidayType !== 'holiday' && schedule.workdays.includes(weekday));
+      if (!isWorkday) continue;
+
+      // 缺勤：不建立任何紀錄，逐日判定自然會算成曠職
+      if (random() < absenceRate) continue;
+
+      // 少數人會遲到幾分鐘，讓出勤紀錄不是千篇一律
+      const lateMinutes = random() < 0.12 ? 5 + Math.floor(random() * 25) : 0;
+      const breakMinutes = schedule.breakEndMinute - schedule.breakStartMinute;
+      const span =
+        schedule.endMinute > schedule.startMinute
+          ? schedule.endMinute - schedule.startMinute
+          : 1440 - schedule.startMinute + schedule.endMinute;
+
+      rows.push({
+        userId: user.id,
+        workDate: fromBusinessDate(date),
+        clockInAt: atMinuteOfDay(date, schedule.startMinute + lateMinutes),
+        clockOutAt: atMinuteOfDay(date, schedule.endMinute),
+        workMinutes: span - breakMinutes - lateMinutes,
+        status: lateMinutes > schedule.lateGraceMinutes ? 'late' : 'normal',
+      });
+    }
+  }
+
+  // skipDuplicates 讓重複執行不會撞上 (user_id, work_date) 的唯一鍵
+  const result = await prisma.attendanceRecord.createMany({ data: rows, skipDuplicates: true });
+  console.log(
+    `  出勤紀錄：新增 ${result.count} 筆，涵蓋 ${users.length} 位使用者過去 ${ATTENDANCE_HISTORY_DAYS} 天`,
+  );
+}
+
+/** 由字串產生穩定的種子，讓同一個人每次都得到同一組出勤。 */
+function hashKey(key: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash;
 }
 
 /**
@@ -255,9 +496,14 @@ async function seedPendingRequests(userIds: Map<string, string>) {
   await attempt('dev3 補卡申請（忘打下班卡）', async () => {
     const userId = userIds.get('dev3')!;
     const day = await nthWorkday(userId, -2);
+    // 出勤歷史已為這一天建了完整紀錄，必須把下班卡抹掉才有得補
     await prisma.attendanceRecord.upsert({
       where: { userId_workDate: { userId, workDate: fromBusinessDate(day) } },
-      update: {},
+      update: {
+        clockOutAt: null,
+        workMinutes: null,
+        status: AttendanceStatus.MISSING_PUNCH,
+      },
       create: {
         userId,
         workDate: fromBusinessDate(day),
@@ -293,6 +539,7 @@ async function main() {
   console.log('[demo] 建立示範組織…');
   const deptIds = await seedDepartments();
   const userIds = await seedUsers(deptIds);
+  await seedAttendanceHistory();
   await seedPendingRequests(userIds);
 
   console.log(`\n登入密碼一律為 ${DEMO_PASSWORD}\n`);

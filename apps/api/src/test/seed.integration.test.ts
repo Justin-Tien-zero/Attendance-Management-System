@@ -56,13 +56,34 @@ afterAll(async () => {
 });
 
 describe('初始資料', () => {
-  it('建立唯一一份預設班表', async () => {
+  it('建立五個班別，代碼齊備且唯一', async () => {
+    const schedules = await prisma.workSchedule.findMany({ orderBy: { code: 'asc' } });
+    expect(schedules).toHaveLength(5);
+    expect(schedules.map((s) => s.code)).toEqual(['A', 'B', 'C', 'G', 'G1']);
+    expect(schedules.every((s) => s.workdays.join() === '1,2,3,4,5')).toBe(true);
+  });
+
+  it('G 班為唯一有休息時段的班別，且為預設班表', async () => {
     const schedules = await prisma.workSchedule.findMany();
-    expect(schedules).toHaveLength(1);
-    expect(schedules[0]?.isDefault).toBe(true);
-    expect(schedules[0]?.startMinute).toBe(540);
-    expect(schedules[0]?.endMinute).toBe(1080);
-    expect(schedules[0]?.workdays).toEqual([1, 2, 3, 4, 5]);
+    const withBreak = schedules.filter((s) => s.breakEndMinute > s.breakStartMinute);
+    expect(withBreak).toHaveLength(1);
+    expect(withBreak[0]?.code).toBe('G');
+    // 08:00-16:40，休息 12:00-12:40
+    expect(withBreak[0]?.startMinute).toBe(480);
+    expect(withBreak[0]?.endMinute).toBe(1000);
+    const g = withBreak[0]!;
+    expect(g.breakEndMinute - g.breakStartMinute).toBe(40);
+
+    const defaults = schedules.filter((s) => s.isDefault);
+    expect(defaults).toHaveLength(1);
+    expect(defaults[0]?.code).toBe('G');
+  });
+
+  it('C 班為跨日班，下班時間早於上班時間', async () => {
+    const c = await prisma.workSchedule.findUnique({ where: { code: 'C' } });
+    expect(c?.startMinute).toBe(1320);
+    expect(c?.endMinute).toBe(360);
+    expect(c!.endMinute).toBeLessThan(c!.startMinute);
   });
 
   it('建立九種內建假別，且皆標記為系統假別', async () => {
