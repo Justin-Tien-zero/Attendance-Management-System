@@ -58,3 +58,14 @@ desktop.ini
 # 因人而異且會隨操作不斷增長，進版控只會造成無意義的衝突。
 # 要共享給團隊的設定請放在 .claude/settings.json（該檔不在忽略清單中）。
 .claude/settings.local.json
+
+# --- Impeccable（前端設計檢查）----------------------------------------------
+# .impeccable/config.json 是專案層級的設定（偵測器開關與共用的忽略規則），
+# 與 .claude/ 同理納入版控，讓這個 repo 的規則對每位開發者一致。
+#
+# 只排除個人與機器層級的產物：config.local.json 記錄該開發者的例外與安裝同意，
+# cache/ 是去重快取，稽核日誌則依 hook.auditLog 設定的路徑產生。
+.impeccable/config.local.json
+.impeccable/cache/
+.impeccable/*.log
+.impeccable/*.ndjson
