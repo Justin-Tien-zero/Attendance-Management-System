@@ -36,14 +36,23 @@ export function EmailLogsPage() {
     {
       title: t('common:field.createdAt'),
       dataIndex: 'createdAt',
+      width: 150,
       render: (v: string) => fmtDateTime(v),
     },
-    { title: t('admin:emailLogs.recipient'), dataIndex: 'recipient' },
+    // 信箱與模板名都可能長過欄寬。欄寬寫明、值截斷，全文留在 title：
+    // 不寫寬度時 AntD 會平均分配，長值就印到隔壁欄上疊成兩層字
+    {
+      title: t('admin:emailLogs.recipient'),
+      dataIndex: 'recipient',
+      width: 230,
+      render: (v: string) => <span title={v}>{v}</span>,
+    },
     {
       title: t('admin:emailLogs.template'),
       dataIndex: 'template',
+      width: 210,
       render: (v: string, l) => (
-        <Space size={4}>
+        <Space size={4} title={v + ' / ' + l.locale}>
           <code>{v}</code>
           <Tag>{l.locale}</Tag>
         </Space>
@@ -52,6 +61,7 @@ export function EmailLogsPage() {
     {
       title: t('common:field.status'),
       dataIndex: 'status',
+      width: 100,
       render: (v: string) => (
         <Tag color={v === 'sent' ? 'green' : 'red'}>{t('common:status.' + v)}</Tag>
       ),
@@ -59,16 +69,18 @@ export function EmailLogsPage() {
     {
       title: t('admin:emailLogs.sentAt'),
       dataIndex: 'sentAt',
+      width: 150,
       render: (v: string | null) => (v ? fmtDateTime(v) : '-'),
     },
     {
       title: t('admin:emailLogs.error'),
       dataIndex: 'errorMessage',
-      ellipsis: true,
-      render: (v: string | null) => v ?? '-',
+      width: 200,
+      render: (v: string | null) => (v ? <span title={v}>{v}</span> : '-'),
     },
     {
       title: t('common:field.actions'),
+      width: 110,
       render: (_, l) =>
         l.status === 'failed' && (
           <Button
@@ -131,7 +143,7 @@ export function EmailLogsPage() {
             onChange: setPage,
             showSizeChanger: false,
           }}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 1150 }}
         />
       </Card>
     </Space>

@@ -1,39 +1,34 @@
-import {
-  AuditOutlined,
-  BarChartOutlined,
-  FundOutlined,
-  CalendarOutlined,
-  ClockCircleOutlined,
-  FileSyncOutlined,
-  FieldTimeOutlined,
-  HomeOutlined,
-  LogoutOutlined,
-  SettingOutlined,
-  TeamOutlined,
-  UserOutlined,
-  UserSwitchOutlined,
-} from '@ant-design/icons';
 import { Role } from '@ams/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Badge, Layout, Menu, Space, Typography, type MenuProps } from 'antd';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { approvalsApi } from '../api/approvals';
 import { useAuth } from '../auth/AuthContext';
+import { Icon, type IconName } from '../components/ledger';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
-const { Header, Sider, Content } = Layout;
-
 /**
- * 全域版面：側邊選單、頁首（語系切換、待簽件數、登出）。
- * 管理者專屬的選單項目只在 role 為 admin 時出現。
+ * 全域版面：左緣的書邊標籤（導覽）、語系切換、待簽件數、登出。
+ *
+ * 這本簿子的裝訂是深色油布，內頁是帳冊紙。導覽是書邊而非頂部橫條，
+ * 因此內容區從視窗頂端就開始，現場終端上不浪費任何一列給裝飾。
+ * 管理者專屬的項目只在 role 為 admin 時出現。
  */
+
+interface NavItem {
+  to: string;
+  icon: IconName;
+  label: string;
+  badge?: number;
+}
+
 export function AppLayout() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [openOnNarrow, setOpenOnNarrow] = useState(false);
 
   const pendingCount = useQuery({
     queryKey: ['approvals', 'pending-count'],
@@ -42,146 +37,137 @@ export function AppLayout() {
     enabled: !!user,
   });
 
-  const items = useMemo<MenuProps['items']>(() => {
-    const base: MenuProps['items'] = [
-      { key: '/', icon: <HomeOutlined />, label: <Link to="/">{t('nav.dashboard')}</Link> },
-      {
-        key: '/attendance',
-        icon: <ClockCircleOutlined />,
-        label: <Link to="/attendance">{t('nav.attendance')}</Link>,
-      },
-      {
-        key: '/missing-punches',
-        icon: <FileSyncOutlined />,
-        label: <Link to="/missing-punches">{t('nav.missingPunches')}</Link>,
-      },
-      {
-        key: '/leaves',
-        icon: <CalendarOutlined />,
-        label: <Link to="/leaves">{t('nav.leaves')}</Link>,
-      },
-      {
-        key: '/overtimes',
-        icon: <FieldTimeOutlined />,
-        label: <Link to="/overtimes">{t('nav.overtimes')}</Link>,
-      },
-      {
-        key: '/approvals',
-        icon: <AuditOutlined />,
-        label: (
-          <Link to="/approvals">
-            <Space>
-              {t('nav.approvals')}
-              <Badge count={pendingCount.data ?? 0} size="small" />
-            </Space>
-          </Link>
-        ),
-      },
-      {
-        key: '/deputies',
-        icon: <UserSwitchOutlined />,
-        label: <Link to="/deputies">{t('nav.deputies')}</Link>,
-      },
-      {
-        key: '/reports',
-        icon: <BarChartOutlined />,
-        label: <Link to="/reports">{t('nav.reports')}</Link>,
-      },
+  const { main, admin } = useMemo(() => {
+    const main: NavItem[] = [
+      { to: '/', icon: 'watch', label: t('nav.dashboard') },
+      { to: '/attendance', icon: 'ledger', label: t('nav.attendance') },
+      { to: '/missing-punches', icon: 'punch', label: t('nav.missingPunches') },
+      { to: '/leaves', icon: 'leave', label: t('nav.leaves') },
+      { to: '/overtimes', icon: 'overtime', label: t('nav.overtimes') },
+      { to: '/approvals', icon: 'sign', label: t('nav.approvals'), badge: pendingCount.data ?? 0 },
+      { to: '/deputies', icon: 'deputy', label: t('nav.deputies') },
+      { to: '/reports', icon: 'report', label: t('nav.reports') },
     ];
 
     // 「主管」不是角色而是由下屬關係推導，因此看 isManager 而非 role
     if (user?.role === Role.ADMIN || user?.isManager) {
-      base.push({
-        key: '/hr-dashboard',
-        icon: <FundOutlined />,
-        label: <Link to="/hr-dashboard">{t('nav.hrDashboard')}</Link>,
-      });
+      main.push({ to: '/hr-dashboard', icon: 'gauge', label: t('nav.hrDashboard') });
     }
 
-    if (user?.role === Role.ADMIN) {
-      base.push({
-        key: 'admin',
-        icon: <SettingOutlined />,
-        label: t('nav.admin'),
-        children: [
-          {
-            key: '/admin/users',
-            icon: <TeamOutlined />,
-            label: <Link to="/admin/users">{t('nav.users')}</Link>,
-          },
-          {
-            key: '/admin/departments',
-            label: <Link to="/admin/departments">{t('nav.departments')}</Link>,
-          },
-          {
-            key: '/admin/schedules',
-            label: <Link to="/admin/schedules">{t('nav.schedules')}</Link>,
-          },
-          { key: '/admin/holidays', label: <Link to="/admin/holidays">{t('nav.holidays')}</Link> },
-          {
-            key: '/admin/leave-types',
-            label: <Link to="/admin/leave-types">{t('nav.leaveTypes')}</Link>,
-          },
-          {
-            key: '/admin/approval-rules',
-            label: <Link to="/admin/approval-rules">{t('nav.approvalRules')}</Link>,
-          },
-          { key: '/admin/balances', label: <Link to="/admin/balances">{t('nav.balances')}</Link> },
-          { key: '/admin/settings', label: <Link to="/admin/settings">{t('nav.settings')}</Link> },
-          {
-            key: '/admin/email-logs',
-            label: <Link to="/admin/email-logs">{t('nav.emailLogs')}</Link>,
-          },
-        ],
-      });
-    }
-    return base;
+    const admin: NavItem[] =
+      user?.role === Role.ADMIN
+        ? [
+            { to: '/admin/users', icon: 'admin', label: t('nav.users') },
+            { to: '/admin/departments', icon: 'admin', label: t('nav.departments') },
+            { to: '/admin/schedules', icon: 'admin', label: t('nav.schedules') },
+            { to: '/admin/holidays', icon: 'admin', label: t('nav.holidays') },
+            { to: '/admin/leave-types', icon: 'admin', label: t('nav.leaveTypes') },
+            { to: '/admin/approval-rules', icon: 'admin', label: t('nav.approvalRules') },
+            { to: '/admin/balances', icon: 'admin', label: t('nav.balances') },
+            { to: '/admin/settings', icon: 'admin', label: t('nav.settings') },
+            { to: '/admin/email-logs', icon: 'admin', label: t('nav.emailLogs') },
+          ]
+        : [];
+
+    return { main, admin };
   }, [t, user?.role, user?.isManager, pendingCount.data]);
 
-  const selected = ['/' + location.pathname.split('/').filter(Boolean).slice(0, 2).join('/')];
+  const current = '/' + location.pathname.split('/').filter(Boolean).slice(0, 2).join('/');
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Sider breakpoint="lg" collapsedWidth={0} theme="light" width={220}>
-        <div style={{ padding: 16, fontWeight: 600, fontSize: 16 }}>{t('app.shortName')}</div>
-        <Menu mode="inline" items={items} selectedKeys={selected} defaultOpenKeys={['admin']} />
-      </Sider>
-      <Layout>
-        <Header
-          style={{
-            background: '#fff',
-            padding: '0 24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <Typography.Text strong>{t('app.name')}</Typography.Text>
-          <Space size="middle">
+    <div className="wb-shell">
+      <button
+        type="button"
+        className="wb-spine-toggle"
+        onClick={() => setOpenOnNarrow((v) => !v)}
+        aria-expanded={openOnNarrow}
+      >
+        <Icon name="ledger" />
+        {t('app.shortName')}
+      </button>
+
+      <nav className="wb-spine wb-deck" data-open={openOnNarrow ? 'true' : undefined}>
+        <div className="wb-spine-mast">{t('app.shortName')}</div>
+
+        <ul className="wb-spine-list">
+          {main.map((item) => (
+            <SpineLink
+              key={item.to}
+              item={item}
+              active={current === item.to}
+              onNavigate={() => setOpenOnNarrow(false)}
+            />
+          ))}
+        </ul>
+
+        {admin.length > 0 && (
+          <>
+            <div className="wb-colhead wb-spine-section">{t('nav.admin')}</div>
+            <ul className="wb-spine-list">
+              {admin.map((item) => (
+                <SpineLink
+                  key={item.to}
+                  item={item}
+                  active={current === item.to}
+                  onNavigate={() => setOpenOnNarrow(false)}
+                  dense
+                />
+              ))}
+            </ul>
+          </>
+        )}
+
+        <div className="wb-spine-foot">
+          <Link to="/profile" className="wb-spine-link" onClick={() => setOpenOnNarrow(false)}>
+            <span className="wb-spine-label">{user?.name}</span>
+          </Link>
+          <div className="wb-spine-tools">
             <LanguageSwitcher compact />
-            <Link to="/profile">
-              <Space>
-                <UserOutlined />
-                {user?.name}
-              </Space>
-            </Link>
-            <a
+            <button
+              type="button"
+              className="wb-spine-logout"
               onClick={() => {
                 void logout().then(() => navigate('/login'));
               }}
-              aria-label={t('nav.logout')}
             >
-              <Space>
-                <LogoutOutlined />
-                {t('nav.logout')}
-              </Space>
-            </a>
-          </Space>
-        </Header>
-        <Content style={{ margin: 24 }}>
-          <Outlet />
-        </Content>
-      </Layout>
-    </Layout>
+              {t('nav.logout')}
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <main className="wb-page">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+function SpineLink({
+  item,
+  active,
+  onNavigate,
+  dense,
+}: {
+  item: NavItem;
+  active: boolean;
+  onNavigate: () => void;
+  dense?: boolean;
+}) {
+  return (
+    <li>
+      <Link
+        to={item.to}
+        className="wb-spine-link"
+        data-active={active ? 'true' : undefined}
+        data-dense={dense ? 'true' : undefined}
+        onClick={onNavigate}
+        aria-current={active ? 'page' : undefined}
+      >
+        {!dense && <Icon name={item.icon} size={17} />}
+        <span className="wb-spine-label">{item.label}</span>
+        {item.badge ? <span className="wb-spine-badge">{item.badge}</span> : null}
+      </Link>
+    </li>
   );
 }

@@ -7,3 +7,9 @@ package-lock.json
 # 由 OpenSpec 與 Claude Code 管理的文件，不套用本專案的格式規則
 .claude/
 openspec/
+
+# Impeccable 自行產生與維護的檔案（快取、擷取圖、surface brief）
+.impeccable/
+# DESIGN.md 由 documenter 產生，front matter 的引號風格是它自己的輸出格式，
+# 套用 Prettier 只會在每次重新產生後又被改回去
+apps/web/DESIGN.md

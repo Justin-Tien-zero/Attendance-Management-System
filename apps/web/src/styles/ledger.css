@@ -1,0 +1,1232 @@
+/**
+ * 值更簿（The Watch Bill）—— 核心動線的視覺世界。
+ *
+ * 世界的兩種材料：深海軍藍的油布裝訂（書邊導覽與打卡甲板）包住冷白的帳冊內頁。
+ * 分隔一律靠劃線，沒有卡片、沒有陰影、沒有圓角。
+ *
+ * 顏色紀律：全系統只有一個警示色，且只用於逾期、駁回、缺卡；
+ * 黃銅只用於「已簽結案」的戳記，且因對比僅達大字級標準，不得用於內文。
+ * 狀態靠整列反白表達，不再引入第二種顏色。
+ */
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/archivo-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/archivo-latin-ext.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+:root {
+  /* --- 兩種紙 ------------------------------------------------------------ */
+  /* 帳冊內頁：辦公室久坐、密集比對的表面 */
+  --paper: #e8e6e0;
+  --paper-sunk: #dedbd3;
+  --ink: #1d2b3a;
+  /* 次要文字自前景色調出，不用中性灰（對比 4.81:1） */
+  --ink-soft: #5a6473;
+  --rule: #c3bfb5;
+  --rule-strong: #1d2b3a;
+
+  /* 油布裝訂：書邊導覽與打卡甲板，現場站著操作的表面 */
+  --deck: #17202e;
+  --deck-raised: #1f2a3a;
+  --deck-ink: #e8e6e0;
+  --deck-ink-soft: #9aa8bb;
+  --deck-rule: #2e3c50;
+
+  /* --- 兩個記號色 -------------------------------------------------------- */
+  /* 全系統唯一的警示色：逾期、駁回、缺卡。其餘一律無彩度。
+     方向合約寫的是 #c4362a，實測對帳冊紙僅 4.34:1，未達內文 4.5:1，
+     因此調深為 #b02f24（5.2:1）。這是無障礙的修正，不是換色 */
+  --alert: #b02f24;
+  --alert-on-deck: #e8705f;
+  /* 已簽結案的戳記。對比僅達大字級標準，不得用於內文 */
+  --brass: #9a7b3f;
+  --brass-on-deck: #c9a24f;
+
+  /* --- 字 ---------------------------------------------------------------- */
+  /* 拉丁字與數字用 Archivo，中文用自帶的 Noto Sans TC。兩者皆自行裝載，
+     不依賴系統安裝的字體 —— 自有世界的顯示字不該是平台預設 */
+  --face: 'Archivo', 'Noto Sans TC', sans-serif;
+
+  --t-record: 0.8125rem; /* 帳冊列 */
+  --t-body: 0.9375rem;
+  --t-head: 1.0625rem;
+  --t-title: 1.5rem;
+  --t-readout: 3.25rem; /* 時刻讀數 */
+
+  /* --- 尺度 -------------------------------------------------------------- */
+  --u: 4px;
+  --gutter: calc(var(--u) * 6);
+  --spine-w: 232px;
+  --stamp: 240px;
+
+  /* 這個世界沒有圓角，也沒有陰影 */
+  --radius: 0;
+}
+
+/* --- 瀏覽器自帶的表面也屬於這個世界 -------------------------------------- */
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+.wb-deck ::selection {
+  background: var(--deck-ink);
+  color: var(--deck);
+}
+
+:root {
+  color-scheme: light;
+  accent-color: var(--ink);
+  caret-color: var(--ink);
+  scrollbar-color: var(--rule) transparent;
+  scrollbar-width: thin;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.wb-deck *:focus-visible {
+  outline-color: var(--deck-ink);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--face);
+  font-size: var(--t-body);
+  /* 數字一律等寬對齊：這是帳冊，欄位要對得起來 */
+  font-variant-numeric: tabular-nums lining-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- 帳冊的基本語彙 ------------------------------------------------------ */
+
+/* 劃線：這個世界唯一的分隔手段 */
+.wb-rule {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+}
+
+/* 欄位標題列：比內文小、加寬字距、與內容以粗線分隔 */
+.wb-colhead {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+/* 帳冊列：靠劃線分隔，選取時整列反白而非加色 */
+.wb-row {
+  border-bottom: 1px solid var(--rule);
+}
+.wb-row[data-selected='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.wb-row[data-selected='true'] .wb-muted {
+  color: var(--paper);
+}
+
+.wb-muted {
+  color: var(--ink-soft);
+}
+
+/* 時刻讀數：帳冊上手寫的那個數字 */
+.wb-readout {
+  font-size: var(--t-readout);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 標題：上方留白多於下方 */
+.wb-title {
+  font-size: var(--t-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: calc(var(--u) * 7) 0 calc(var(--u) * 3);
+}
+.wb-title:first-child {
+  margin-top: 0;
+}
+
+/* --- 甲板（深色面）------------------------------------------------------- */
+.wb-deck {
+  background: var(--deck);
+  color: var(--deck-ink);
+}
+.wb-deck .wb-muted {
+  color: var(--deck-ink-soft);
+}
+.wb-deck .wb-rule,
+.wb-deck .wb-row {
+  border-color: var(--deck-rule);
+}
+.wb-deck .wb-colhead {
+  color: var(--deck-ink-soft);
+}
+
+/* --- 戳記塊：打卡鍵 ------------------------------------------------------ */
+/* 蓋在帳冊紙上的墨印：實心墨底、紙色字，內框與編號行讓它讀起來是一顆印章
+ * 而不是一個深色方塊。這是整個系統唯一的主要動作 */
+.wb-stamp {
+  appearance: none;
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--u) * 1.5);
+  inline-size: var(--stamp);
+  block-size: var(--stamp);
+  padding: calc(var(--u) * 5);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 90ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 90ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* 內框：與外緣留距的細框，印章的識別特徵 */
+.wb-stamp-ring {
+  position: absolute;
+  inset: calc(var(--u) * 2);
+  border: 1px solid currentColor;
+  opacity: 0.45;
+  pointer-events: none;
+}
+/* 編號行：印章上緣的日期，字小、字距寬 */
+.wb-stamp-serial {
+  font-size: 0.625rem;
+  letter-spacing: 0.18em;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+/* 動作詞：印章的主體，最重的墨。字級走級距的 title 階，不另開尺寸 */
+.wb-stamp-word {
+  font-size: var(--t-title);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-align: center;
+}
+/* 時刻讀數：與動作詞拉開墨色輕重 */
+.wb-stamp-clock {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+  border-block-start: 1px solid currentColor;
+  padding-block-start: calc(var(--u) * 1);
+  min-inline-size: 7ch;
+  text-align: center;
+}
+.wb-stamp:hover:not(:disabled) {
+  background: #0f1a26;
+}
+/* 戳記落下：全系統唯一的慶祝動作 */
+.wb-stamp:active:not(:disabled) {
+  transform: translateY(2px);
+}
+/* 本更已結：墨印退為壓痕，黃銅只用在這裡 */
+.wb-stamp:disabled {
+  cursor: default;
+  background: transparent;
+  border-color: var(--brass);
+  color: var(--brass);
+}
+
+/* 墨水暈開：打卡瞬間，刻度上長出那個墨點 */
+@keyframes wb-bleed {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.wb-bleed {
+  animation: wb-bleed 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-stamp,
+  .wb-bleed {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* --- 裝訂：書邊導覽與內頁 ------------------------------------------------- */
+
+.wb-shell {
+  display: grid;
+  grid-template-columns: var(--spine-w) minmax(0, 1fr);
+  min-block-size: 100vh;
+}
+
+.wb-spine {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding-block: calc(var(--u) * 5);
+  border-inline-end: 1px solid var(--deck-rule);
+}
+
+/* 書名：簿子的封面壓印 */
+.wb-spine-mast {
+  padding-inline: calc(var(--u) * 5);
+  padding-block-end: calc(var(--u) * 5);
+  font-size: var(--t-head);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.wb-spine-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wb-spine-link {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 2.5) calc(var(--u) * 5);
+  color: var(--deck-ink);
+  text-decoration: none;
+  border-block-end: 1px solid var(--deck-rule);
+  font-size: var(--t-record);
+}
+.wb-spine-link[data-dense='true'] {
+  padding-block: calc(var(--u) * 1.75);
+  padding-inline-start: calc(var(--u) * 9);
+  color: var(--deck-ink-soft);
+}
+.wb-spine-link:hover {
+  background: var(--deck-raised);
+}
+/* 目前所在：整列反白，不再加第二種顏色 */
+.wb-spine-link[data-active='true'] {
+  background: var(--deck-ink);
+  color: var(--deck);
+  font-weight: 600;
+}
+
+.wb-spine-label {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* 待簽件數是待辦，不是異常：用反白的墨塊而非警示色 */
+.wb-spine-badge {
+  min-inline-size: 20px;
+  padding-inline: 5px;
+  text-align: center;
+  background: var(--deck-ink);
+  color: var(--deck);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 18px;
+}
+.wb-spine-link[data-active='true'] .wb-spine-badge {
+  background: var(--deck);
+  color: var(--deck-ink);
+}
+
+.wb-spine-section {
+  padding: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 1.5);
+}
+
+.wb-spine-foot {
+  margin-block-start: auto;
+  padding-block-start: calc(var(--u) * 4);
+}
+.wb-spine-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 3) calc(var(--u) * 5) 0;
+}
+.wb-spine-logout {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--t-record);
+  color: var(--deck-ink-soft);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wb-spine-logout:hover {
+  color: var(--deck-ink);
+}
+
+/* 內頁 */
+.wb-page {
+  padding: calc(var(--u) * 8) calc(var(--u) * 9);
+  min-inline-size: 0;
+}
+
+/* 窄螢幕：書邊收起成頂部標籤 */
+.wb-spine-toggle {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .wb-shell {
+    grid-template-columns: minmax(0, 1fr);
+    /* 三個自動列在 100vh 的 grid 裡預設會被平均撐開，讓頂部標籤長成一整片空白。
+       頂部標籤與書邊依內容取高，剩餘空間全給內頁 */
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-content: start;
+  }
+  .wb-spine-toggle {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 2);
+    inline-size: 100%;
+    padding: calc(var(--u) * 3) calc(var(--u) * 5);
+    border: 0;
+    border-block-end: 1px solid var(--deck-rule);
+    background: var(--deck);
+    color: var(--deck-ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .wb-spine {
+    position: static;
+    block-size: auto;
+    display: none;
+    padding-block-start: 0;
+  }
+  .wb-spine[data-open='true'] {
+    display: flex;
+  }
+  .wb-spine-mast {
+    display: none;
+  }
+  .wb-page {
+    padding: calc(var(--u) * 5) calc(var(--u) * 5);
+  }
+}
+
+/* --- 攤開的跨頁：首頁 ----------------------------------------------------- */
+
+.wb-spread {
+  display: grid;
+  grid-template-columns: 58fr 42fr;
+  border-block-start: 1px solid var(--rule-strong);
+  /* 扣掉頁面上下留白與標題，讓攤開的跨頁撐滿剩下的視窗高度 */
+  min-block-size: calc(100vh - var(--u) * 16 - 5.5rem);
+  /* 書溝：兩頁之間是一條劃線，不是深色面板的邊 */
+  border-inline-end: 0;
+}
+/* 書溝：帳冊在欄界畫雙線。單一細線夾在明暗兩面之間看不出來，
+   雙線落在紙的那一側才讀得出是兩頁的交界 */
+.wb-spread > * + * {
+  border-inline-start: 1px solid var(--rule-strong);
+  box-shadow: inset 3px 0 0 -2px var(--rule-strong);
+  padding-inline-start: calc(var(--u) * 7);
+}
+
+/* 左頁：甲板，站著看的那一面 */
+.wb-spread-deck {
+  padding: calc(var(--u) * 7);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(var(--u) * 7);
+  min-block-size: 0;
+}
+.wb-spread-datum {
+  display: grid;
+  gap: calc(var(--u) * 1.5);
+}
+
+/* 右頁：簽名欄 */
+.wb-spread-sign {
+  padding: calc(var(--u) * 7);
+  padding-inline-end: 0;
+  display: grid;
+  /* 戳記在上、邊欄條目壓在頁底，中間的簽收表吃掉剩餘高度：
+     它的空白格線因此一路排到頁底，兩頁也才等高 */
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: calc(var(--u) * 7);
+}
+
+.wb-signoff {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 4) calc(var(--u) * 6);
+}
+.wb-signoff > div {
+  display: grid;
+  gap: calc(var(--u) * 0.5);
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: calc(var(--u) * 1.5);
+}
+.wb-signoff dd {
+  margin: 0;
+  font-size: var(--t-head);
+  font-weight: 600;
+}
+
+/* 邊欄條目：待簽件數與假別餘額 */
+.wb-margin {
+  border-block-start: 1px solid var(--rule-strong);
+}
+
+@media (max-width: 1024px) {
+  .wb-spread {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wb-spread-sign {
+    padding-inline: calc(var(--u) * 5);
+  }
+  .wb-spread-deck {
+    padding: calc(var(--u) * 5);
+  }
+}
+
+/* 書邊上的語系切換：AntD 的預設外觀在深色油布上是一塊白，改為書邊自己的語彙 */
+.wb-spine-tools .ant-select .ant-select-selector {
+  background: transparent;
+  border-color: var(--deck-rule);
+  color: var(--deck-ink);
+}
+.wb-spine-tools .ant-select .ant-select-arrow,
+.wb-spine-tools .ant-select .ant-select-selection-item {
+  color: var(--deck-ink);
+}
+.wb-spine-tools .ant-select:hover .ant-select-selector {
+  border-color: var(--deck-ink-soft);
+}
+
+/* --- 闔上的簿子：未登入的畫面 ------------------------------------------- */
+
+.wb-auth {
+  display: grid;
+  grid-template-columns: 58fr 42fr;
+  min-block-size: 100vh;
+}
+
+/* 油布封面與壓印的書名 */
+.wb-auth-cover {
+  display: grid;
+  /* 書名與封底的班別行分踞上下，中間由一條橫貫的線連起來，
+     讓 58% 的封面有結構，而不是一片空的深色 */
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 12);
+  border-inline-end: 1px solid var(--deck-rule);
+}
+.wb-auth-shifts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-block-start: 1px solid var(--deck-rule);
+}
+/* 班別以間距分隔，不畫豎線：這個世界只認可三處垂直筆畫
+   （書溝、時間軸、標籤的起首記號），封面不該再開一個先例 */
+.wb-auth-shift {
+  padding-block-start: calc(var(--u) * 2);
+  margin-inline-end: calc(var(--u) * 7);
+  font-size: var(--t-record);
+  letter-spacing: 0.1em;
+  color: var(--deck-ink-soft);
+}
+.wb-auth-rule {
+  border-block-start: 1px solid var(--deck-rule);
+  align-self: start;
+}
+.wb-auth-mast {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  max-inline-size: 14ch;
+}
+.wb-auth-imprint {
+  font-size: var(--t-record);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* 翻開的第一頁 */
+.wb-auth-leaf {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: calc(var(--u) * 5) calc(var(--u) * 9) calc(var(--u) * 9);
+}
+.wb-auth-tools {
+  display: flex;
+  justify-content: flex-end;
+}
+.wb-auth-form {
+  /* 原本垂直置中，上下各留 350px 空白、對不到任何東西。
+     改為對齊帳冊上緣的基線，與封面的書名同一條水平線 */
+  align-self: stretch;
+  padding-block-start: calc(var(--u) * 14);
+  inline-size: 100%;
+  max-inline-size: 42ch;
+  /* 這是簿子的第一頁：表單以下的格線本來就在，不是為了填空白才畫 */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(3rem - 1px),
+    var(--rule) calc(3rem - 1px),
+    var(--rule) 3rem
+  );
+  background-position: 0 calc(var(--u) * 14);
+}
+/* 表單本身壓在格線之上，欄位不被線穿過 */
+.wb-auth-form > * {
+  position: relative;
+  background: var(--paper);
+}
+.wb-auth-form .ant-form-item:last-of-type {
+  margin-block-end: calc(var(--u) * 6);
+}
+
+@media (max-width: 900px) {
+  .wb-auth {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .wb-auth-cover {
+    padding: calc(var(--u) * 7) calc(var(--u) * 5);
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--deck-rule);
+  }
+  .wb-auth-leaf {
+    padding: calc(var(--u) * 4) calc(var(--u) * 5) calc(var(--u) * 7);
+  }
+}
+
+/* --- 帳冊化的表格與表單 --------------------------------------------------
+ * 核心動線的清單頁繼續用 Ant Design 的 Table 與 Form：它們處理排序、分頁、
+ * 驗證與鍵盤操作，換成手工元件只會讓效率變差。改的是它們的外觀 ——
+ * 去掉方塊與框線，只留帳冊的水平劃線，欄位標題改為壓印的小字。
+ */
+
+.wb-page .ant-table {
+  background: transparent;
+}
+.wb-page .ant-table-thead > tr > th {
+  background: transparent;
+  border-block-end: 1px solid var(--rule-strong);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--ink-soft);
+  padding-block: calc(var(--u) * 2);
+}
+/* 欄位之間不畫線：帳冊只有橫線 */
+.wb-page .ant-table-thead > tr > th::before {
+  display: none !important;
+}
+.wb-page .ant-table-tbody > tr > td {
+  border-block-end: 1px solid var(--rule);
+  padding-block: calc(var(--u) * 2.5);
+}
+.wb-page .ant-table-tbody > tr:hover > td {
+  background: var(--paper-sunk);
+}
+.wb-page .ant-table-placeholder td {
+  border-block-end: 1px solid var(--rule);
+}
+
+/* 分頁與篩選列：貼著帳冊的邊，不另外做容器 */
+.wb-page .ant-pagination {
+  margin-block: calc(var(--u) * 4) 0;
+}
+
+/* 表單：欄位是劃線的列，不是有框的盒子 */
+.wb-page .ant-input,
+.wb-page .ant-input-affix-wrapper,
+.wb-page .ant-picker,
+.wb-page .ant-select .ant-select-selector,
+.wb-page .ant-input-number {
+  background: transparent;
+  border-color: var(--rule);
+}
+.wb-page .ant-input:hover,
+.wb-page .ant-input-affix-wrapper:hover,
+.wb-page .ant-picker:hover,
+.wb-page .ant-select:hover .ant-select-selector {
+  border-color: var(--ink-soft);
+}
+
+/* 分頁籤：以壓印的小字與粗線表示，不用膠囊 */
+.wb-page .ant-tabs-nav::before {
+  border-block-end-color: var(--rule-strong);
+}
+.wb-page .ant-tabs-tab {
+  padding-block: calc(var(--u) * 2);
+  font-size: var(--t-record);
+  letter-spacing: 0.04em;
+}
+
+/* --- 清單頁：把 AntD 的預設外觀帶進這個世界 ------------------------------
+ * Table 與 Form 留著（它們處理排序、分頁、驗證與鍵盤操作，換掉會讓工具變差），
+ * 但它們的裝飾要換成帳冊語彙：沒有藥丸、沒有插圖、沒有膠囊按鈕。
+ */
+
+/* 狀態不是彩色藥丸，是一列的註記 */
+.wb-page .ant-tag {
+  background: transparent;
+  border: 0;
+  border-inline-start: 2px solid var(--rule-strong);
+  border-radius: 0;
+  padding-inline: calc(var(--u) * 1.5);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--t-record);
+}
+/* 異常狀態是這個世界唯一該見紅的地方 */
+.wb-page .ant-tag-error,
+.wb-page .ant-tag-red,
+.wb-page .ant-tag-volcano {
+  border-inline-start-color: var(--alert);
+  color: var(--alert);
+}
+
+/* 空狀態：帳冊上的一條空白劃線，不是插圖 */
+.wb-page .ant-empty-image {
+  display: none;
+}
+.wb-page .ant-empty-description {
+  color: var(--ink-soft);
+  font-size: var(--t-record);
+  letter-spacing: 0.06em;
+}
+
+/* 按鈕：方的墨塊與線框，不是膠囊 */
+.wb-page .ant-btn {
+  border-radius: 0;
+  box-shadow: none;
+}
+.wb-page .ant-btn-primary {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+/* 停用狀態：墨底配淺字會變成一塊無字的深色方塊，改為線框 */
+.wb-page .ant-btn-primary:disabled,
+.wb-page .ant-btn-primary.ant-btn-disabled {
+  background: transparent;
+  border-color: var(--rule);
+  color: var(--ink-soft);
+}
+.wb-page .ant-btn-default {
+  border-color: var(--rule-strong);
+  color: var(--ink);
+}
+
+/* 分頁：頁碼是帳冊的頁次，不是方塊按鈕 */
+.wb-page .ant-pagination-item,
+.wb-page .ant-pagination-prev .ant-pagination-item-link,
+.wb-page .ant-pagination-next .ant-pagination-item-link {
+  border: 0;
+  border-radius: 0;
+}
+.wb-page .ant-pagination-item-active {
+  border-block-end: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+/* 分頁籤與篩選組：以壓印小字與底線表示 */
+.wb-page .ant-radio-group .ant-radio-button-wrapper {
+  border-radius: 0;
+  border-color: var(--rule);
+  background: transparent;
+}
+.wb-page .ant-radio-button-wrapper-checked {
+  background: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--paper) !important;
+}
+
+/* --- 窄螢幕的清單：表格改為逐列的帳冊條目 ------------------------------
+ * 手機上把十欄硬塞進 390px 會讓每格折成三行，操作欄還會被裁掉。
+ * 改為一列一筆、欄名貼在值的前面，動作永遠看得到。
+ */
+@media (max-width: 1024px) {
+  .wb-page .ant-table-thead {
+    display: none;
+  }
+  .wb-page .ant-table-tbody > tr {
+    display: block;
+    border-block-end: 1px solid var(--rule-strong);
+    padding-block: calc(var(--u) * 2);
+  }
+  .wb-page .ant-table-tbody > tr > td {
+    white-space: normal;
+    /* 逐列版一列只放一個值，沒有隔壁欄可疊，裁切反而會吃掉字尾 */
+    overflow: visible;
+    text-overflow: clip;
+    display: flex;
+    justify-content: space-between;
+    gap: calc(var(--u) * 4);
+    border: 0;
+    padding: calc(var(--u) * 1) 0;
+    text-align: right;
+  }
+  /* 欄名由 data-label 帶出，貼在值的左側 */
+  .wb-page .ant-table-tbody > tr > td::before {
+    content: attr(data-label);
+    flex: none;
+    text-align: left;
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+  }
+  .wb-page .ant-table-tbody > tr > td:empty {
+    display: none;
+  }
+  /* 空狀態那一格沒有欄名，套「標籤左、值右」會把整句推到右緣貼邊。
+     選擇器要帶上 tbody > tr 才壓得過上面那條同樣針對 td 的規則 */
+  .wb-page .ant-table-tbody > tr.ant-table-placeholder > td {
+    display: block;
+    text-align: center;
+  }
+  .wb-page .ant-table {
+    overflow: visible;
+  }
+  /* AntD 以 colgroup 與固定表格寬度排版，改成逐列後那個寬度仍在，
+     會把頁面撐出畫面。窄螢幕一律解除 */
+  /* Table 的 scroll={{ x }} 會在表格上綁最小寬度：桌機需要它（寬表格橫向捲動），
+     改成逐列後必須解除，否則整頁被撐出畫面 */
+  .wb-page .ant-table table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto !important;
+  }
+  .wb-page .ant-table-content,
+  .wb-page .ant-table-body,
+  .wb-page .ant-table-header {
+    min-width: 0 !important;
+  }
+  .wb-page .ant-table colgroup {
+    display: none;
+  }
+  /* AntD 用一列隱藏的量測列決定欄寬，它的固定寬度會把表格撐出畫面 */
+  /* 特異性要高過上面的 tbody > tr 規則，否則量測列會被救回來 */
+  .wb-page .ant-table-tbody > tr.ant-table-measure-row {
+    display: none;
+  }
+  .wb-page .ant-table-content,
+  .wb-page .ant-table-body {
+    overflow: visible !important;
+  }
+}
+
+/* --- 值更簿的格線 --------------------------------------------------------
+ * 先有格線，再逐格填字。沒填的那幾行仍然是簿子的一部分 —— 這是左頁的結構，
+ * 不是為了填滿空白的裝飾。刻線分三級：換更最重、整點次之、休息以斷口表示。
+ */
+.wb-scale {
+  --hours-w: 44px;
+  --scale-gap: calc(var(--u) * 4);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--hours-w) 2px minmax(0, 1fr);
+  gap: var(--scale-gap);
+  min-block-size: 0;
+}
+
+/* 格線自時間軸起算：壓過整點標時會把時刻劃掉 */
+.wb-scale-rules {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--hours-w) + var(--scale-gap));
+  inset-inline-end: 0;
+  pointer-events: none;
+}
+.wb-scale-rule {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--deck-rule);
+  opacity: 0.55;
+}
+/* 換更：班次起訖的兩條線最重 */
+.wb-scale-rule[data-bookend='true'] {
+  opacity: 1;
+  background: var(--deck-ink-soft);
+}
+/* 休息時段：格線在這一段讓開 */
+.wb-scale-break {
+  position: absolute;
+  inset-inline: 0;
+  background: var(--deck);
+}
+
+.wb-scale-hours {
+  position: relative;
+  font-size: 0.6875rem;
+  text-align: right;
+}
+.wb-scale-hour {
+  position: absolute;
+  inset-inline-end: 0;
+  margin-block-start: -7px;
+}
+.wb-scale-hour[data-bookend='true'] {
+  font-weight: 700;
+  color: var(--deck-ink);
+}
+
+.wb-scale-axis {
+  position: relative;
+  background: var(--deck-rule);
+}
+.wb-scale-axis-break {
+  position: absolute;
+  inset-inline: -3px;
+  background: var(--deck);
+  border-block: 1px solid var(--deck-rule);
+}
+.wb-scale-now {
+  position: absolute;
+  inset-inline: -8px;
+  block-size: 1px;
+  background: var(--deck-ink-soft);
+}
+.wb-scale-dot {
+  position: absolute;
+  inset-inline-start: -5px;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-block-start: -6px;
+  border-radius: 50%;
+  background: var(--deck-ink);
+}
+/* 落在班次區間外的打卡只能釘在邊界，位置無法如實表達，因此標為警示 */
+.wb-scale-dot[data-off='true'] {
+  background: var(--alert-on-deck);
+}
+
+.wb-scale-body {
+  position: relative;
+  min-inline-size: 0;
+  font-size: var(--t-record);
+}
+.wb-scale-mark {
+  position: absolute;
+  inset-inline-start: 0;
+  margin-block-start: -9px;
+  display: flex;
+  gap: calc(var(--u) * 2);
+  align-items: baseline;
+  white-space: nowrap;
+}
+.wb-scale-mark-time {
+  font-weight: 600;
+}
+.wb-scale-mark[data-off='true'] .wb-scale-mark-time {
+  color: var(--alert-on-deck);
+}
+
+/* 班次事實寫在格線上 */
+.wb-shiftfacts {
+  margin: 0;
+  display: grid;
+  gap: calc(var(--u) * 5);
+  align-content: start;
+  padding-block-start: calc(var(--u) * 1.5);
+}
+.wb-shiftfacts > div {
+  display: grid;
+  gap: calc(var(--u) * 0.5);
+}
+.wb-shiftfacts dd {
+  margin: 0;
+  font-size: var(--t-head);
+  font-weight: 600;
+}
+
+/* --- 簽名欄：先畫線，再填值 --------------------------------------------- */
+.wb-sign {
+  display: grid;
+  align-content: start;
+  /* 已填的四行之外，空白的線繼續排到這一欄的底 —— 簽收表本來就長這樣 */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(3rem - 1px),
+    var(--rule) calc(3rem - 1px),
+    var(--rule) 3rem
+  );
+}
+.wb-sign-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u) * 4);
+  /* 與背景格線同高，填過的線才會疊在空白線上 */
+  block-size: 3rem;
+  padding-block-end: calc(var(--u) * 1);
+  border-block-end: 1px solid var(--rule-strong);
+  background: var(--paper);
+}
+.wb-sign-label {
+  font-size: var(--t-record);
+  color: var(--ink-soft);
+}
+.wb-sign-value {
+  font-size: var(--t-head);
+  font-weight: 600;
+  min-block-size: 1.4em;
+}
+.wb-sign-caption {
+  padding-block-start: calc(var(--u) * 3);
+  background: var(--paper);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  color: var(--ink-soft);
+}
+/* 這一更結案：整欄以黃銅標記，全頁唯一一次 */
+.wb-sign[data-signed='true'] .wb-sign-row {
+  border-block-end-color: var(--brass);
+}
+.wb-sign[data-signed='true'] .wb-sign-caption {
+  color: var(--brass);
+}
+
+/* 表格的值不折行：帳冊的一欄就是一行，「40 小時」折成兩行會讀成兩筆。
+ * 但不折行必須配上裁切，否則超長的值（信箱、模板名）會印到隔壁欄上，
+ * 疊成兩層字。裁切寫在儲存格本身而非個別頁面的 span，
+ * 這樣沒有另外處理過的表格也不會溢出 —— 這是地板，不是單頁的修補。
+ */
+.wb-page .ant-table-tbody > tr > td {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wb-page .ant-table-thead > tr > th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 姓名與部門這類長字串仍可折 */
+.wb-page .ant-table-tbody > tr > td.wb-wrap {
+  white-space: normal;
+  overflow: visible;
+}
+
+/* 空狀態：一條劃線就夠，不要在插圖原本的位置留下兩條孤線 */
+.wb-page .ant-empty {
+  padding-block: calc(var(--u) * 6);
+  border-block-end: 0;
+}
+.wb-page .ant-table-placeholder td {
+  border-block-end: 1px solid var(--rule);
+}
+.wb-page .ant-table-placeholder:hover > td {
+  background: transparent;
+}
+
+/* --- 控制項的記號 --------------------------------------------------------
+ * AntD 的下拉箭頭與日期圖示來自它自己的圖示字型，筆畫與這個世界自繪的
+ * 1.5px SVG 對不起來，一頁上會出現兩套圖示。改為以同樣筆畫畫出來的記號。
+ */
+.wb-page .ant-select-arrow .anticon,
+.wb-page .ant-picker-suffix .anticon {
+  display: none;
+}
+
+/* 下拉：向下的角，1.5px 與自繪圖示同粗 */
+.wb-page .ant-select-arrow::after {
+  content: '';
+  display: block;
+  inline-size: 7px;
+  block-size: 7px;
+  border-inline-end: 1.5px solid var(--ink-soft);
+  border-block-end: 1.5px solid var(--ink-soft);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+/* 日期：一頁曆的輪廓，與 ledger 圖示同語彙 */
+.wb-page .ant-picker-suffix::after {
+  content: '';
+  display: block;
+  inline-size: 13px;
+  block-size: 12px;
+  border: 1.5px solid var(--ink-soft);
+  border-block-start-width: 4px;
+}
+
+/* 分頁的前後箭號同理 */
+.wb-page .ant-pagination-item-link .anticon {
+  display: none;
+}
+.wb-page .ant-pagination-prev .ant-pagination-item-link::after,
+.wb-page .ant-pagination-next .ant-pagination-item-link::after {
+  content: '';
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  border-inline-end: 1.5px solid var(--ink-soft);
+  border-block-end: 1.5px solid var(--ink-soft);
+}
+.wb-page .ant-pagination-prev .ant-pagination-item-link::after {
+  transform: rotate(135deg);
+}
+.wb-page .ant-pagination-next .ant-pagination-item-link::after {
+  transform: rotate(-45deg);
+}
+
+/* 釘在右緣的欄位：AntD 預設用陰影分界，這個世界沒有陰影；
+   也不能改用垂直線 —— 分隔一律靠水平劃線。改以紙色的層次差表示。 */
+.wb-page .ant-table-cell-fix-right {
+  background: var(--paper);
+}
+.wb-page .ant-table-cell-fix-right-first::after,
+.wb-page .ant-table-cell-fix-right::after {
+  box-shadow: none !important;
+  border: 0;
+}
+.wb-page .ant-table-thead .ant-table-cell-fix-right {
+  background: var(--paper-sunk);
+}
+
+/* 過長的值截斷而非溢出。溢出會疊印到下一欄，比折行更難讀 */
+.wb-truncate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- 說明與警示：便箋，不是色塊 ------------------------------------------
+ * AntD 的 info 底色由 colorInfo 推導，而這個世界的 colorInfo 是墨色，
+ * 推出來的是一塊接近墨色的灰 —— 配上同樣是墨色的字，等於看不見。
+ * 改為沉紙底配墨字（對比約 11:1），起首一道記號表示這是註記而非資料。
+ * 不加 .wb-page 前綴：登入頁在 .wb-auth 底下，Modal 走 portal 更在兩者之外，
+ * 限定範圍會讓這三處各自留著看不清的灰底。
+ */
+.ant-alert {
+  border: 0;
+  border-inline-start: 2px solid var(--rule-strong);
+  border-radius: 0;
+  background: var(--paper-sunk);
+  color: var(--ink);
+  align-items: flex-start;
+  padding: calc(var(--u) * 2.5) calc(var(--u) * 3);
+}
+/* AntD 的實心圓形圖示是另一種語彙：這個世界的記號是起首那道線 */
+.ant-alert .ant-alert-icon {
+  display: none;
+}
+.ant-alert .ant-alert-message {
+  color: var(--ink);
+  font-size: var(--t-record);
+}
+.ant-alert-with-description .ant-alert-message {
+  font-size: var(--t-body);
+  font-weight: 600;
+  margin-block-end: calc(var(--u) * 1);
+}
+/* 內文不用 --ink-soft：那個灰在一般紙底是 4.80:1（過 AA），但這裡的底是較深的
+ * 沉紙，只剩 4.31:1，剛好不到內文需要的 4.5:1。改用墨色（10.4:1），
+ * 主從改由字級與字重區分 —— 這個世界本來就是靠輕重分級，不是靠灰階 */
+.ant-alert .ant-alert-description {
+  color: var(--ink);
+  font-size: var(--t-record);
+}
+/* 警示與錯誤：記號與標題見紅，內文維持墨色以免整段變成難讀的紅字 */
+.ant-alert-warning,
+.ant-alert-error {
+  border-inline-start-color: var(--alert);
+}
+.ant-alert-warning .ant-alert-message,
+.ant-alert-error .ant-alert-message {
+  color: var(--alert);
+}
+.ant-alert .ant-alert-close-icon {
+  color: var(--ink-soft);
+}
+
+/* --- 提示訊息：世界最該像自己的那一刻 ------------------------------------
+ * 打卡成功的回饋出現在戳記落下的瞬間，而 AntD 的預設訊息帶著自己的實心圖示
+ * 與圓角膠囊，是這套介面裡最後一個講另一種語言的元件。改為方形的墨牌與
+ * 同筆畫畫出的記號。
+ */
+.ant-message .ant-message-notice-content {
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--paper);
+  padding: calc(var(--u) * 2) calc(var(--u) * 4);
+  font-size: var(--t-record);
+}
+.ant-message .ant-message-notice-content .anticon {
+  display: none;
+}
+/* 成功：畫出來的勾，與自繪圖示同 1.5px */
+.ant-message .ant-message-notice-success .ant-message-notice-content::before {
+  content: '';
+  display: inline-block;
+  inline-size: 6px;
+  block-size: 11px;
+  margin-inline-end: calc(var(--u) * 2.5);
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+/* 錯誤：整牌改為警示色，記號為一豎 */
+.ant-message .ant-message-notice-error .ant-message-notice-content {
+  background: var(--alert);
+}
+.ant-message .ant-message-notice-error .ant-message-notice-content::before {
+  content: '';
+  display: inline-block;
+  inline-size: 1.5px;
+  block-size: 12px;
+  margin-inline-end: calc(var(--u) * 2.5);
+  background: currentColor;
+  transform: translateY(2px);
+}
+
+/* 印章的編號行：黃銅只達大字級的對比標準，小字改用墨色的柔階 */
+.wb-stamp:disabled .wb-stamp-serial {
+  color: var(--ink-soft);
+  opacity: 1;
+}

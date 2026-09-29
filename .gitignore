@@ -65,7 +65,13 @@ desktop.ini
 #
 # 只排除個人與機器層級的產物：config.local.json 記錄該開發者的例外與安裝同意，
 # cache/ 是去重快取，稽核日誌則依 hook.auditLog 設定的路徑產生。
-.impeccable/config.local.json
-.impeccable/cache/
-.impeccable/*.log
-.impeccable/*.ndjson
+# monorepo 下每個 workspace 都可能有自己的 .impeccable/，因此不錨定根目錄
+**/.impeccable/config.local.json
+**/.impeccable/cache/
+**/.impeccable/hook.cache.json
+**/.impeccable/review/
+**/.impeccable/questions/
+**/.impeccable/mocks/
+**/.impeccable/build/
+**/.impeccable/*.log
+**/.impeccable/*.ndjson

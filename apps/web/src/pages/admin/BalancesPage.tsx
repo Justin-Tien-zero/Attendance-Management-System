@@ -162,8 +162,9 @@ export function BalancesPage() {
     },
     {
       title: t('common:field.minutes'),
+      // 這個世界沒有綠色：增減靠 +/- 與警示色區分，加項維持墨色
       render: (_, x) => (
-        <span style={{ color: x.deltaMinutes < 0 ? '#cf1322' : '#389e0d' }}>
+        <span style={{ color: x.deltaMinutes < 0 ? 'var(--alert)' : undefined }}>
           {x.deltaMinutes > 0 ? '+' : ''}
           {fmtMinutes(t, x.deltaMinutes)}
         </span>

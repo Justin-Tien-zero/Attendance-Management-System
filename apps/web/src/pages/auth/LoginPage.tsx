@@ -56,7 +56,9 @@ export function LoginPage() {
         </Button>
       </Form>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <span style={{ color: '#888', fontSize: 12 }}>{t('auth:login.remember')}</span>
+        <span className="wb-muted" style={{ fontSize: 'var(--t-record)' }}>
+          {t('auth:login.remember')}
+        </span>
         <Link to="/forgot-password">{t('auth:login.forgot')}</Link>
       </div>
     </AuthShell>

@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-29T00:00:00.000Z",
+  "title": "Design System: 值更簿 The Watch Bill",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "帳冊紙 Ledger Paper",
+        "canonical": "#e8e6e0",
+        "tonalRamp": [
+          "#26251f",
+          "#3c3a33",
+          "#54514a",
+          "#6d6a62",
+          "#88857c",
+          "#a5a299",
+          "#c4c1b8",
+          "#e8e6e0"
+        ]
+      },
+      "paper-sunk": {
+        "role": "neutral",
+        "displayName": "凹下的紙 Sunk Paper",
+        "canonical": "#dedbd3",
+        "tonalRamp": [
+          "#232119",
+          "#38352d",
+          "#4f4c43",
+          "#67645a",
+          "#817d73",
+          "#9d998e",
+          "#bdb9ae",
+          "#dedbd3"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "藍黑墨 Blue-Black Ink",
+        "canonical": "#1d2b3a",
+        "tonalRamp": [
+          "#0b1119",
+          "#131d28",
+          "#1d2b3a",
+          "#2c4055",
+          "#3d5772",
+          "#5d7691",
+          "#8fa4bb",
+          "#c4d0dd"
+        ]
+      },
+      "ink-pressed": {
+        "role": "primary",
+        "displayName": "壓下的墨 Pressed Ink",
+        "canonical": "#0f1a26",
+        "tonalRamp": [
+          "#060a0f",
+          "#0f1a26",
+          "#17293b",
+          "#213a54",
+          "#2d4d6d",
+          "#436787",
+          "#7392ad",
+          "#b2c7d8"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "墨的柔階 Soft Ink",
+        "canonical": "#5a6473",
+        "tonalRamp": [
+          "#171a1f",
+          "#242932",
+          "#333944",
+          "#434b58",
+          "#5a6473",
+          "#7c8695",
+          "#a5adb8",
+          "#d0d5db"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "帳冊線 Ledger Rule",
+        "canonical": "#c3bfb5",
+        "tonalRamp": [
+          "#221f1a",
+          "#3a362e",
+          "#524d43",
+          "#6c6659",
+          "#8a8375",
+          "#a5a094",
+          "#c3bfb5",
+          "#e3e0d9"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "粗劃線 Strong Rule（與 ink 同值）",
+        "canonical": "#1d2b3a",
+        "tonalRamp": [
+          "#0b1119",
+          "#131d28",
+          "#1d2b3a",
+          "#2c4055",
+          "#3d5772",
+          "#5d7691",
+          "#8fa4bb",
+          "#c4d0dd"
+        ]
+      },
+      "deck": {
+        "role": "secondary",
+        "displayName": "油布深藍 Oilcloth Deck",
+        "canonical": "#17202e",
+        "tonalRamp": [
+          "#080b10",
+          "#0f1520",
+          "#17202e",
+          "#233045",
+          "#32435e",
+          "#5f7690",
+          "#8195ae",
+          "#bcc8d6"
+        ]
+      },
+      "deck-raised": {
+        "role": "secondary",
+        "displayName": "抬起的油布 Raised Deck",
+        "canonical": "#1f2a3a",
+        "tonalRamp": [
+          "#0a0e14",
+          "#141c26",
+          "#1f2a3a",
+          "#2c3c53",
+          "#3d536f",
+          "#63809e",
+          "#8ba0b8",
+          "#c2cddb"
+        ]
+      },
+      "deck-ink": {
+        "role": "secondary",
+        "displayName": "甲板墨 Deck Ink（與 paper 同值）",
+        "canonical": "#e8e6e0",
+        "tonalRamp": [
+          "#26251f",
+          "#3c3a33",
+          "#54514a",
+          "#6d6a62",
+          "#88857c",
+          "#a5a299",
+          "#c4c1b8",
+          "#e8e6e0"
+        ]
+      },
+      "deck-ink-soft": {
+        "role": "secondary",
+        "displayName": "甲板柔階 Soft Deck Ink",
+        "canonical": "#9aa8bb",
+        "tonalRamp": [
+          "#1b2129",
+          "#2a333f",
+          "#3b4757",
+          "#4e5d71",
+          "#64768d",
+          "#7f91a8",
+          "#9aa8bb",
+          "#cdd6e0"
+        ]
+      },
+      "deck-rule": {
+        "role": "secondary",
+        "displayName": "甲板線 Deck Rule",
+        "canonical": "#2e3c50",
+        "tonalRamp": [
+          "#0d1218",
+          "#171f2a",
+          "#222d3c",
+          "#2e3c50",
+          "#3f5269",
+          "#6a7f9a",
+          "#93a6bd",
+          "#c8d3df"
+        ]
+      },
+      "alert": {
+        "role": "tertiary",
+        "displayName": "警示紅 Alert Red（5.2:1 on paper）",
+        "canonical": "#b02f24",
+        "tonalRamp": [
+          "#2b0b08",
+          "#471310",
+          "#641c16",
+          "#821f1c",
+          "#b02f24",
+          "#d0574a",
+          "#e48c82",
+          "#f4c6c0"
+        ]
+      },
+      "alert-on-deck": {
+        "role": "tertiary",
+        "displayName": "甲板上的警示 Alert on Deck",
+        "canonical": "#e8705f",
+        "tonalRamp": [
+          "#39100a",
+          "#571a12",
+          "#75251b",
+          "#963126",
+          "#b84436",
+          "#d55a4a",
+          "#e8705f",
+          "#f6b3a8"
+        ]
+      },
+      "brass": {
+        "role": "tertiary",
+        "displayName": "黃銅 Brass（僅大字級，禁內文）",
+        "canonical": "#9a7b3f",
+        "tonalRamp": [
+          "#241c0d",
+          "#3a2d16",
+          "#513f1f",
+          "#69522a",
+          "#836635",
+          "#9a7b3f",
+          "#bfa06a",
+          "#e0cda6"
+        ]
+      },
+      "brass-on-deck": {
+        "role": "tertiary",
+        "displayName": "甲板黃銅 Brass on Deck",
+        "canonical": "#c9a24f",
+        "tonalRamp": [
+          "#2e2410",
+          "#47381a",
+          "#604c24",
+          "#7a612e",
+          "#957a3b",
+          "#b18e45",
+          "#c9a24f",
+          "#e5cf9a"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "mast": {
+        "displayName": "Mast 書名",
+        "purpose": "登入封面壓印的書名，最寬 14ch。全站僅此一處。"
+      },
+      "readout": {
+        "displayName": "Readout 讀數",
+        "purpose": "首頁的日期與時刻讀數；帳冊上手寫的那個數字。"
+      },
+      "title": {
+        "displayName": "Title 頁標題",
+        "purpose": "頁標題，上留白 28px、下 12px。"
+      },
+      "head": {
+        "displayName": "Head 段標題／值",
+        "purpose": "段標題、簽收表與邊欄條目的數值。"
+      },
+      "body": {
+        "displayName": "Body 內文",
+        "purpose": "內文預設尺寸。"
+      },
+      "record": {
+        "displayName": "Record 帳冊列",
+        "purpose": "帳冊列、書邊項目、標籤註記、分頁籤。清單頁主要尺寸。"
+      },
+      "label": {
+        "displayName": "Label 欄名",
+        "purpose": "欄名與壓印小字，大寫寬字距；窄螢幕由 data-label 帶出。"
+      },
+      "imprint": {
+        "displayName": "Imprint 編號行",
+        "purpose": "戳記上緣的編號／日期行。"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "stamp-fall",
+        "value": "transform 90ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "戳記落下：按下時下沉 2px。全系統唯一的慶祝動作。"
+      },
+      {
+        "name": "ink-bleed",
+        "value": "120ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "墨水暈開：打卡瞬間刻度上長出該時刻的墨點，scale 0.2→1、opacity 0→1。僅此一處。"
+      },
+      {
+        "name": "instant",
+        "value": "none",
+        "purpose": "整列反白的切換無過渡；捲動不視差、不淡入。prefers-reduced-motion 時上述兩者全部停用。"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "shell",
+        "value": "1024px"
+      },
+      {
+        "name": "auth",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "戳記塊 Stamp",
+      "kind": "button",
+      "refersTo": "stamp",
+      "description": "240px 見方的墨印打卡鍵，全系統唯一的主要動作；按下時下沉 2px。",
+      "html": "<button class=\"ds-stamp\" type=\"button\"><span class=\"ds-stamp-ring\" aria-hidden=\"true\"></span><span class=\"ds-stamp-serial\">2026-09-29</span><span class=\"ds-stamp-word\">上班打卡</span><span class=\"ds-stamp-clock\">22:07</span></button>",
+      "css": ".ds-stamp { appearance: none; position: relative; display: grid; align-content: center; justify-items: center; gap: 6px; inline-size: 240px; block-size: 240px; padding: 20px; border: 2px solid var(--ink, #1d2b3a); border-radius: 0; background: var(--ink, #1d2b3a); color: var(--paper, #e8e6e0); font-family: 'Archivo', 'Noto Sans TC', sans-serif; cursor: pointer; transition: transform 90ms cubic-bezier(0.16,1,0.3,1), background-color 90ms cubic-bezier(0.16,1,0.3,1); } .ds-stamp-ring { position: absolute; inset: 8px; border: 1px solid currentColor; opacity: 0.45; pointer-events: none; } .ds-stamp-serial { font-size: 0.625rem; letter-spacing: 0.18em; opacity: 0.7; font-variant-numeric: tabular-nums; } .ds-stamp-word { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.1; text-align: center; } .ds-stamp-clock { font-size: 0.9375rem; font-weight: 400; opacity: 0.75; font-variant-numeric: tabular-nums; border-block-start: 1px solid currentColor; padding-block-start: 4px; min-inline-size: 7ch; text-align: center; } .ds-stamp:hover { background: #0f1a26; } .ds-stamp:active { transform: translateY(2px); } .ds-stamp:focus-visible { outline: 2px solid var(--ink, #1d2b3a); outline-offset: 1px; }"
+    },
+    {
+      "name": "戳記塊：本更已結 Stamp (closed)",
+      "kind": "button",
+      "refersTo": "stamp-closed",
+      "description": "今日已打完卡的狀態；墨印退為壓痕，黃銅只在這裡出現，編號小字改用 ink-soft。",
+      "html": "<button class=\"ds-stamp-closed\" type=\"button\" disabled><span class=\"ds-stamp-ring\" aria-hidden=\"true\"></span><span class=\"ds-stamp-serial\">2026-09-29</span><span class=\"ds-stamp-word\">今日打卡已完成</span></button>",
+      "css": ".ds-stamp-closed { appearance: none; position: relative; display: grid; align-content: center; justify-items: center; gap: 6px; inline-size: 240px; block-size: 240px; padding: 20px; border: 2px solid var(--brass, #9a7b3f); border-radius: 0; background: transparent; color: var(--brass, #9a7b3f); font-family: 'Archivo', 'Noto Sans TC', sans-serif; cursor: default; } .ds-stamp-closed .ds-stamp-ring { position: absolute; inset: 8px; border: 1px solid currentColor; opacity: 0.45; } .ds-stamp-closed .ds-stamp-serial { font-size: 0.625rem; letter-spacing: 0.18em; color: var(--ink-soft, #5a6473); font-variant-numeric: tabular-nums; } .ds-stamp-closed .ds-stamp-word { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.1; text-align: center; }"
+    },
+    {
+      "name": "主要按鈕 Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "清單頁的核准等主要動作；方的墨塊，不是膠囊。",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">核 准</button>",
+      "css": ".ds-btn-primary { background: var(--ink, #1d2b3a); color: var(--paper, #e8e6e0); border: 1px solid var(--ink, #1d2b3a); border-radius: 0; box-shadow: none; padding: 4px 15px; font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 0.9375rem; cursor: pointer; } .ds-btn-primary:hover { background: #0f1a26; border-color: #0f1a26; } .ds-btn-primary:focus-visible { outline: 2px solid var(--ink, #1d2b3a); outline-offset: 1px; } .ds-btn-primary:disabled { background: transparent; border-color: var(--rule, #c3bfb5); color: var(--ink-soft, #5a6473); cursor: default; }"
+    },
+    {
+      "name": "次要按鈕 Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "駁回等次要動作；線框與墨字。",
+      "html": "<button class=\"ds-btn-default\" type=\"button\">駁 回</button>",
+      "css": ".ds-btn-default { background: transparent; color: var(--ink, #1d2b3a); border: 1px solid var(--rule-strong, #1d2b3a); border-radius: 0; box-shadow: none; padding: 4px 15px; font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 0.9375rem; cursor: pointer; } .ds-btn-default:hover { background: var(--paper-sunk, #dedbd3); } .ds-btn-default:focus-visible { outline: 2px solid var(--ink, #1d2b3a); outline-offset: 1px; }"
+    },
+    {
+      "name": "書邊導覽 Spine Navigation",
+      "kind": "nav",
+      "refersTo": "spine-link",
+      "description": "左緣 232px 的油布書邊；所在項目整列反白，待簽件數為反白墨塊而非紅徽章。",
+      "html": "<nav class=\"ds-spine\"><ul class=\"ds-spine-list\"><li><a class=\"ds-spine-link\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8\"></circle><path d=\"M12 8v4l3 2\"></path></svg><span class=\"ds-spine-label\">首頁</span></a></li><li><a class=\"ds-spine-link\" href=\"#\" data-active=\"true\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 17c4 0 5-9 8-9s2 6 5 6\"></path><path d=\"M4 21h16\"></path></svg><span class=\"ds-spine-label\">待簽核</span><span class=\"ds-spine-badge\">3</span></a></li></ul></nav>",
+      "css": ".ds-spine { inline-size: 232px; background: var(--deck, #17202e); color: var(--deck-ink, #e8e6e0); padding-block: 20px; font-family: 'Archivo', 'Noto Sans TC', sans-serif; } .ds-spine-list { list-style: none; margin: 0; padding: 0; } .ds-spine-link { display: flex; align-items: center; gap: 12px; padding: 10px 20px; color: var(--deck-ink, #e8e6e0); text-decoration: none; border-block-end: 1px solid var(--deck-rule, #2e3c50); font-size: 0.8125rem; } .ds-spine-label { flex: 1; min-inline-size: 0; } .ds-spine-link:hover { background: var(--deck-raised, #1f2a3a); } .ds-spine-link[data-active='true'] { background: var(--deck-ink, #e8e6e0); color: var(--deck, #17202e); font-weight: 600; } .ds-spine-link:focus-visible { outline: 2px solid var(--deck-ink, #e8e6e0); outline-offset: -2px; } .ds-spine-badge { min-inline-size: 20px; padding-inline: 5px; text-align: center; background: var(--deck-ink, #e8e6e0); color: var(--deck, #17202e); font-size: 0.6875rem; font-weight: 700; line-height: 18px; } .ds-spine-link[data-active='true'] .ds-spine-badge { background: var(--deck, #17202e); color: var(--deck-ink, #e8e6e0); }"
+    },
+    {
+      "name": "帳冊表格 Ledger Table",
+      "kind": "card",
+      "refersTo": "table-header-cell",
+      "description": "清單頁的主體：欄名是壓印小字、只有水平劃線、欄與欄之間不畫垂直線，hover 以紙的層次差表示。",
+      "html": "<table class=\"ds-table\"><thead><tr><th>類型</th><th>姓名</th><th>時數</th></tr></thead><tbody><tr><td>請假單｜特休</td><td>示範-前端工程師</td><td>40 小時</td></tr><tr><td>補卡申請</td><td>示範-資料工程師</td><td>0 分鐘</td></tr></tbody></table>",
+      "css": ".ds-table { inline-size: 100%; border-collapse: collapse; background: transparent; color: var(--ink, #1d2b3a); font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 0.8125rem; font-variant-numeric: tabular-nums lining-nums; } .ds-table thead th { background: transparent; text-align: left; border-block-end: 1px solid var(--rule-strong, #1d2b3a); font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--ink-soft, #5a6473); padding-block: 8px; } .ds-table tbody td { border-block-end: 1px solid var(--rule, #c3bfb5); padding-block: 10px; white-space: nowrap; } .ds-table tbody tr:hover td { background: var(--paper-sunk, #dedbd3); }"
+    },
+    {
+      "name": "狀態註記 Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "狀態不是彩色藥丸，是列首一道 2px 直立墨記；異常狀態是這個世界唯一該見紅的地方。",
+      "html": "<span class=\"ds-tag\">已核准</span> <span class=\"ds-tag ds-tag-alert\">已駁回</span>",
+      "css": ".ds-tag { display: inline-block; background: transparent; border: 0; border-inline-start: 2px solid var(--rule-strong, #1d2b3a); border-radius: 0; padding-inline: 6px; margin: 0; color: var(--ink, #1d2b3a); font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 0.8125rem; } .ds-tag-alert { border-inline-start-color: var(--alert, #b02f24); color: var(--alert, #b02f24); }"
+    },
+    {
+      "name": "帳冊欄位 Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "欄位是劃線的列，不是有框的盒子；透明底、零圓角。",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"員工編號\" />",
+      "css": ".ds-input { background: transparent; border: 1px solid var(--rule, #c3bfb5); border-radius: 0; color: var(--ink, #1d2b3a); font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 0.9375rem; padding: 4px 11px; inline-size: 100%; } .ds-input::placeholder { color: var(--ink-soft, #5a6473); } .ds-input:hover { border-color: var(--ink-soft, #5a6473); } .ds-input:focus-visible { outline: 2px solid var(--ink, #1d2b3a); outline-offset: 1px; }"
+    },
+    {
+      "name": "簽名欄 SignatureField",
+      "kind": "custom",
+      "refersTo": "sign-row",
+      "description": "先畫線、再填值：背景是 3rem 一格的格線，沒填的線繼續排到欄底；結案時整欄改為黃銅。",
+      "html": "<div class=\"ds-sign\"><div class=\"ds-sign-row\"><span class=\"ds-sign-label\">狀態</span><span class=\"ds-sign-value\">遲到</span></div><div class=\"ds-sign-row\"><span class=\"ds-sign-label\">工作時數</span><span class=\"ds-sign-value\">0 分鐘</span></div><div class=\"ds-sign-row\"><span class=\"ds-sign-label\">上班打卡</span><span class=\"ds-sign-value\">22:00</span></div><span class=\"ds-sign-caption\">2026-09-29</span></div>",
+      "css": ".ds-sign { display: grid; align-content: start; min-block-size: 18rem; font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-variant-numeric: tabular-nums lining-nums; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(3rem - 1px), var(--rule, #c3bfb5) calc(3rem - 1px), var(--rule, #c3bfb5) 3rem); } .ds-sign-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; block-size: 3rem; padding-block-end: 4px; border-block-end: 1px solid var(--rule-strong, #1d2b3a); background: var(--paper, #e8e6e0); } .ds-sign-label { font-size: 0.8125rem; color: var(--ink-soft, #5a6473); } .ds-sign-value { font-size: 1.0625rem; font-weight: 600; min-block-size: 1.4em; } .ds-sign-caption { padding-block-start: 12px; background: var(--paper, #e8e6e0); font-size: 0.6875rem; letter-spacing: 0.12em; color: var(--ink-soft, #5a6473); } .ds-sign[data-signed='true'] .ds-sign-row { border-block-end-color: var(--brass, #9a7b3f); } .ds-sign[data-signed='true'] .ds-sign-caption { color: var(--brass, #9a7b3f); }"
+    },
+    {
+      "name": "邊欄條目 MarginEntry",
+      "kind": "custom",
+      "refersTo": "sign-row",
+      "description": "待簽件數與假別餘額不是卡片，是帳冊右頁下緣的條目：左名目、右數值、下緣一條劃線。",
+      "html": "<div class=\"ds-margin\"><a class=\"ds-margin-entry\" href=\"#\"><span class=\"ds-margin-name\"><span>待簽核</span></span><span class=\"ds-margin-value\">3</span></a><div class=\"ds-margin-entry\"><span class=\"ds-margin-name\"><span>特休</span><span class=\"ds-margin-note\">最近到期 112 小時 於 2027-02-28</span></span><span class=\"ds-margin-value\">24</span></div></div>",
+      "css": ".ds-margin { border-block-start: 1px solid var(--rule-strong, #1d2b3a); font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-variant-numeric: tabular-nums lining-nums; color: var(--ink, #1d2b3a); } .ds-margin-entry { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-block-end: 1px solid var(--rule, #c3bfb5); color: inherit; text-decoration: none; } .ds-margin-name { display: grid; gap: 2px; min-inline-size: 0; font-size: 0.8125rem; } .ds-margin-note { color: var(--ink-soft, #5a6473); font-size: 0.6875rem; } .ds-margin-value { font-size: 1.0625rem; font-weight: 600; white-space: nowrap; } a.ds-margin-entry:hover { background: var(--paper-sunk, #dedbd3); } a.ds-margin-entry:focus-visible { outline: 2px solid var(--ink, #1d2b3a); outline-offset: 1px; }"
+    },
+    {
+      "name": "便箋 Note",
+      "kind": "custom",
+      "refersTo": "alert-note",
+      "description": "沉紙底、墨字、起首一道記號的註記塊。不用 AntD 推導的 info 底色（由墨色推出的灰配墨字等於看不見），也不用實心圓形圖示。",
+      "html": "<div class=\"ds-note\"><p class=\"ds-note-message\">本月已用 0 / 3 次</p><p class=\"ds-note-desc\">尚可補 3 次</p></div>",
+      "css": ".ds-note { border: 0; border-inline-start: 2px solid var(--rule-strong, #1d2b3a); border-radius: 0; background: var(--paper-sunk, #dedbd3); color: var(--ink, #1d2b3a); padding: 10px 12px; font-family: 'Archivo', 'Noto Sans TC', sans-serif; } .ds-note-message { margin: 0 0 4px; font-size: 0.9375rem; font-weight: 600; color: var(--ink, #1d2b3a); } .ds-note-desc { margin: 0; font-size: 0.8125rem; color: var(--ink, #1d2b3a); } .ds-note-warning { border-inline-start-color: var(--alert, #b02f24); } .ds-note-warning .ds-note-message { color: var(--alert, #b02f24); }"
+    },
+    {
+      "name": "提示訊息 Message Notice",
+      "kind": "custom",
+      "refersTo": "message-notice",
+      "description": "方形墨牌，記號以 1.5px 邊框畫出；打卡成功的回饋，世界最該像自己的那一刻。",
+      "html": "<div class=\"ds-message ds-message-success\">已完成上班打卡</div>",
+      "css": ".ds-message { display: inline-block; border-radius: 0; box-shadow: none; background: var(--ink, #1d2b3a); color: var(--paper, #e8e6e0); padding: 8px 16px; font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 0.8125rem; } .ds-message-success::before { content: ''; display: inline-block; inline-size: 6px; block-size: 11px; margin-inline-end: 10px; border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); } .ds-message-error { background: var(--alert, #b02f24); } .ds-message-error::before { content: ''; display: inline-block; inline-size: 1.5px; block-size: 12px; margin-inline-end: 10px; background: currentColor; transform: translateY(2px); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "值更簿 / The Watch Bill",
+    "overview": "輪班制度的原型不是打卡鐘，是航海的值更表：四小時一更、鐘響交接、每一筆時刻都有人簽名負責。整個介面就是那本簿子。它有兩種材料——深海軍藍的油布裝訂（書邊導覽與打卡甲板，現場站著操作的表面）包住冷白的帳冊內頁（辦公室久坐、密集比對的表面）。兩種紙共用同一支筆：藍黑的墨。\n\n分隔一律靠劃線。沒有卡片、沒有陰影、沒有圓角（--radius: 0）。密度偏高而克制：資訊靠水平欄線與紙的層次差分層，不靠容器堆疊。數字一律等寬對齊（tabular-nums lining-nums），因為這是帳冊，欄位要對得起來。狀態以整列反白表達，不引入第二種顏色。\n\n本世界的實際涵蓋範圍：應用外殼與書邊導覽、登入畫面、首頁的打卡跨頁，以及出勤紀錄／請假／待簽核的容器與標題處理，是以本系統的元件與樣式直接寫成的。其餘九頁管理後台未改寫，它們只經由 src/app/Providers.tsx 的 Ant Design token 繼承這個世界的紙、墨、線與零圓角——那是 token 層級的繼承，不是本系統的完整施作。\n\n已明確拒絕的方向：企業後台的預設排列（白卡片浮在灰底、圓角、陰影、藍色主色）；以及紙紋、油布織理與紅色邊線這類表面材質——這套建置原本的弱點是結構承諾不足，答案是格線與簽收表這類結構，不是材質。再往表面加紋理，是唯一可能觸犯使用者失敗條件「太花俏、不像工作工具」的動作。",
+    "keyCharacteristics": [
+      "兩種紙、一支墨：深色甲板 #17202e 與帳冊紙 #e8e6e0，墨為 #1d2b3a",
+      "分隔只有水平劃線與紙的層次差；零圓角、零陰影",
+      "全系統唯一的警示色，且用途被枚舉",
+      "黃銅每頁至多出現一次，只在「本更已結」",
+      "數字等寬、先畫線再填值",
+      "圖示全為自繪 1.5px 筆畫 SVG，不用圖示字型、不用文字符號"
+    ],
+    "rules": [
+      {
+        "name": "The One Alert Rule",
+        "body": "全系統只有一個警示色，用途枚舉為三種：逾期、駁回、缺卡。加上建置中發現的第四種約定：落在班次區間外的打卡（早到、晚退、跨日班的例外）只能釘在刻度邊界上，位置無法如實表達，因此該墨點與其時刻一律印為警示色，避免邊界位置被讀成「準時」。這四種以外的任何狀態都不得見紅。",
+        "section": "colors"
+      },
+      {
+        "name": "The Brass Once Rule",
+        "body": "黃銅每頁至多出現一次，且只在「本更已結」：戳記的外框與簽收表的劃線。它不是第二主色，也不是「成功」色。它永遠不碰內文。",
+        "section": "colors"
+      },
+      {
+        "name": "The Tally Not Alarm Rule",
+        "body": "待簽件數是待辦，不是異常。它用反白的墨塊（deck-ink 底、deck 字），不是紅色徽章。",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "font-variant-numeric: tabular-nums lining-nums 設在 body 上，全站繼承。任何顯示數字的新元件都不得關掉它。",
+        "section": "typography"
+      },
+      {
+        "name": "The Self-Hosted Face Rule",
+        "body": "顯示字一律自行裝載。字體 CSS 刻意不進 bundle：210 條 @font-face 位於 public/fonts/noto-tc.css，由 index.html 直接連結。它永遠不變而應用的 CSS 每次部署都變；把它內聯會在現場終端前面擋上 216 KB 的 render-blocking 樣式表，而那台終端的全部工作是三秒內打完卡。主樣式表因此為 21.10 KB。不要把它合併進來。",
+        "section": "typography"
+      },
+      {
+        "name": "The Rows Not Columns Rule",
+        "body": "窄螢幕不橫向捲十欄的表格，改為一列一筆。AntD 的 colgroup、量測列與 scroll={{ x }} 的最小寬度在窄螢幕一律解除，否則整頁被撐出畫面。",
+        "section": "layout"
+      },
+      {
+        "name": "The No Shadow Rule",
+        "body": "沒有任何元件以陰影表示層級、浮起或分界。建置中唯一一處 box-shadow（.wb-spread > * + * 的 inset 3px 0 0 -2px）是用來畫第二條髮線的書溝雙線，不是深度——帳冊在欄界畫雙線，單一細線夾在明暗兩面之間看不出來。不要把它當成陰影詞彙的開端。",
+        "section": "elevation"
+      },
+      {
+        "name": "The Horizontal Separation Rule",
+        "body": "欄與欄之間不畫垂直線。表格欄頭的 ::before 分隔線被關掉，釘住的欄位改用紙色層次差。本世界允許的直立筆畫只有三處，它們都不是「欄的分隔」：書溝（跨頁的摺線）、時間刻度的軸、以及標籤列首的墨記。新增表格或清單時不要以垂直線分欄。",
+        "section": "shapes"
+      },
+      {
+        "name": "The Square Rule",
+        "body": "沒有圓角，沒有膠囊，沒有藥丸。唯一的圓形是刻度上的墨點。",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do 用水平劃線與紙色層次差（#e8e6e0 → #dedbd3）分隔，這是本世界唯一的分隔手段。",
+      "Do 讓警示紅維持 #b02f24。合約值 #c4362a 在帳冊紙上只有 4.34:1，未達內文門檻；現值為 5.2:1。",
+      "Do 把落在班次區間外的打卡（墨點與時刻）印為警示色，因為它只能釘在邊界、位置不如實。",
+      "Do 保持數字等寬（tabular-nums lining-nums），新元件不得關掉。",
+      "Do 用整列反白表示選中與所在，不要引入第二種顏色。",
+      "Do 自繪 1.5px 筆畫的 SVG 圖示；連 AntD 的下拉箭頭、日期圖示、分頁箭號與訊息圖示都已用同筆畫重畫。",
+      "Do 把字體 CSS 留在 public/fonts/noto-tc.css 並由 index.html 連結，不要併入應用 bundle。",
+      "Do 改色時同步 src/styles/ledger.css 與 src/app/Providers.tsx 的 LEDGER_THEME，兩處值必須一致。"
+    ],
+    "donts": [
+      "Don't 用卡片、圓角或陰影。--radius: 0，boxShadow: none，沒有例外。",
+      "Don't 在欄與欄之間畫垂直線。釘住的欄位用紙色層次差，不用邊框也不用陰影。",
+      "Don't 讓黃銅承載內文，也不要讓它在一頁上出現第二次——它只屬於「本更已結」。",
+      "Don't 把警示紅用在逾期／駁回／缺卡／區間外打卡以外的任何地方。",
+      "Don't 用彩色藥丸標籤、膠囊按鈕、空狀態插圖，或 AntD 圖示字型的字符。",
+      "Don't 在這個世界加紙紋、織理或紅色邊線這類表面材質——結構已經承擔了這個角色，材質只會讓它「太花俏、不像工作工具」。",
+      "Don't 假設九頁管理後台已經完成施作；它們只繼承了 token，帳冊語彙要逐頁補。"
+    ]
+  }
+}

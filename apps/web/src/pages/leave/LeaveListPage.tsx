@@ -1,10 +1,10 @@
-import { PlusOutlined } from '@ant-design/icons';
 import { Role, type LeaveRequestDetail, type RequestStatus } from '@ams/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Select, Space, Table, Tabs, Typography } from 'antd';
+import { Button, Select, Space, Table, Tabs } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { Heading, Icon, withRowLabels } from '../../components/ledger';
 import { leavesApi } from '../../api/leaves';
 import { useAuth } from '../../auth/AuthContext';
 import { DeputyStatusTag, StatusTag } from '../../components/StatusTag';
@@ -39,7 +39,7 @@ function LeaveTable({ scope }: { scope: 'me' | 'team' }) {
         loading={q.isLoading}
         dataSource={q.data?.items ?? []}
         pagination={{ current: page, pageSize: 20, total: q.data?.total ?? 0, onChange: setPage }}
-        columns={[
+        columns={withRowLabels([
           ...(scope === 'team' ? [{ title: t('common:field.name'), dataIndex: 'userName' }] : []),
           {
             title: t('common:field.leaveType'),
@@ -81,7 +81,7 @@ function LeaveTable({ scope }: { scope: 'me' | 'team' }) {
               <Link to={'/leaves/' + r.id}>{t('common:action.view')}</Link>
             ),
           },
-        ]}
+        ])}
       />
     </Space>
   );
@@ -94,11 +94,9 @@ export function LeaveListPage() {
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
       <Space style={{ justifyContent: 'space-between', width: '100%' }}>
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          {t('leave:title')}
-        </Typography.Title>
+        <Heading level={1}>{t('leave:title')}</Heading>
         <Link to="/leaves/new">
-          <Button type="primary" icon={<PlusOutlined />}>
+          <Button type="primary" icon={<Icon name="add" size={15} />}>
             {t('leave:new')}
           </Button>
         </Link>

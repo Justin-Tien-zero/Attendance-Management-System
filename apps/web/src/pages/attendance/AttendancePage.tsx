@@ -1,10 +1,11 @@
 import { AttendanceStatus, MissingPunchSide, Role, type AttendanceRecordDetail } from '@ams/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Button, DatePicker, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { Button, DatePicker, Select, Space, Table, Tabs, Tag } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { Heading, withRowLabels } from '../../components/ledger';
 import { attendanceApi } from '../../api/attendance';
 import { departmentsApi, flattenDepartments } from '../../api/departments';
 import { useAuth } from '../../auth/AuthContext';
@@ -84,7 +85,7 @@ function MyAttendance() {
         size="small"
         loading={q.isLoading}
         dataSource={q.data ?? []}
-        columns={[
+        columns={withRowLabels([
           ...columns,
           {
             title: t('common:field.actions'),
@@ -106,7 +107,7 @@ function MyAttendance() {
                 </Button>
               ) : null,
           },
-        ]}
+        ])}
         pagination={false}
       />
     </Space>
@@ -190,7 +191,7 @@ function TeamAttendance() {
         size="small"
         loading={q.isLoading}
         dataSource={q.data?.items ?? []}
-        columns={[
+        columns={withRowLabels([
           ...columns,
           ...(isAdmin
             ? [
@@ -209,7 +210,7 @@ function TeamAttendance() {
                 },
               ]
             : []),
-        ]}
+        ])}
         pagination={{
           current: page,
           pageSize: 20,
@@ -236,9 +237,7 @@ export function AttendancePage() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Typography.Title level={3} style={{ margin: 0 }}>
-        {t('attendance:list.title')}
-      </Typography.Title>
+      <Heading level={1}>{t('attendance:list.title')}</Heading>
       <Tabs
         items={[
           { key: 'me', label: t('attendance:list.my'), children: <MyAttendance /> },
