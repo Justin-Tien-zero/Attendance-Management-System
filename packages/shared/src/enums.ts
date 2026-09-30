@@ -289,6 +289,7 @@ export const EmailTemplate = {
   DEPUTY_RESPONSE: 'deputy_response',
 } as const;
 export type EmailTemplate = (typeof EmailTemplate)[keyof typeof EmailTemplate];
+export const ALL_EMAIL_TEMPLATES: readonly EmailTemplate[] = Object.values(EmailTemplate);
 
 /** 郵件寄送狀態。 */
 export const EmailStatus = {

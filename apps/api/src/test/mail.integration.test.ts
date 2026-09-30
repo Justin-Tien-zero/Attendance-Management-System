@@ -296,6 +296,90 @@ describe('寄送紀錄管理', () => {
     expect(res.body.error.code).toBe('credentials_resend_not_applicable');
   });
 
+  it('清單逐筆回報可否重送，機密模板為 false', async () => {
+    const cookies = await createAdminCookies();
+
+    await mailer.send({
+      to: 'approver@example.com',
+      locale: 'zh-TW',
+      template: 'approval_pending',
+      data: approvalData,
+    });
+    await mailer.send({
+      to: 'newuser@example.com',
+      locale: 'zh-TW',
+      template: 'account_credentials',
+      data: {
+        name: '新人',
+        email: 'newuser@example.com',
+        temporaryPassword: 'Ab3xYz9k',
+        loginUrl: 'http://localhost:3000/login',
+      },
+    });
+
+    const res = await request(app).get('/api/mail/logs').set('Cookie', cookies);
+    expect(res.status).toBe(200);
+
+    const byTemplate = Object.fromEntries(
+      res.body.items.map((i: { template: string; canResend: boolean }) => [
+        i.template,
+        i.canResend,
+      ]),
+    );
+    expect(byTemplate.approval_pending).toBe(true);
+    expect(byTemplate.account_credentials).toBe(false);
+
+    // 算得出可否重送，但郵件內容仍不得離開伺服端
+    for (const item of res.body.items) expect(item.payload).toBeUndefined();
+    expect(JSON.stringify(res.body)).not.toContain('Ab3xYz9k');
+  });
+
+  it('可依模板篩選，且與狀態條件同時生效', async () => {
+    const cookies = await createAdminCookies();
+
+    sendMail.mockRejectedValueOnce(new Error('失敗'));
+    await mailer.send({
+      to: 'fail@example.com',
+      locale: 'zh-TW',
+      template: 'approval_pending',
+      data: approvalData,
+    });
+    await mailer.send({
+      to: 'ok@example.com',
+      locale: 'zh-TW',
+      template: 'approval_pending',
+      data: approvalData,
+    });
+    await mailer.send({
+      to: 'deputy@example.com',
+      locale: 'zh-TW',
+      template: 'deputy_invitation',
+      data: deputyData,
+    });
+
+    const byTemplate = await request(app)
+      .get('/api/mail/logs')
+      .query({ template: 'approval_pending' })
+      .set('Cookie', cookies);
+    expect(byTemplate.body.items).toHaveLength(2);
+
+    const combined = await request(app)
+      .get('/api/mail/logs')
+      .query({ template: 'approval_pending', status: 'failed' })
+      .set('Cookie', cookies);
+    expect(combined.body.items).toHaveLength(1);
+    expect(combined.body.items[0].recipient).toBe('fail@example.com');
+  });
+
+  it('無效的模板參數被拒，而非靜默回傳空清單', async () => {
+    const cookies = await createAdminCookies();
+    const res = await request(app)
+      .get('/api/mail/logs')
+      .query({ template: 'approval_pendign' })
+      .set('Cookie', cookies);
+    expect(res.status).toBe(400);
+  });
+
   it('一般使用者無法查詢寄送紀錄', async () => {
     const schedule = await createWorkSchedule(prisma);
     const user = await createUser(prisma, { workScheduleId: schedule.id });

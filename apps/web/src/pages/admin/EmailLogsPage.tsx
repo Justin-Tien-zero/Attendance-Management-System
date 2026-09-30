@@ -1,6 +1,18 @@
-import type { EmailLogDetail } from '@ams/shared';
+import { ALL_EMAIL_TEMPLATES, type EmailLogDetail, type EmailTemplate } from '@ams/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Input, Select, Space, Table, Tag, Typography } from 'antd';
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Input,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+} from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,9 +27,10 @@ export function EmailLogsPage() {
   const qc = useQueryClient();
   const [recipient, setRecipient] = useState('');
   const [status, setStatus] = useState<'sent' | 'failed' | undefined>();
+  const [template, setTemplate] = useState<EmailTemplate | undefined>();
   const [page, setPage] = useState(1);
 
-  const params = { recipient: recipient || undefined, status, page, pageSize: 20 };
+  const params = { recipient: recipient || undefined, status, template, page, pageSize: 20 };
   const q = useQuery({
     queryKey: ['email-logs', params],
     queryFn: () => emailLogsApi.list(params),
@@ -47,13 +60,15 @@ export function EmailLogsPage() {
       width: 230,
       render: (v: string) => <span title={v}>{v}</span>,
     },
+    // 顯示字典裡的名稱，原始代碼退到 title：其他欄位（狀態、假別、單據類型）
+    // 都是這個做法，只有這一欄從前印著資料庫代碼
     {
       title: t('admin:emailLogs.template'),
       dataIndex: 'template',
       width: 210,
       render: (v: string, l) => (
         <Space size={4} title={v + ' / ' + l.locale}>
-          <code>{v}</code>
+          <span>{t('admin:emailLogs.templateName.' + v)}</span>
           <Tag>{l.locale}</Tag>
         </Space>
       ),
@@ -78,11 +93,15 @@ export function EmailLogsPage() {
       width: 200,
       render: (v: string | null) => (v ? <span title={v}>{v}</span> : '-'),
     },
+    // 停用而非隱藏：隱藏會讓管理者以為系統漏了功能，也無從得知該改用哪個流程。
+    // canResend 由伺服端逐筆算出，前端不自行依模板推導——重送資格有兩個條件，
+    // 其中「內容是否還在」前端拿不到
     {
       title: t('common:field.actions'),
       width: 110,
       render: (_, l) =>
-        l.status === 'failed' && (
+        l.status === 'failed' &&
+        (l.canResend ? (
           <Button
             size="small"
             loading={resend.isPending && resend.variables === l.id}
@@ -90,7 +109,17 @@ export function EmailLogsPage() {
           >
             {t('common:action.resend')}
           </Button>
-        ),
+        ) : (
+          // 停用的按鈕不觸發滑鼠事件，Tooltip 必須掛在外層的 span 上才顯示得出來，
+          // 否則「說明不可用原因」等於沒做
+          <Tooltip title={t('admin:emailLogs.resendDisabled')}>
+            <span>
+              <Button size="small" disabled>
+                {t('common:action.resend')}
+              </Button>
+            </span>
+          </Tooltip>
+        )),
     },
   ];
 
@@ -129,6 +158,21 @@ export function EmailLogsPage() {
               { value: 'sent', label: t('common:status.sent') },
               { value: 'failed', label: t('common:status.failed') },
             ]}
+          />
+          {/* 選項文字與表格欄位共用同一組字典鍵，兩處不會叫不同名字 */}
+          <Select
+            allowClear
+            placeholder={t('admin:emailLogs.templateFilter')}
+            style={{ width: 220 }}
+            value={template}
+            onChange={(v) => {
+              setTemplate(v);
+              setPage(1);
+            }}
+            options={ALL_EMAIL_TEMPLATES.map((code) => ({
+              value: code,
+              label: t('admin:emailLogs.templateName.' + code),
+            }))}
           />
         </Space>
         <Table

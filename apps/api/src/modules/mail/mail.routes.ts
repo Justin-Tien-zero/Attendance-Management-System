@@ -14,7 +14,7 @@ import { authenticate, requirePasswordChanged, requireRole } from '../../middlew
 import { asyncHandler } from '../../middleware/error';
 import { params, query, validate } from '../../middleware/validate';
 import type { MailPort } from './mail-port';
-import { carriesSecret } from './mailer';
+import { canResendLog } from './mailer';
 
 export interface MailRouterDeps {
   prisma: PrismaClient;
@@ -51,7 +51,9 @@ export function createMailRouter({ prisma, env, mailer }: MailRouterDeps): Route
           orderBy: { createdAt: 'desc' },
           skip: (q.page - 1) * q.pageSize,
           take: q.pageSize,
-          // 刻意不選 payload：紀錄清單不需要、也不應該回傳模板資料
+          // 刻意不選 payload 本身：紀錄清單不需要、也不應該回傳模板資料。
+          // 但重送資格取決於「內容是否還在」，所以改選一個只表達有無的布林投影，
+          // 讓介面拿得到判斷結果，內容仍然不離開伺服端
           select: {
             id: true,
             recipient: true,
@@ -64,12 +66,22 @@ export function createMailRouter({ prisma, env, mailer }: MailRouterDeps): Route
             relatedRequestId: true,
             sentAt: true,
             createdAt: true,
+            payload: true,
           },
         }),
         prisma.emailLog.count({ where }),
       ]);
 
-      res.json({ items, page: q.page, pageSize: q.pageSize, total });
+      // payload 只用來算重送資格，絕不隨回應外流
+      const rows = items.map(({ payload, ...rest }) => ({
+        ...rest,
+        canResend: canResendLog({
+          template: rest.template as EmailTemplate,
+          hasPayload: payload !== null,
+        }),
+      }));
+
+      res.json({ items: rows, page: q.page, pageSize: q.pageSize, total });
     }),
   );
 
@@ -87,7 +99,9 @@ export function createMailRouter({ prisma, env, mailer }: MailRouterDeps): Route
       const log = await prisma.emailLog.findUnique({ where: { id } });
       if (!log) throw new AppError(ErrorCode.NOT_FOUND);
 
-      if (carriesSecret(log.template as EmailTemplate) || log.payload === null) {
+      if (
+        !canResendLog({ template: log.template as EmailTemplate, hasPayload: log.payload !== null })
+      ) {
         throw new AppError(ErrorCode.CREDENTIALS_RESEND_NOT_APPLICABLE, {
           params: { template: log.template },
         });

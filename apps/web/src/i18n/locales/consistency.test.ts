@@ -1,4 +1,4 @@
-import { ALL_ERROR_CODES } from '@ams/shared';
+import { ALL_EMAIL_TEMPLATES, ALL_ERROR_CODES } from '@ams/shared';
 import { describe, expect, it } from 'vitest';
 import { NAMESPACES, resources } from './index';
 
@@ -22,6 +22,21 @@ describe('語系字典一致性', () => {
     for (const code of ALL_ERROR_CODES) {
       expect(resources['zh-TW'].errors, 'zh-TW 缺少錯誤代碼 ' + code).toHaveProperty(code);
       expect(resources.en.errors, 'en 缺少錯誤代碼 ' + code).toHaveProperty(code);
+    }
+  });
+
+  // 上面那條只比對兩份字典彼此，抓不到「兩邊都漏掉同一個模板」。
+  // 新增第八種郵件模板時，這條才是攔得住漏加顯示名稱的守門員
+  it('每個郵件模板在兩種語系都有顯示名稱', () => {
+    for (const template of ALL_EMAIL_TEMPLATES) {
+      expect(
+        resources['zh-TW'].admin.emailLogs.templateName,
+        'zh-TW 缺少模板名稱 ' + template,
+      ).toHaveProperty(template);
+      expect(
+        resources.en.admin.emailLogs.templateName,
+        'en 缺少模板名稱 ' + template,
+      ).toHaveProperty(template);
     }
   });
 

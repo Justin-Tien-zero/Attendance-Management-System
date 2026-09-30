@@ -111,6 +111,17 @@
     "template": "Template",
     "error": "Error",
     "sentAt": "Sent at",
-    "resendHint": "Emails containing a temporary password or reset link cannot be resent"
+    "resendHint": "Emails containing a temporary password or reset link cannot be resent",
+    "templateName": {
+      "account_credentials": "New account credentials",
+      "password_reset": "Password reset link",
+      "approval_pending": "Approval pending",
+      "approval_approved": "Request approved",
+      "approval_rejected": "Request rejected",
+      "deputy_invitation": "Deputy invitation",
+      "deputy_response": "Deputy response"
+    },
+    "templateFilter": "Template",
+    "resendDisabled": "This kind of email is not stored, so it cannot be resent. Issue a new temporary password from the Users page instead."
   }
 }

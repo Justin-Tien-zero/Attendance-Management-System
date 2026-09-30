@@ -760,6 +760,14 @@ body {
   border-color: var(--rule-strong);
   color: var(--ink);
 }
+/* 停用的線框按鈕：上面那條會把 AntD 的停用外觀蓋回滿墨，看起來和可按的一模一樣。
+   改用淡線與柔墨——這個世界不靠灰底表示停用，靠筆畫的輕重 */
+.wb-page .ant-btn-default:disabled,
+.wb-page .ant-btn-default.ant-btn-disabled {
+  border-color: var(--rule);
+  color: var(--ink-soft);
+  background: transparent;
+}
 
 /* 分頁：頁碼是帳冊的頁次，不是方塊按鈕 */
 .wb-page .ant-pagination-item,

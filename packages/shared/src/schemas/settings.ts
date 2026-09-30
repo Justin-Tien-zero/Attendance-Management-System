@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AnnualLeaveExpiryMode, MissingPunchTimeSource } from '../enums';
+import { AnnualLeaveExpiryMode, EmailTemplate, MissingPunchTimeSource } from '../enums';
 import { paginationQuerySchema } from './common';
 
 /**
@@ -57,7 +57,9 @@ export interface SystemSettingsDetail extends SystemSettingsInput {
 export const listEmailLogsQuerySchema = paginationQuerySchema.extend({
   recipient: z.string().trim().max(200).optional(),
   status: z.enum(['sent', 'failed']).optional(),
-  template: z.string().trim().max(100).optional(),
+  // 模板限定為列舉成員：這個參數直接進資料庫查詢條件，
+  // 放行任意字串等於讓無效值靜默回傳空清單，而不是明確被拒
+  template: z.nativeEnum(EmailTemplate).optional(),
 });
 export type ListEmailLogsQuery = z.infer<typeof listEmailLogsQuerySchema>;
 
@@ -72,6 +74,13 @@ export interface EmailLogDetail {
   relatedRequestId: string | null;
   sentAt: string | null;
   createdAt: string;
+  /**
+   * 這筆紀錄是否可重送。由伺服端依實際的重送檢核逐筆計算，介面只讀這個結果。
+   *
+   * 不可讓前端自行依模板推導：重送資格有兩個條件（模板攜帶機密、或內容已不存在），
+   * 而清單刻意不回傳郵件內容，前端拿不到第二個條件所需的資訊。
+   */
+  canResend: boolean;
 }
 
 /** 特休年資級距。以資料表儲存而非寫死，修法時可新增一組生效日。 */

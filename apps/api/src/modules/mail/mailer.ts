@@ -37,6 +37,20 @@ export function carriesSecret(template: EmailTemplate): boolean {
   return SECRET_BEARING_TEMPLATES.includes(template);
 }
 
+/**
+ * 這筆寄送紀錄能不能重送。
+ *
+ * 兩個條件缺一不可：模板不攜帶機密（機密模板的內容一律不落地），
+ * 且該筆紀錄仍保有當初的模板資料（沒有資料就無從重新產生內容）。
+ *
+ * 清單與重送端點共用這個函式：清單用它回報每筆的可否重送，重送端點用它做最終阻擋。
+ * 兩邊若各自寫一次條件，日後新增模板時會漂移，介面會顯示一個按下去必被擋的按鈕。
+ */
+export function canResendLog(input: { template: EmailTemplate; hasPayload: boolean }): boolean {
+  if (carriesSecret(input.template)) return false;
+  return input.hasPayload;
+}
+
 export class SmtpMailer implements MailPort {
   private readonly prisma: PrismaClient;
   private readonly env: Env;

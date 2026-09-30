@@ -29,6 +29,7 @@ import {
   dateRangeQuerySchema,
   exceedsMaxRange,
   holidaySchema,
+  listEmailLogsQuerySchema,
   listUsersQuerySchema,
   loginSchema,
   paginationQuerySchema,
@@ -685,5 +686,30 @@ describe('儀表板查詢', () => {
     expect(workforceQuerySchema.parse({}).interval).toBe('month');
     expect(workforceQuerySchema.parse({ interval: 'year' }).interval).toBe('year');
     expect(workforceQuerySchema.safeParse({ interval: 'week' }).success).toBe(false);
+  });
+});
+
+describe('寄送紀錄查詢', () => {
+  it('模板參數只接受列舉成員', () => {
+    expect(listEmailLogsQuerySchema.parse({ template: 'approval_pending' }).template).toBe(
+      'approval_pending',
+    );
+    // 放行任意字串會讓打錯的模板名靜默回傳空清單，而不是明確被拒
+    expect(listEmailLogsQuerySchema.safeParse({ template: 'approval_pendign' }).success).toBe(
+      false,
+    );
+    expect(listEmailLogsQuerySchema.safeParse({ template: '' }).success).toBe(false);
+  });
+
+  it('模板、收件者與狀態皆為選填且可並存', () => {
+    const q = listEmailLogsQuerySchema.parse({
+      template: 'account_credentials',
+      status: 'failed',
+      recipient: 'a@example.com',
+    });
+    expect(q.template).toBe('account_credentials');
+    expect(q.status).toBe('failed');
+    expect(q.recipient).toBe('a@example.com');
+    expect(listEmailLogsQuerySchema.parse({}).template).toBeUndefined();
   });
 });

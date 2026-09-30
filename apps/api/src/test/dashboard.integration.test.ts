@@ -2,6 +2,7 @@ import { ErrorCode, Gender, UNASSIGNED_GROUP_KEY } from '@ams/shared';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadDashboardData, resolvePeriod } from '../modules/dashboard/dashboard.service';
+import { toBusinessDate } from '../lib/datetime';
 import { hashPassword } from '../lib/password';
 import { cookieHeader, createTestApp } from './app-fixture';
 import { closeTestPrisma, resetDatabase } from './db';
@@ -432,9 +433,11 @@ describe('出勤率', () => {
 
   it('期間跨越今日時，出勤只統計到今日', async () => {
     const { cookies } = await org();
-    const today = new Date().toISOString().slice(0, 10);
+    // 「今天」必須以 Asia/Taipei 的業務日期取得。用 toISOString() 取的是 UTC 日期，
+    // 在 Taipei 的 00:00–08:00 之間會比伺服器算出的業務日期早一天，測試就會無故失敗
+    const today = toBusinessDate(new Date());
     // 結束日取一個月後，確保落在未來但仍在 366 天上限內
-    const future = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+    const future = toBusinessDate(new Date(Date.now() + 30 * 86_400_000));
 
     const res = await request(app)
       .get('/api/dashboard/attendance')
