@@ -461,9 +461,9 @@
       "name": "文字動作 LinkButton",
       "kind": "button",
       "refersTo": "link-button",
-      "description": "語意上是 button（觸發面板而非導覽），外觀沿用本世界的連結；用 button 是因為 <a onClick> 不在 tab 順序裡，一欄唯一的動作會變成只有滑鼠按得到。",
-      "html": "<button class=\"ds-linkbtn\" type=\"button\">Daily Attendance</button>",
-      "css": ".ds-linkbtn { border: 0; padding: 0; background: none; color: var(--ink, #1d2b3a); font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .ds-linkbtn:hover { color: var(--alert, #b02f24); } .ds-linkbtn:focus-visible { outline: 2px solid var(--ink, #1d2b3a); outline-offset: 2px; }"
+      "description": "語意上是 button（觸發面板而非導覽），外觀沿用本世界的連結；用 button 是因為 <a onClick> 不在 tab 順序裡，一欄唯一的動作會變成只有滑鼠按得到。 底線只畫在文字的 span 上：畫在按鈕上會把自繪的箭號一起劃掉。",
+      "html": "<button class=\"ds-linkbtn\" type=\"button\"><span>Daily Attendance</span><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 12h15\"></path><path d=\"M13 6l6 6-6 6\"></path></svg></button>",
+      "css": ".ds-linkbtn { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0; background: none; color: var(--ink, #1d2b3a); font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 0.9375rem; cursor: pointer; } .ds-linkbtn > span { text-decoration: underline; text-underline-offset: 3px; } .ds-linkbtn:hover { color: var(--alert, #b02f24); } .ds-linkbtn:focus-visible { outline: 2px solid var(--ink, #1d2b3a); outline-offset: 2px; }"
     },
     {
       "name": "圖表提示框 Chart Tooltip",
@@ -573,7 +573,7 @@
       "Don't 為圖表自創一組分類色盤或色相編碼。驗證器對本世界的墨階判定「reads gray」，那是承諾的結果不是缺陷；身分交給清單。",
       "Don't 把 /hr-dashboard 的環圈當成「本世界開放了圓形」。那是 openspec/specs/hr-dashboard/spec.md 的強制條款，沒有同等強制的新表面不得援引。",
       "Don't 讓 chart-ink-faint（#b3b8c0）承載文字或任何必須讀得出來的資訊；它是量值刻度的一端。",
-      "Don't 用文字符號當記號或圖示——箭號、勾、點都要用 1.5px 筆畫的自繪 SVG。/hr-dashboard 的下鑽記號目前是文字箭號 →，那是這條規則的既存違例，不是可以照抄的寫法。",
+      "Don't 用文字符號當記號或圖示——箭號、勾、點都要用 1.5px 筆畫的自繪 SVG。",
       "Don't 假設九頁管理後台已經完成施作；它們只繼承了 token，帳冊語彙要逐頁補。"
     ]
   }
