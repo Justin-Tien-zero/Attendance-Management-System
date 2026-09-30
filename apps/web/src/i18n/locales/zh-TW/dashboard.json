@@ -1,6 +1,6 @@
 {
   "title": "HR Dashboard",
-  "subtitle": "Workforce and attendance at a glance",
+  "subtitle": "Where attendance fell short this period, and by how much",
   "period": {
     "label": "Period",
     "thisMonth": "This month",
@@ -31,7 +31,8 @@
     "expectedDays": "Expected days",
     "absentDays": "Absent days",
     "headcount": "Headcount",
-    "drillDownHint": "Select a bar to see the daily breakdown"
+    "drillDownHint": "Select a bar to see the daily breakdown",
+    "composition": "{{expected}} expected days, {{absent}} absent"
   },
   "daily": {
     "heading": "Daily Attendance",
@@ -41,22 +42,23 @@
     "allDepartments": "All departments",
     "allShifts": "All shifts",
     "date": "Date",
-    "expectedHeadcount": "Expected HC",
-    "attendedHeadcount": "Attended HC",
-    "absentHeadcount": "Absent HC",
+    "expectedHeadcount": "Expected",
+    "attendedHeadcount": "Attended",
+    "absentHeadcount": "Absent",
     "rate": "Attendance Rate",
     "total": "Total",
     "close": "Close"
   },
   "growth": {
-    "heading": "HC Growth",
+    "heading": "Headcount over time",
     "byMonth": "By month",
     "byYear": "By year",
-    "headcount": "Headcount"
+    "headcount": "Headcount",
+    "single": "One period in range · {{count}} people at {{label}}"
   },
   "composition": {
-    "gender": "Diversity % (Gender)",
-    "department": "HC % by Department",
+    "gender": "Gender composition",
+    "department": "Headcount by department",
     "people": "{{count}} people"
   },
   "gender": {
@@ -67,5 +69,14 @@
   },
   "unassigned": "Unassigned",
   "notApplicable": "N/A",
-  "empty": "No data for the selected period"
+  "empty": "No data for the selected period",
+  "exceptions": {
+    "heading": "Needs attention",
+    "none": "No group is {{points}} or more points below the overall rate.",
+    "below": "−{{gap}} pts",
+    "detail": "{{dimension}} · {{absent}} absent days · {{headcount}} people",
+    "threshold": "Groups {{points}} or more points below the overall rate of {{overall}}%",
+    "drill": "Daily detail",
+    "thresholdShort": "Alert marks {{points}} or more points below overall"
+  }
 }

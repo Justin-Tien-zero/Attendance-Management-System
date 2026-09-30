@@ -1238,3 +1238,282 @@ body {
   color: var(--ink-soft);
   opacity: 1;
 }
+
+/* --- 人力儀表板：例外先行的巡檢報告 --------------------------------------
+ * 這一頁不用顏色承載身分。部門與班別是量值比較，位置與排序已經編碼了大小，
+ * 因此全部是同一種墨；警示紅是整頁唯一的第二種墨，只標記低於基準者。
+ * （自創一組分類色盤是這頁改版前的作法，也是它最明顯的外來語彙。）
+ */
+.wb-hr {
+  display: grid;
+  gap: calc(var(--u) * 7);
+  /* 例外行與空白格線共用的列高。簿子的空白行與填值行必須是同一批線，
+     兩邊各自算高度就會讀成兩個人畫的兩本簿子 */
+  --hr-row: 4.5rem;
+}
+
+/* 期間列：貼著頁首，以粗線與其下的內容分隔 */
+.wb-hr-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  padding-block-end: calc(var(--u) * 3);
+  border-block-end: 1px solid var(--rule-strong);
+}
+
+/* 人力橫幅：四個數字橫向排開，字級壓在帳冊列，不與主體爭主角 */
+.wb-hr-banner {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 6);
+  padding-block-end: calc(var(--u) * 4);
+  border-block-end: 1px solid var(--rule);
+}
+.wb-hr-banner-item {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+/* 值壓在帳冊列的字級：這條橫幅是背景。放大到 t-head 再加一行說明，
+   整條就會有一個標題那麼高，回頭和例外清單搶主角 */
+.wb-hr-banner-value {
+  font-size: var(--t-record);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 主體：左為例外，右為總覽。
+   兩欄等高，欄內以 flex 讓格線填到底——否則短的那欄底下就是一片沒有邊界的空紙 */
+.wb-hr-lead {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: calc(var(--u) * 10);
+  align-items: stretch;
+}
+.wb-hr-col {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* 例外行：一行一句話，不是一張卡。
+   最後一欄是固定寬的鑽入記號，讓所有行的動作落在同一條垂直線上——
+   契約把主要動作放在右緣，只有 hover 才看得見的動作等於沒有做 */
+.wb-exc-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 1.5rem;
+  align-items: baseline;
+  align-content: center;
+  min-block-size: var(--hr-row);
+  gap: calc(var(--u) * 4);
+  inline-size: 100%;
+  padding-block: calc(var(--u) * 3);
+  border: 0;
+  border-block-end: 1px solid var(--rule);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.wb-exc-line:hover {
+  background: var(--paper-sunk);
+}
+/* 低於基準的幅度：這是讀者要找的那個數字，給它整頁唯一的警示墨 */
+.wb-exc-gap {
+  color: var(--alert);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.wb-exc-rate {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+/* 鑽入記號：永遠在同一條垂直線上，不靠 hover 才出現 */
+.wb-exc-drill {
+  color: var(--ink-soft);
+  text-align: end;
+}
+.wb-exc-line:hover .wb-exc-drill {
+  color: var(--ink);
+}
+
+/* 文字型動作：語意上是按鈕（不是導覽），外觀沿用這個世界的連結 */
+.wb-linkbtn {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.wb-linkbtn:hover {
+  color: var(--alert);
+}
+
+/* 先畫線，再填值：右欄的格線一路排到與左欄同高，
+   空白處仍是簿子的一部分，而不是一塊沒有邊界的空紙 */
+.wb-hr-field {
+  flex: 1 1 auto;
+  margin-block-start: calc(var(--u) * 4);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--hr-row) - 1px),
+    var(--rule) calc(var(--hr-row) - 1px),
+    var(--rule) var(--hr-row)
+  );
+  min-block-size: calc(var(--hr-row) * 2);
+}
+
+/* 名冊：長條畫在列裡，沿著劃線 */
+.wb-reg-row {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  inline-size: 100%;
+  padding-block: calc(var(--u) * 2);
+  border: 0;
+  border-block-end: 1px solid var(--rule);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.wb-reg-row:hover {
+  background: var(--paper-sunk);
+}
+.wb-reg-track {
+  position: relative;
+  block-size: 10px;
+  background: var(--paper-sunk);
+}
+/* span 預設是 inline，inline-size 對它無效——長條會整條消失，
+   只剩軌道看起來像一條淺色的空槽 */
+.wb-reg-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--ink);
+  inline-size: var(--w, 0%);
+}
+.wb-reg-row[data-below='true'] .wb-reg-fill {
+  background: var(--alert);
+}
+/* 基準線：整體出勤率落在軌道上的位置，所有列共用同一條 */
+.wb-reg-track[data-baseline]::after {
+  content: '';
+  position: absolute;
+  inset-block: -3px;
+  inset-inline-start: var(--baseline);
+  inline-size: 1px;
+  background: var(--ink);
+  opacity: 0.55;
+}
+.wb-reg-value {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+/* 一次授權的動作：長條上墨。整頁只有這一個入場動作 */
+@media (prefers-reduced-motion: no-preference) {
+  .wb-reg-fill {
+    animation: wb-ink 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 28ms);
+  }
+}
+@keyframes wb-ink {
+  from {
+    inline-size: 0%;
+  }
+  to {
+    inline-size: var(--w, 0%);
+  }
+}
+
+/* 下半頁的三欄：名冊、班別、組成 */
+.wb-hr-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: calc(var(--u) * 10);
+  align-items: stretch;
+}
+
+/* 組成：環圈只承載比例，身分交給旁邊的排序清單 */
+.wb-hr-slices {
+  display: grid;
+  gap: calc(var(--u) * 1);
+  margin-block-start: calc(var(--u) * 3);
+}
+.wb-hr-slice {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  font-size: var(--t-record);
+  padding-block: calc(var(--u) * 1);
+}
+.wb-hr-swatch {
+  block-size: 10px;
+  inline-size: 10px;
+}
+.wb-hr-slice-value {
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* 組成那一列只有兩塊，不能沿用三欄否則右邊留下一塊空白 */
+.wb-hr-grid--pair {
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 1280px) {
+  .wb-hr-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* 期間列的四個預設區間，min-content 約 381px，寬過窄螢幕的可用寬度，
+   flex item 又不會縮到 min-content 以下，於是整頁被撐出畫面。
+   橫向捲動會把第四個區間切成「This y」而且沒有任何捲動提示——
+   選期間是這一頁的第一個動作，不能藏。改為讓標籤折行，四個區間全部看得到 */
+@media (max-width: 640px) {
+  .wb-hr-period {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+  .wb-hr-period > * {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .wb-hr-period .ant-segmented-item-label {
+    white-space: normal;
+    line-height: 1.25;
+    padding-inline: calc(var(--u) * 1.5);
+  }
+  .wb-hr-field {
+    min-block-size: 0;
+    background-image: none;
+  }
+}
+@media (max-width: 1024px) {
+  .wb-hr-lead,
+  .wb-hr-grid {
+    grid-template-columns: 1fr;
+    gap: calc(var(--u) * 7);
+  }
+  .wb-hr-banner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(var(--u) * 4);
+  }
+  .wb-reg-row {
+    grid-template-columns: minmax(0, 6rem) minmax(0, 1fr) auto;
+  }
+}
