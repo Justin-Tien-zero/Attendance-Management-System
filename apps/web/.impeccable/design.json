@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-29T00:00:00.000Z",
+  "generatedAt": "2026-09-30T00:00:00.000Z",
   "title": "Design System: 值更簿 The Watch Bill",
   "extensions": {
     "colorMeta": {
@@ -243,6 +243,21 @@
           "#c9a24f",
           "#e5cf9a"
         ]
+      },
+      "chart-ink-faint": {
+        "role": "neutral",
+        "displayName": "圖表的淡墨端 Chart Ink Faint（量值刻度，禁文字）",
+        "canonical": "#b3b8c0",
+        "tonalRamp": [
+          "#1c1f24",
+          "#2c3138",
+          "#40464f",
+          "#565d67",
+          "#6e7680",
+          "#8d949d",
+          "#b3b8c0",
+          "#dcdfe3"
+        ]
       }
     },
     "typographyMeta": {
@@ -292,6 +307,11 @@
         "purpose": "墨水暈開：打卡瞬間刻度上長出該時刻的墨點，scale 0.2→1、opacity 0→1。僅此一處。"
       },
       {
+        "name": "wb-ink",
+        "value": "560ms cubic-bezier(0.16, 1, 0.3, 1); animation-delay: calc(var(--i) * 28ms)",
+        "purpose": "長條上墨：名冊列的長條由 0 畫到值，逐列延遲 28ms。整頁唯一的入場動作，寫在 prefers-reduced-motion: no-preference 之下；同頁其餘圖表 isAnimationActive={false}。"
+      },
+      {
         "name": "instant",
         "value": "none",
         "purpose": "整列反白的切換無過渡；捲動不視差、不淡入。prefers-reduced-motion 時上述兩者全部停用。"
@@ -299,12 +319,20 @@
     ],
     "breakpoints": [
       {
+        "name": "hr-grid",
+        "value": "1280px"
+      },
+      {
         "name": "shell",
         "value": "1024px"
       },
       {
         "name": "auth",
         "value": "900px"
+      },
+      {
+        "name": "hr-period",
+        "value": "640px"
       }
     ]
   },
@@ -404,23 +432,64 @@
       "description": "方形墨牌，記號以 1.5px 邊框畫出；打卡成功的回饋，世界最該像自己的那一刻。",
       "html": "<div class=\"ds-message ds-message-success\">已完成上班打卡</div>",
       "css": ".ds-message { display: inline-block; border-radius: 0; box-shadow: none; background: var(--ink, #1d2b3a); color: var(--paper, #e8e6e0); padding: 8px 16px; font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 0.8125rem; } .ds-message-success::before { content: ''; display: inline-block; inline-size: 6px; block-size: 11px; margin-inline-end: 10px; border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); } .ds-message-error { background: var(--alert, #b02f24); } .ds-message-error::before { content: ''; display: inline-block; inline-size: 1.5px; block-size: 12px; margin-inline-end: 10px; background: currentColor; transform: translateY(2px); }"
+    },
+    {
+      "name": "例外行 ExceptionLine",
+      "kind": "custom",
+      "refersTo": "exception-line",
+      "description": "一筆例外是一行可讀的句子，不是一張卡：名目＋說明、警示墨的差距、該組的值，以及固定 1.5rem 的動作欄——所有列的動作落在同一條垂直線上，不靠 hover 才出現。",
+      "html": "<button class=\"ds-exc-line\" type=\"button\"><span class=\"ds-exc-name\"><span class=\"ds-exc-label\">製造廠</span><span class=\"ds-exc-note\">Department · 4 absent days · 1 people</span></span><span class=\"ds-exc-gap\">−25.1 pts</span><span class=\"ds-exc-rate\">60.0%</span><span class=\"ds-exc-drill\" aria-hidden=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><path d=\"M4 12h15\"></path><path d=\"M13 6l6 6-6 6\"></path></svg></span></button>",
+      "css": ".ds-exc-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 1.5rem; align-items: baseline; align-content: center; min-block-size: 4.5rem; gap: 16px; inline-size: 100%; padding-block: 12px; border: 0; border-block-end: 1px solid var(--rule, #c3bfb5); border-radius: 0; background: none; color: var(--ink, #1d2b3a); font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-variant-numeric: tabular-nums lining-nums; text-align: start; cursor: pointer; } .ds-exc-name { display: grid; gap: 2px; min-inline-size: 0; } .ds-exc-label { font-size: 0.9375rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-exc-note { font-size: 0.6875rem; color: var(--ink-soft, #5a6473); } .ds-exc-gap { color: var(--alert, #b02f24); font-weight: 600; white-space: nowrap; } .ds-exc-rate { white-space: nowrap; } .ds-exc-drill { color: var(--ink-soft, #5a6473); text-align: end; } .ds-exc-line:hover { background: var(--paper-sunk, #dedbd3); } .ds-exc-line:hover .ds-exc-drill { color: var(--ink, #1d2b3a); } .ds-exc-line:focus-visible { outline: 2px solid var(--ink, #1d2b3a); outline-offset: 1px; }"
+    },
+    {
+      "name": "名冊列 RegisterRow",
+      "kind": "custom",
+      "refersTo": "register-row",
+      "description": "排序後的分組比較，長條畫在列裡而不是另開一張圖；軌道是 paper-sunk 的凹槽，一條共用的基準線貫穿所有列，低於門檻者整條換成警示墨。",
+      "html": "<div class=\"ds-reg\"><button class=\"ds-reg-row\" type=\"button\" data-below=\"true\"><span class=\"ds-reg-name\">製造廠</span><span class=\"ds-reg-track\" data-baseline=\"true\" style=\"--baseline: 85.1%\"><span class=\"ds-reg-fill\" style=\"--w: 60%; --i: 0\"></span></span><span class=\"ds-reg-value\">60.0%</span></button><button class=\"ds-reg-row\" type=\"button\"><span class=\"ds-reg-name\">品保部</span><span class=\"ds-reg-track\" data-baseline=\"true\" style=\"--baseline: 85.1%\"><span class=\"ds-reg-fill\" style=\"--w: 89.6%; --i: 1\"></span></span><span class=\"ds-reg-value\">89.6%</span></button></div>",
+      "css": ".ds-reg { font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-variant-numeric: tabular-nums lining-nums; } .ds-reg-row { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) auto; align-items: center; gap: 12px; inline-size: 100%; padding-block: 8px; border: 0; border-block-end: 1px solid var(--rule, #c3bfb5); border-radius: 0; background: none; color: var(--ink, #1d2b3a); font-size: 0.8125rem; text-align: start; cursor: pointer; } .ds-reg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-reg-track { position: relative; block-size: 10px; background: var(--paper-sunk, #dedbd3); } .ds-reg-fill { display: block; block-size: 100%; inline-size: var(--w, 0%); background: var(--ink, #1d2b3a); } .ds-reg-row[data-below='true'] .ds-reg-fill { background: var(--alert, #b02f24); } .ds-reg-track[data-baseline]::after { content: ''; position: absolute; inset-block: -3px; inset-inline-start: var(--baseline); inline-size: 1px; background: var(--ink, #1d2b3a); opacity: 0.55; } .ds-reg-value { white-space: nowrap; } .ds-reg-row:hover { background: var(--paper-sunk, #dedbd3); } .ds-reg-row:focus-visible { outline: 2px solid var(--ink, #1d2b3a); outline-offset: 1px; } @media (prefers-reduced-motion: no-preference) { .ds-reg-fill { animation: ds-wb-ink 560ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 28ms); } } @keyframes ds-wb-ink { from { inline-size: 0%; } to { inline-size: var(--w, 0%); } }"
+    },
+    {
+      "name": "空白格線欄 RuledField",
+      "kind": "custom",
+      "refersTo": "ruled-field",
+      "description": "兩欄不等高時，短欄底下不是空紙而是繼續排下去的格線；週期與填值列共用同一個 --hr-row，空白行與填值行是同一批線。",
+      "html": "<div class=\"ds-field\" aria-hidden=\"true\"></div>",
+      "css": ".ds-field { --hr-row: 4.5rem; min-block-size: calc(var(--hr-row) * 3); background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hr-row) - 1px), var(--rule, #c3bfb5) calc(var(--hr-row) - 1px), var(--rule, #c3bfb5) var(--hr-row)); }"
+    },
+    {
+      "name": "文字動作 LinkButton",
+      "kind": "button",
+      "refersTo": "link-button",
+      "description": "語意上是 button（觸發面板而非導覽），外觀沿用本世界的連結；用 button 是因為 <a onClick> 不在 tab 順序裡，一欄唯一的動作會變成只有滑鼠按得到。",
+      "html": "<button class=\"ds-linkbtn\" type=\"button\">Daily Attendance</button>",
+      "css": ".ds-linkbtn { border: 0; padding: 0; background: none; color: var(--ink, #1d2b3a); font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .ds-linkbtn:hover { color: var(--alert, #b02f24); } .ds-linkbtn:focus-visible { outline: 2px solid var(--ink, #1d2b3a); outline-offset: 2px; }"
+    },
+    {
+      "name": "圖表提示框 Chart Tooltip",
+      "kind": "custom",
+      "refersTo": "chart-tooltip",
+      "description": "方形墨牌，零圓角零陰影；文字色一律明寫而非繼承序列色——序列色就是墨、提示框底也是墨，繼承等於一塊看不出字的墨。實測 11.53:1。",
+      "html": "<div class=\"ds-tip\"><p class=\"ds-tip-label\">Unassigned</p><p class=\"ds-tip-item\">43 (42.1%)</p></div>",
+      "css": ".ds-tip { display: inline-block; background: var(--ink, #1d2b3a); border: 0; border-radius: 0; box-shadow: none; padding: 8px 12px; font-family: 'Archivo', 'Noto Sans TC', sans-serif; font-size: 13px; font-variant-numeric: tabular-nums lining-nums; } .ds-tip-label { margin: 0 0 2px; color: var(--deck-ink-soft, #9aa8bb); } .ds-tip-item { margin: 0; color: var(--paper, #e8e6e0); }"
     }
   ],
   "narrative": {
     "northStar": "值更簿 / The Watch Bill",
-    "overview": "輪班制度的原型不是打卡鐘，是航海的值更表：四小時一更、鐘響交接、每一筆時刻都有人簽名負責。整個介面就是那本簿子。它有兩種材料——深海軍藍的油布裝訂（書邊導覽與打卡甲板，現場站著操作的表面）包住冷白的帳冊內頁（辦公室久坐、密集比對的表面）。兩種紙共用同一支筆：藍黑的墨。\n\n分隔一律靠劃線。沒有卡片、沒有陰影、沒有圓角（--radius: 0）。密度偏高而克制：資訊靠水平欄線與紙的層次差分層，不靠容器堆疊。數字一律等寬對齊（tabular-nums lining-nums），因為這是帳冊，欄位要對得起來。狀態以整列反白表達，不引入第二種顏色。\n\n本世界的實際涵蓋範圍：應用外殼與書邊導覽、登入畫面、首頁的打卡跨頁，以及出勤紀錄／請假／待簽核的容器與標題處理，是以本系統的元件與樣式直接寫成的。其餘九頁管理後台未改寫，它們只經由 src/app/Providers.tsx 的 Ant Design token 繼承這個世界的紙、墨、線與零圓角——那是 token 層級的繼承，不是本系統的完整施作。\n\n已明確拒絕的方向：企業後台的預設排列（白卡片浮在灰底、圓角、陰影、藍色主色）；以及紙紋、油布織理與紅色邊線這類表面材質——這套建置原本的弱點是結構承諾不足，答案是格線與簽收表這類結構，不是材質。再往表面加紋理，是唯一可能觸犯使用者失敗條件「太花俏、不像工作工具」的動作。",
+    "overview": "輪班制度的原型不是打卡鐘，是航海的值更表：四小時一更、鐘響交接、每一筆時刻都有人簽名負責。整個介面就是那本簿子。它有兩種材料——深海軍藍的油布裝訂（書邊導覽與打卡甲板，現場站著操作的表面）包住冷白的帳冊內頁（辦公室久坐、密集比對的表面）。兩種紙共用同一支筆：藍黑的墨。\n\n分隔一律靠劃線。沒有卡片、沒有陰影、沒有圓角（--radius: 0）。密度偏高而克制：資訊靠水平欄線與紙的層次差分層，不靠容器堆疊。數字一律等寬對齊（tabular-nums lining-nums），因為這是帳冊，欄位要對得起來。狀態以整列反白表達，不引入第二種顏色。\n\n本世界的實際涵蓋範圍：應用外殼與書邊導覽、登入畫面、首頁的打卡跨頁、出勤紀錄／請假／待簽核的容器與標題處理，以及人力儀表板 /hr-dashboard，是以本系統的元件與樣式直接寫成的。人力儀表板是本世界第一個承載圖表的表面，因此也是「資料視覺化在這個世界長什麼樣」的施作依據。其餘九頁管理後台未改寫，它們只經由 src/app/Providers.tsx 的 Ant Design token 繼承這個世界的紙、墨、線與零圓角——那是 token 層級的繼承，不是本系統的完整施作。\n\n已明確拒絕的方向：企業後台的預設排列（白卡片浮在灰底、圓角、陰影、藍色主色）；以及紙紋、油布織理與紅色邊線這類表面材質——這套建置原本的弱點是結構承諾不足，答案是格線與簽收表這類結構，不是材質。再往表面加紋理，是唯一可能觸犯使用者失敗條件「太花俏、不像工作工具」的動作。",
     "keyCharacteristics": [
       "兩種紙、一支墨：深色甲板 #17202e 與帳冊紙 #e8e6e0，墨為 #1d2b3a",
       "分隔只有水平劃線與紙的層次差；零圓角、零陰影",
       "全系統唯一的警示色，且用途被枚舉",
       "黃銅每頁至多出現一次，只在「本更已結」",
       "數字等寬、先畫線再填值",
-      "圖示全為自繪 1.5px 筆畫 SVG，不用圖示字型、不用文字符號"
+      "圖示全為自繪 1.5px 筆畫 SVG，不用圖示字型、不用文字符號",
+      "圖表不用分類色盤：墨只編碼量值，身分交給位置、排序與直接標籤"
     ],
     "rules": [
       {
         "name": "The One Alert Rule",
-        "body": "全系統只有一個警示色，用途枚舉為三種：逾期、駁回、缺卡。加上建置中發現的第四種約定：落在班次區間外的打卡（早到、晚退、跨日班的例外）只能釘在刻度邊界上，位置無法如實表達，因此該墨點與其時刻一律印為警示色，避免邊界位置被讀成「準時」。這四種以外的任何狀態都不得見紅。",
+        "body": "全系統只有一個警示色，用途枚舉為三種：逾期、駁回、缺卡。加上建置中發現的第四種約定：落在班次區間外的打卡（早到、晚退、跨日班的例外）只能釘在刻度邊界上，位置無法如實表達，因此該墨點與其時刻一律印為警示色，避免邊界位置被讀成「準時」。第五種由人力儀表板加入：低於整體基準達門檻（3 個百分點）以上的分組——例外行的差距數字與名冊列的長條。門檻不是「低於平均」（那是分佈的下半部，半數組別必然入列，低 0.1 點與低 25 點會印成同一種警示墨），而是一個印在頁面上、讀者看得到的差距值。這五種以外的任何狀態都不得見紅。",
         "section": "colors"
       },
       {
@@ -431,6 +500,16 @@
       {
         "name": "The Tally Not Alarm Rule",
         "body": "待簽件數是待辦，不是異常。它用反白的墨塊（deck-ink 底、deck 字），不是紅色徽章。",
+        "section": "colors"
+      },
+      {
+        "name": "The No Categorical Palette Rule",
+        "body": "這個世界沒有、也不可能有分類色盤。這不是偏好而是量測結果：以本世界的墨在帳冊紙上做出的明度階，送進色盤驗證器時 CVD 分離度通過，但 chroma floor 直接判定「reads gray」——因為世界本身就是無彩度的承諾。結論已經施作在 /hr-dashboard：墨只編碼量值（大小、比例、長短），身分一律由位置、排序與直接標籤承擔。環圈的切片依大小遞減排序、以紙色間隙分開，名稱與人數寫在旁邊的排序清單上；驗證器對對比 WARN 給的緩解手段（看得見的標籤或表格檢視），就是那份清單。--alert 是唯一被保留的狀態墨。新增任何圖表時不要自創一組色相——那是這頁改版前的作法，也是它最明顯的外來語彙。",
+        "section": "colors"
+      },
+      {
+        "name": "The Own Ground Own Ink Rule",
+        "body": "任何自帶底色的表面，必須自己指明文字色，不得繼承。這個世界的 palette token 高度重複使用（ink 同時是文字色、序列色與提示框底色；paper 同時是紙與深色面的字），所以「繼承來的預設文字色」很容易正好等於自己的底色。此類失敗在本專案發生兩次：AntD 的提示墨牌曾把 #e8e6e0 印在 #e8e6e0 上；Recharts 的提示框預設讓項目文字吃序列色，而序列色就是墨、提示框底也是墨，於是整塊提示框成為一團看不出字的墨。兩處都以明寫文字色修好：itemStyle 用 paper、labelStyle 用 deck-ink-soft，最深切片實測 #e8e6e0 on #1d2b3a 為 11.53:1。新元件若自帶底色，必須在同一處寫出它的文字色，並實測。",
         "section": "colors"
       },
       {
@@ -460,8 +539,13 @@
       },
       {
         "name": "The Square Rule",
-        "body": "沒有圓角，沒有膠囊，沒有藥丸。唯一的圓形是刻度上的墨點。",
+        "body": "沒有圓角，沒有膠囊，沒有藥丸。唯一的圓形是刻度上的墨點。 唯一的例外，且它是規格強制的：/hr-dashboard 的兩個組成環圈。歸檔能力 openspec/specs/hr-dashboard/spec.md 明文要求「SHALL 以環圈圖呈現」，因此這頁的圓形不是設計選擇，是規格義務；寫在這裡是為了不留下一個沉默的矛盾給下一頁模仿。例外的邊界寫死：環圈只承載比例（切片依大小遞減、以 2px 紙色間隙分開、墨階為單調明度序列），身分完全交給旁邊的排序清單。新表面不得援引這個例外——沒有自己的規格強制，就沒有圓形。",
         "section": "shapes"
+      },
+      {
+        "name": "The Ruled To The Bottom Rule",
+        "body": "兩欄並排而其中一欄較短時，短的那欄底下不是一片空紙，是繼續排下去的格線。.wb-hr-field 以 --hr-row 為週期的 repeating-linear-gradient 把線補到與鄰欄同高（flex: 1 1 auto），並與填了值的列共用同一個列高——空白行與填值行必須是同一批線，兩邊各自算高度就會讀成兩個人畫的兩本簿子。這是簽名欄「先畫線，再填值」在儀表板上的同一條規則。單欄時解除（沒有鄰欄要對齊）。",
+        "section": "layout"
       }
     ],
     "dos": [
@@ -472,7 +556,12 @@
       "Do 用整列反白表示選中與所在，不要引入第二種顏色。",
       "Do 自繪 1.5px 筆畫的 SVG 圖示；連 AntD 的下拉箭頭、日期圖示、分頁箭號與訊息圖示都已用同筆畫重畫。",
       "Do 把字體 CSS 留在 public/fonts/noto-tc.css 並由 index.html 連結，不要併入應用 bundle。",
-      "Do 改色時同步 src/styles/ledger.css 與 src/app/Providers.tsx 的 LEDGER_THEME，兩處值必須一致。"
+      "Do 改色時同步 src/styles/ledger.css 與 src/app/Providers.tsx 的 LEDGER_THEME，兩處值必須一致。",
+      "Do 讓自帶底色的表面自己寫出文字色並實測對比；ink 既是序列色也是提示框底色，繼承來的預設值有真實機率等於底色。",
+      "Do 讓圖表以位置、排序與直接標籤承擔身分，墨只編碼量值。",
+      "Do 在兩欄不等高時用 --hr-row 的格線把短欄補到鄰欄高度；空白行與填值行必須是同一批線。",
+      "Do 把警示墨的門檻（低於基準 3 個百分點）印在讀者看得到的地方，並讓同一頁上的每一處警示用同一條門檻。",
+      "Do 讓下鑽動作固定佔一欄、永遠可見；不要做只有 hover 才出現的動作。"
     ],
     "donts": [
       "Don't 用卡片、圓角或陰影。--radius: 0，boxShadow: none，沒有例外。",
@@ -481,6 +570,10 @@
       "Don't 把警示紅用在逾期／駁回／缺卡／區間外打卡以外的任何地方。",
       "Don't 用彩色藥丸標籤、膠囊按鈕、空狀態插圖，或 AntD 圖示字型的字符。",
       "Don't 在這個世界加紙紋、織理或紅色邊線這類表面材質——結構已經承擔了這個角色，材質只會讓它「太花俏、不像工作工具」。",
+      "Don't 為圖表自創一組分類色盤或色相編碼。驗證器對本世界的墨階判定「reads gray」，那是承諾的結果不是缺陷；身分交給清單。",
+      "Don't 把 /hr-dashboard 的環圈當成「本世界開放了圓形」。那是 openspec/specs/hr-dashboard/spec.md 的強制條款，沒有同等強制的新表面不得援引。",
+      "Don't 讓 chart-ink-faint（#b3b8c0）承載文字或任何必須讀得出來的資訊；它是量值刻度的一端。",
+      "Don't 用文字符號當記號或圖示——箭號、勾、點都要用 1.5px 筆畫的自繪 SVG。/hr-dashboard 的下鑽記號目前是文字箭號 →，那是這條規則的既存違例，不是可以照抄的寫法。",
       "Don't 假設九頁管理後台已經完成施作；它們只繼承了 token，帳冊語彙要逐頁補。"
     ]
   }

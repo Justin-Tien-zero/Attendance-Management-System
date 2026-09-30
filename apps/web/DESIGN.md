@@ -18,6 +18,7 @@ colors:
   alert-on-deck: "#e8705f"
   brass: "#9a7b3f"
   brass-on-deck: "#c9a24f"
+  chart-ink-faint: "#b3b8c0"
 typography:
   mast:
     fontFamily: "Archivo, Noto Sans TC, sans-serif"
@@ -76,6 +77,7 @@ spacing:
   x8: "32px"
   x9: "36px"
   x12: "48px"
+  row-hr: "4.5rem"
 components:
   stamp:
     backgroundColor: "{colors.ink}"
@@ -156,6 +158,35 @@ components:
     rounded: "{rounded.none}"
     padding: "8px 16px"
     typography: "{typography.record}"
+  exception-line:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    height: "{spacing.row-hr}"
+    padding: "12px 0"
+  exception-line-hover:
+    backgroundColor: "{colors.paper-sunk}"
+    textColor: "{colors.ink}"
+  register-row:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.record}"
+    rounded: "{rounded.none}"
+    padding: "8px 0"
+  register-row-hover:
+    backgroundColor: "{colors.paper-sunk}"
+    textColor: "{colors.ink}"
+  link-button:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+  link-button-hover:
+    backgroundColor: "transparent"
+    textColor: "{colors.alert}"
+  chart-tooltip:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.none}"
+    typography: "{typography.record}"
 ---
 
 # Design System: 值更簿 The Watch Bill
@@ -168,7 +199,7 @@ components:
 
 分隔一律靠劃線。沒有卡片、沒有陰影、沒有圓角（`--radius: 0`）。密度偏高而克制：資訊靠水平欄線與紙的層次差分層，不靠容器堆疊。數字一律等寬對齊（`tabular-nums lining-nums`），因為這是帳冊，欄位要對得起來。狀態以整列反白表達，不引入第二種顏色。
 
-**本世界的實際涵蓋範圍**：應用外殼與書邊導覽、登入畫面、首頁的打卡跨頁，以及出勤紀錄／請假／待簽核的容器與標題處理，是以本系統的元件與樣式直接寫成的。其餘九頁管理後台**未改寫**，它們只經由 `src/app/Providers.tsx` 的 Ant Design token 繼承這個世界的紙、墨、線與零圓角——那是 token 層級的繼承，不是本系統的完整施作。撰寫新的管理頁時應主動補上帳冊語彙，不要以為 token 已經做完。
+**本世界的實際涵蓋範圍**：應用外殼與書邊導覽、登入畫面、首頁的打卡跨頁、出勤紀錄／請假／待簽核的容器與標題處理，以及人力儀表板 `/hr-dashboard`，是以本系統的元件與樣式直接寫成的。人力儀表板是本世界第一個承載圖表的表面，因此也是「資料視覺化在這個世界長什麼樣」的施作依據。其餘九頁管理後台**未改寫**，它們只經由 `src/app/Providers.tsx` 的 Ant Design token 繼承這個世界的紙、墨、線與零圓角——那是 token 層級的繼承，不是本系統的完整施作。撰寫新的管理頁時應主動補上帳冊語彙，不要以為 token 已經做完。
 
 已明確拒絕的方向：企業後台的預設排列（白卡片浮在灰底、圓角、陰影、藍色主色）；以及**紙紋、油布織理與紅色邊線這類表面材質**——這套建置原本的弱點是結構承諾不足，答案是格線與簽收表這類結構，不是材質。再往表面加紋理，是唯一可能觸犯使用者失敗條件「太花俏、不像工作工具」的動作。
 
@@ -179,6 +210,7 @@ components:
 - 黃銅每頁至多出現一次，只在「本更已結」
 - 數字等寬、先畫線再填值
 - 圖示全為自繪 1.5px 筆畫 SVG，不用圖示字型、不用文字符號
+- 圖表不用分類色盤：墨只編碼量值，身分交給位置、排序與直接標籤
 
 ## Colors
 
@@ -203,14 +235,19 @@ components:
 - **凹下的紙 Paper Sunk**（`#dedbd3`）：表格列 hover、欄頭底、以及釘在右緣的欄位——**紙的層次差是本世界取代邊界與陰影的手段**。
 - **墨的柔階 Ink Soft**（`#5a6473`）：次要文字、欄名、說明。自前景色調出而非中性灰（對比 4.81:1）。
 - **帳冊線 Rule**（`#c3bfb5`）：一般劃線、輸入框邊、捲軸。
+- **圖表的淡墨端 Chart Ink Faint**（`#b3b8c0`）：環圈墨階的淺端終點，切片由墨（`ink`）到此值依大小連續內插。它是**量值刻度的一端，不是一個身分色**，也**不承載任何文字**——在帳冊紙上只有約 1.9:1。固定四階會讓第四名之後的切片全部同色（13 個部門有 10 個共用一塊），所以是連續內插而非分級。
 
 ### Named Rules
 
-**The One Alert Rule.** 全系統只有一個警示色，用途枚舉為三種：**逾期、駁回、缺卡**。加上建置中發現的第四種約定：**落在班次區間外的打卡**（早到、晚退、跨日班的例外）只能釘在刻度邊界上，位置無法如實表達，因此該墨點與其時刻一律印為警示色，避免邊界位置被讀成「準時」。這四種以外的任何狀態都不得見紅。
+**The One Alert Rule.** 全系統只有一個警示色，用途枚舉為三種：**逾期、駁回、缺卡**。加上建置中發現的第四種約定：**落在班次區間外的打卡**（早到、晚退、跨日班的例外）只能釘在刻度邊界上，位置無法如實表達，因此該墨點與其時刻一律印為警示色，避免邊界位置被讀成「準時」。第五種由人力儀表板加入：**低於整體基準達門檻（3 個百分點）以上的分組**——例外行的差距數字與名冊列的長條。門檻不是「低於平均」（那是分佈的下半部，半數組別必然入列，低 0.1 點與低 25 點會印成同一種警示墨），而是一個印在頁面上、讀者看得到的差距值。這五種以外的任何狀態都不得見紅。
 
 **The Brass Once Rule.** 黃銅每頁至多出現一次，且只在「本更已結」：戳記的外框與簽收表的劃線。它不是第二主色，也不是「成功」色。它永遠不碰內文。
 
 **The Tally Not Alarm Rule.** 待簽件數是待辦，不是異常。它用反白的墨塊（`deck-ink` 底、`deck` 字），不是紅色徽章。
+
+**The No Categorical Palette Rule.** **這個世界沒有、也不可能有分類色盤。** 這不是偏好而是量測結果：以本世界的墨在帳冊紙上做出的明度階，送進色盤驗證器時 CVD 分離度通過，但 **chroma floor 直接判定「reads gray」**——因為世界本身就是無彩度的承諾。結論已經施作在 `/hr-dashboard`：**墨只編碼量值**（大小、比例、長短），**身分一律由位置、排序與直接標籤承擔**。環圈的切片依大小遞減排序、以紙色間隙分開，名稱與人數寫在旁邊的排序清單上；驗證器對對比 WARN 給的緩解手段（看得見的標籤或表格檢視），就是那份清單。`--alert` 是唯一被保留的狀態墨。新增任何圖表時不要自創一組色相——那是這頁改版前的作法，也是它最明顯的外來語彙。
+
+**The Own Ground Own Ink Rule.** **任何自帶底色的表面，必須自己指明文字色，不得繼承。** 這個世界的 palette token 高度重複使用（`ink` 同時是文字色、序列色與提示框底色；`paper` 同時是紙與深色面的字），所以「繼承來的預設文字色」很容易正好等於自己的底色。此類失敗在本專案發生兩次：AntD 的提示墨牌曾把 `#e8e6e0` 印在 `#e8e6e0` 上；Recharts 的提示框預設讓項目文字吃序列色，而序列色就是墨、提示框底也是墨，於是整塊提示框成為一團看不出字的墨。兩處都以明寫文字色修好：`itemStyle` 用 `paper`、`labelStyle` 用 `deck-ink-soft`，最深切片實測 `#e8e6e0` on `#1d2b3a` 為 11.53:1。**新元件若自帶底色，必須在同一處寫出它的文字色，並實測。**
 
 ## Typography
 
@@ -245,17 +282,23 @@ components:
 
 **斷點 1024px**（外殼與清單）：書邊收成頂部可展開標籤，跨頁改為單欄，表格改為逐列的帳冊條目（欄名貼在值的左側，動作永遠看得到）。**斷點 900px**（登入）：封面與第一頁改為上下堆疊。
 
+人力儀表板的骨架是三段可掃視的列陣，不是 KPI 方塊陣列：期間列（粗線收尾）→ 薄的人力橫幅（四欄、值壓在 `record` 字級，整條高度不超過一個標題）→ 主體 `2fr / 1fr`（左例外、右總覽）→ 名冊 `2fr / 1fr / 1fr` → 組成 `1fr / 1fr`。欄距為 `calc(var(--u) * 10)`（40px），段與段之間以粗劃線分隔。列高由 `--hr-row: 4.5rem` 宣告一次，例外行與空白格線共用。
+
+**斷點 1280px**：三欄名冊收為兩欄。**斷點 1024px**（沿用外殼的斷點）：主體與名冊改為單欄、人力橫幅收為兩欄、名冊的名目欄由 7rem 縮為 6rem。**斷點 640px**：期間列改為單欄堆疊並讓區間標籤折行——四個預設區間的 min-content 約 381px，flex item 不會縮到 min-content 以下，橫向捲動會把第四個區間切成「This y」且沒有任何捲動提示，而選期間是這一頁的第一個動作，不能藏。同一個斷點下空白格線欄收起（單欄時它下面沒有需要對齊的鄰欄）。
+
 ### Named Rules
 
 **The Rows Not Columns Rule.** 窄螢幕不橫向捲十欄的表格，改為一列一筆。AntD 的 `colgroup`、量測列與 `scroll={{ x }}` 的最小寬度在窄螢幕一律解除，否則整頁被撐出畫面。
 
 **The One Line One Column Rule.** 帳冊的一欄就是一行，值不折行（「40 小時」折成兩行會讀成兩筆）。但不折行必須連著裁切：`overflow: hidden` 與 `text-overflow: ellipsis` 寫在儲存格本身，不是寫在個別頁面的 span——否則沒有另外處理過的表格會把長值印到隔壁欄上疊成兩層字。可能超長的欄位（信箱、模板名、姓名加部門）另外寫明 `width` 並把全文留在 `title`。逐列版反過來解除裁切：一列只放一個值，沒有隔壁欄可疊，裁切只會吃掉字尾。
 
+**The Ruled To The Bottom Rule.** 兩欄並排而其中一欄較短時，短的那欄底下**不是一片空紙，是繼續排下去的格線**。`.wb-hr-field` 以 `--hr-row` 為週期的 repeating-linear-gradient 把線補到與鄰欄同高（`flex: 1 1 auto`），並與填了值的列共用同一個列高——**空白行與填值行必須是同一批線**，兩邊各自算高度就會讀成兩個人畫的兩本簿子。這是簽名欄「先畫線，再填值」在儀表板上的同一條規則。單欄時解除（沒有鄰欄要對齊）。
+
 ## Elevation & Depth
 
 **這個世界沒有陰影。** `boxShadow` 與 `boxShadowSecondary` 在 Ant Design token 中被設為 `none`，按鈕的 shadow 一併關掉，提示訊息也去掉了預設陰影。深度只靠三件事：**紙的層次差**（`paper` → `paper-sunk`）、**劃線的輕重分級**，以及**整列反白**。
 
-釘在右緣的表格欄位是這條規則最吃力的地方：AntD 預設用陰影分界，本世界既不能用陰影、也不能改用垂直線，因此改以 `paper` / `paper-sunk` 的紙色層次差表示。
+名冊列的長條軌道是同一條規則的最新一例：它是 `paper-sunk` 的凹槽，不是加了邊框的空盒；圖表提示框是 `border: 0` 的實心墨牌，不靠陰影浮起。釘在右緣的表格欄位是這條規則最吃力的地方：AntD 預設用陰影分界，本世界既不能用陰影、也不能改用垂直線，因此改以 `paper` / `paper-sunk` 的紙色層次差表示。
 
 劃線分三級：`rule`（`#c3bfb5`，一般列線）、`rule-strong`（墨色，欄頭、書溝、簽收表）、以及刻度上的換更線（`deck-ink-soft` 全不透明，其餘整點線 55% 不透明）。
 
@@ -276,6 +319,8 @@ components:
 **The Horizontal Separation Rule.** 欄與欄之間**不畫垂直線**。表格欄頭的 `::before` 分隔線被關掉，釘住的欄位改用紙色層次差。本世界允許的直立筆畫只有三處，它們都不是「欄的分隔」：**書溝**（跨頁的摺線）、**時間刻度的軸**、以及**標籤列首的墨記**。新增表格或清單時不要以垂直線分欄。
 
 **The Square Rule.** 沒有圓角，沒有膠囊，沒有藥丸。唯一的圓形是刻度上的墨點。
+
+**唯一的例外，且它是規格強制的：** `/hr-dashboard` 的兩個組成環圈。歸檔能力 `openspec/specs/hr-dashboard/spec.md` 明文要求「SHALL 以環圈圖呈現」，因此這頁的圓形不是設計選擇，是規格義務。它寫在這裡是為了不留下一個沉默的矛盾給下一頁模仿。例外的邊界寫死：環圈**只承載比例**（切片依大小遞減、以 2px 紙色間隙分開、墨階為單調明度序列），**身分完全交給旁邊的排序清單**，環圈本身不放任何標籤。**新表面不得援引這個例外**——沒有自己的規格強制，就沒有圓形。
 
 ## Components
 
@@ -327,6 +372,30 @@ components:
 ### 邊欄條目 MarginEntry
 待簽件數與假別餘額不是卡片，是帳冊右頁下緣的條目：左名目（`record`）、右數值（`head`／600）、下緣一條 `rule`。可帶 `alert` 或 `signed`（黃銅）色調。
 
+### 例外行 ExceptionLine（招牌元件）
+一筆例外是**一行可讀的句子，不是一張卡**。四欄網格 `minmax(0,1fr) auto auto 1.5rem`：名目（600）加其下一行 `ink-soft` 的小字說明（維度、缺勤日數、人數）、差距（`alert`／600／等寬）、該組出勤率、以及固定 `1.5rem` 的動作欄。最小列高 `--hr-row`，下緣一條 `rule`，hover 為 `paper-sunk`。
+- **動作永遠看得見。** 動作欄寬度固定、**不隨 hover 出現**，因此所有列的動作落在同一條垂直線上——只有 hover 才看得見的動作等於沒有做。
+- **語意是 `<button>`**（不是 `<a onClick>`）：後者不在 tab 順序裡，一欄唯一的動作會變成只有滑鼠按得到，焦點框也永遠不會出現。
+- **空狀態必須自己成立**：這個構成最常出現的狀態之一就是「沒有例外」，它是一行 `ink-soft`、`record` 字級、`0.06em` 寬字距的說明，與全站空狀態同一種寫法。
+
+### 名冊列 RegisterRow（招牌元件）
+排序後的分組比較，長條**畫在列裡**而不是另開一張圖：`7rem` 名目 ／ 軌道 ／ 右對齊數值。軌道 `10px` 高、底為 `paper-sunk`（不是外框），填色為 `ink`；`data-below='true'` 時整條換成 `alert`，門檻與例外清單同一條（低於基準 3 個百分點），否則上方說某一組需要處理、下方卻把差 0.1 點的也染紅，兩者互相拆台。
+- **基準線**：`[data-baseline]::after` 在整體出勤率的位置畫一道 1px、55% 不透明的墨線，上下各溢出 3px。**所有列共用同一條**，這是「方向與距離」在一條線上的表達。
+- 填色必須 `display: block`——`span` 預設 inline，`inline-size` 對它無效，長條會整條消失只剩一條淺色空槽。
+- 警示墨出現在哪裡，解釋它的那句話就要出現在哪裡：每個名冊上方有一行 `label` 字級的門檻註記。
+- **一頁一個入場動作。** 長條由 0 畫到值（`wb-ink`，560ms `cubic-bezier(0.16, 1, 0.3, 1)`，逐列延遲 `28ms`），是筆在紙上把線拉出來，不是圖表在表演。整包寫在 `prefers-reduced-motion: no-preference` 之下；這一頁其餘圖表一律 `isAnimationActive={false}`。它與戳記落下（唯一的慶祝動作）不衝突：一個是結果的入場，一個是動作的回饋。
+
+### 圖表 Charts
+本世界的圖表是帳冊的延伸，不是另一套語言。
+- **座標軸**：X 軸線用 `rule`、Y 軸不畫線，刻度字 11px `ink-soft`，不畫格線。
+- **序列**：線為 2px `ink`、點 r=3 同色；面積與長條一律 `ink`。**入場動畫只給一處**（見下），其餘 `isAnimationActive={false}`。
+- **提示框**：方形墨牌（`ink` 底、零圓角、`border: 0`、無陰影、13px），**文字色明寫**——項目 `paper`、標籤 `deck-ink-soft`。見 The Own Ground Own Ink Rule。
+- **環圈**（僅 `/hr-dashboard`，規格強制）：內外徑 58%／86%、切片間 2px `paper` 間隙當作描邊、依大小遞減、墨階由 `ink` 連續內插到 `chart-ink-faint`。旁邊一定要有排序清單：`10px` 方形色記（不是圓點）＋ 名稱 ＋ 「人數 · 百分比」。
+- **資料不足時不要畫壞掉的圖**：期間只涵蓋一個彙總區間時折線改為一行帳冊敘述（一個孤點落在空白座標系裡看起來像圖表壞了），並在其下補 `.wb-hr-field` 的格線。
+
+### 文字動作 LinkButton
+語意上是 `<button>`（觸發面板而非導覽），外觀沿用本世界的連結：無邊框無底、`ink` 字、`underline` 加 `text-underline-offset: 3px`，hover 轉 `alert`。用於一欄裡的次要下鑽入口。
+
 ## Do's and Don'ts
 
 ### Do:
@@ -338,6 +407,11 @@ components:
 - **Do** 自繪 1.5px 筆畫的 SVG 圖示；連 AntD 的下拉箭頭、日期圖示、分頁箭號與訊息圖示都已用同筆畫重畫。
 - **Do** 把字體 CSS 留在 `public/fonts/noto-tc.css` 並由 `index.html` 連結，不要併入應用 bundle。
 - **Do** 改色時同步 `src/styles/ledger.css` 與 `src/app/Providers.tsx` 的 `LEDGER_THEME`，兩處值必須一致。
+- **Do** 讓自帶底色的表面自己寫出文字色並實測對比；`ink` 既是序列色也是提示框底色，繼承來的預設值有真實機率等於底色。
+- **Do** 讓圖表以位置、排序與直接標籤承擔身分，墨只編碼量值。
+- **Do** 在兩欄不等高時用 `--hr-row` 的格線把短欄補到鄰欄高度；空白行與填值行必須是同一批線。
+- **Do** 把警示墨的門檻（低於基準 3 個百分點）印在讀者看得到的地方，並讓同一頁上的每一處警示用同一條門檻。
+- **Do** 讓下鑽動作固定佔一欄、永遠可見；不要做只有 hover 才出現的動作。
 
 ### Don't:
 - **Don't** 用卡片、圓角或陰影。`--radius: 0`，`boxShadow: none`，沒有例外。
@@ -346,4 +420,8 @@ components:
 - **Don't** 把警示紅用在逾期／駁回／缺卡／區間外打卡以外的任何地方。
 - **Don't** 用彩色藥丸標籤、膠囊按鈕、空狀態插圖，或 AntD 圖示字型的字符。
 - **Don't** 在這個世界加紙紋、織理或紅色邊線這類表面材質——結構已經承擔了這個角色，材質只會讓它「太花俏、不像工作工具」。
+- **Don't** 為圖表自創一組分類色盤或色相編碼。驗證器對本世界的墨階判定「reads gray」，那是承諾的結果不是缺陷；身分交給清單。
+- **Don't** 把 `/hr-dashboard` 的環圈當成「本世界開放了圓形」。那是 `openspec/specs/hr-dashboard/spec.md` 的強制條款，沒有同等強制的新表面不得援引。
+- **Don't** 讓 `chart-ink-faint`（`#b3b8c0`）承載文字或任何必須讀得出來的資訊；它是量值刻度的一端。
+- **Don't** 用文字符號當記號或圖示——箭號、勾、點都要用 1.5px 筆畫的自繪 SVG。`/hr-dashboard` 的下鑽記號目前是文字箭號 `→`，那是這條規則的**既存違例，不是可以照抄的寫法**。
 - **Don't** 假設九頁管理後台已經完成施作；它們只繼承了 token，帳冊語彙要逐頁補。
