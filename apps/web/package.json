@@ -9,7 +9,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:contrast": "node scripts/contrast-check.mjs"
   },
   "dependencies": {
     "@ams/shared": "*",
@@ -32,6 +33,7 @@
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
     "jsdom": "^25.0.1",
+    "playwright-core": "^1.56.0",
     "typescript": "^5.7.2",
     "vite": "^7.3.6",
     "vitest": "^4.1.11"

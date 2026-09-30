@@ -55,5 +55,13 @@ export default tseslint.config(
       globals: { ...globals.browser },
     },
   },
+  {
+    // 瀏覽器自動化腳本在 Node 下執行，但傳給 page.evaluate 的函式是在
+    // 瀏覽器裡跑的，因此同一個檔案同時需要兩邊的全域
+    files: ['apps/web/scripts/**/*.mjs'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
   prettier,
 );

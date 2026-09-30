@@ -188,6 +188,27 @@ npm run test:integration   # api 整合測試（需要 db 容器；使用 TEST_D
 
 `apps/web` 的語系一致性測試會比對兩份字典的鍵集合並確認所有錯誤代碼皆有翻譯；新增介面文字時請同時更新 `zh-TW` 與 `en`。
 
+### 文字對比檢查
+
+```bash
+npm run check:contrast --workspace @ams/web
+```
+
+以無頭瀏覽器走訪數個頁面，對每個文字節點量**實際算出來的**前景色（含累積的 opacity）
+與往上找到的第一個不透明底色，計算 WCAG 對比度；內文低於 4.5:1、大字低於 3:1 即失敗。
+
+它**不在 `npm test` 裡**：需要 dev server 與資料庫正在執行（`npm run dev`），因此是獨立的一道關卡。
+
+重點在於它會把只在互動後才存在的表面叫出來再量——提示訊息、圖表的 tooltip、停用態。
+這類表面在靜止的 DOM 裡不存在，靜態掃描永遠看不到，而本專案的兩次對比缺陷都正好發生在那裡。
+新增頁面時，請在 `apps/web/scripts/contrast-check.mjs` 的 `SURFACES` 補一筆，
+並想一想該頁有沒有需要 `reveal()` 才出現的東西。
+
+明知且可接受的低對比寫在同檔的 `ACCEPTED`，每筆都必須附理由——那是「已經判斷過」的清單，不是待辦清單。
+
+環境變數：`CONTRAST_BASE_URL`、`CONTRAST_EMAIL`、`CONTRAST_PASSWORD`、`CONTRAST_CHANNEL`
+（瀏覽器通道，預設 `msedge`；設為 `chromium` 則用 Playwright 內建）。
+
 ### 資料庫結構變更
 
 ```bash

@@ -739,6 +739,20 @@ body {
   font-size: var(--t-record);
   letter-spacing: 0.06em;
 }
+/* 表格自訂的 emptyText 是一段裸文字，不會包進 .ant-empty-description，
+   於是留著 AntD 沒被主題化的預設灰（在紙上只有 1.61:1，近乎看不見） */
+.wb-page .ant-table-placeholder,
+.wb-page .ant-table-expanded-row-fixed {
+  color: var(--ink-soft);
+}
+/* placeholder 同樣是 AntD 的預設灰。craft floor 明文要求它也要達 4.5:1 */
+.wb-page .ant-select-selection-placeholder,
+.wb-page .ant-picker-input > input::placeholder,
+.wb-page .ant-input::placeholder,
+.wb-page textarea.ant-input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
 
 /* 按鈕：方的墨塊與線框，不是膠囊 */
 .wb-page .ant-btn {
@@ -1134,6 +1148,9 @@ body {
 }
 .wb-page .ant-table-thead .ant-table-cell-fix-right {
   background: var(--paper-sunk);
+  /* 欄名平常是 ink-soft，但它在較深的沉紙底上只有 4.33:1，差 AA 一點點。
+     這一格（也只有這一格）改用墨色；柔階留給一般紙底的欄名 */
+  color: var(--ink);
 }
 
 /* 過長的值截斷而非溢出。溢出會疊印到下一欄，比折行更難讀 */
