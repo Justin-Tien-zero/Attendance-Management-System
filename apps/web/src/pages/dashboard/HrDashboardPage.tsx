@@ -616,10 +616,12 @@ function HeadcountTrend({
             background: '#1d2b3a',
             border: 0,
             borderRadius: 0,
-            color: '#e8e6e0',
             fontSize: 13,
           }}
           labelStyle={{ color: '#9aa8bb' }}
+          // Recharts 的項目文字預設吃該序列的顏色，而這個世界的序列色就是墨色，
+          // 落在墨色的提示框上等於看不見。文字一律走文字色，不跟著序列走
+          itemStyle={{ color: '#e8e6e0' }}
           formatter={(v) => [String(v), t('dashboard:growth.headcount')]}
         />
         <Line
@@ -693,9 +695,12 @@ function Composition({
               background: '#1d2b3a',
               border: 0,
               borderRadius: 0,
-              color: '#e8e6e0',
               fontSize: 13,
             }}
+            // 切片的墨階本身就是深墨，項目文字若跟著序列色走，
+            // 深色切片的提示框會變成一塊沒有字的墨方塊
+            itemStyle={{ color: '#e8e6e0' }}
+            labelStyle={{ color: '#9aa8bb' }}
             formatter={(value, _name, entry) => {
               const slice = entry?.payload as { percentage?: number; name?: string } | undefined;
               return [`${value} (${slice?.percentage ?? 0}%)`, slice?.name ?? ''];
