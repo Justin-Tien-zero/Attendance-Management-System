@@ -349,7 +349,8 @@ export type IconName =
   | 'gauge'
   | 'admin'
   | 'punch'
-  | 'add';
+  | 'add'
+  | 'arrow';
 
 const ICON_PATHS: Record<IconName, ReactNode> = {
   watch: (
@@ -415,6 +416,14 @@ const ICON_PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M6 5h12v14H6z" />
       <path d="M9 10h6M9 14h6" />
+    </>
+  ),
+  // 鑽入記號。用文字的 → 會落回平台字型的字符，與自繪的筆畫對不上，
+  // 也違反這個世界「不用文字符號當圖示」的規定
+  arrow: (
+    <>
+      <path d="M4 12h15" />
+      <path d="M13 6l6 6-6 6" />
     </>
   ),
 };

@@ -1331,10 +1331,14 @@ body {
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
-/* 鑽入記號：永遠在同一條垂直線上，不靠 hover 才出現 */
+/* 鑽入記號：永遠在同一條垂直線上，不靠 hover 才出現。
+   記號是自繪的 SVG，靠 flex 對齊而不是文字的 text-align */
 .wb-exc-drill {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: center;
   color: var(--ink-soft);
-  text-align: end;
 }
 .wb-exc-line:hover .wb-exc-drill {
   color: var(--ink);
@@ -1342,14 +1346,20 @@ body {
 
 /* 文字型動作：語意上是按鈕（不是導覽），外觀沿用這個世界的連結 */
 .wb-linkbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
   border: 0;
   padding: 0;
   background: none;
   font: inherit;
   color: var(--ink);
+  cursor: pointer;
+}
+/* 底線只畫在文字下方：畫過整個按鈕會連自繪的箭號一起劃掉 */
+.wb-linkbtn > span {
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
 }
 .wb-linkbtn:hover {
   color: var(--alert);

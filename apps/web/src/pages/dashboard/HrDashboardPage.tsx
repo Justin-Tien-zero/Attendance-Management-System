@@ -20,7 +20,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Heading, Rule } from '../../components/ledger';
+import { Heading, Icon, Rule } from '../../components/ledger';
 import { dashboardApi, type DashboardRange } from '../../api/dashboard';
 import { describeError } from '../../lib/errors';
 
@@ -245,7 +245,8 @@ export function HrDashboardPage() {
                 })
               }
             >
-              {t('dashboard:daily.heading')} →
+              <span>{t('dashboard:daily.heading')}</span>
+              <Icon name="arrow" size={15} />
             </button>
           </div>
           {/* 先畫線，再填值：右欄的格線排到與左欄同高，空白仍是簿子的一部分 */}
@@ -480,8 +481,8 @@ function ExceptionList({
             {t('dashboard:exceptions.below', { gap: e.gap.toFixed(1) })}
           </span>
           <span className="wb-exc-rate">{(e.group.rate ?? 0).toFixed(1)}%</span>
-          <span className="wb-exc-drill" aria-label={t('dashboard:exceptions.drill')}>
-            →
+          <span className="wb-exc-drill" role="img" aria-label={t('dashboard:exceptions.drill')}>
+            <Icon name="arrow" size={15} />
           </span>
         </button>
       ))}
