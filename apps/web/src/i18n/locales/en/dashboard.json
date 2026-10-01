@@ -54,7 +54,9 @@
     "byMonth": "By month",
     "byYear": "By year",
     "headcount": "Headcount",
-    "single": "One period in range · {{count}} people at {{label}}"
+    "single": "{{count}} people at {{label}} · only one period has data, so there is no line to draw yet",
+    "spanMonths": "Last {{count}} months · independent of the period above",
+    "spanYears": "Last {{count}} years · independent of the period above"
   },
   "composition": {
     "gender": "Gender composition",

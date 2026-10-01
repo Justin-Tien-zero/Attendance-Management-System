@@ -76,6 +76,7 @@ export function resolvePeriod(
   from: string | undefined,
   to: string | undefined,
   now: Date = new Date(),
+  maxDays: number = DASHBOARD_MAX_RANGE_DAYS,
 ): DashboardPeriod {
   const today = toBusinessDate(now);
   const resolvedFrom = from ?? today.slice(0, 7) + '-01';
@@ -88,9 +89,9 @@ export function resolvePeriod(
   }
 
   const days = diffDays(resolvedFrom, resolvedTo) + 1;
-  if (exceedsMaxRange(resolvedFrom, resolvedTo)) {
+  if (exceedsMaxRange(resolvedFrom, resolvedTo, maxDays)) {
     throw new AppError(ErrorCode.DATE_RANGE_TOO_LONG, {
-      params: { days, maxDays: DASHBOARD_MAX_RANGE_DAYS },
+      params: { days, maxDays },
     });
   }
 
@@ -193,13 +194,52 @@ const spanOf = (u: DashboardUser): EmploymentSpan => ({
   terminationDate: u.terminationDate,
 });
 
-/** 人力指標、人數趨勢與組成分佈。 */
+/**
+ * 只載入人力指標需要的東西：使用者。
+ *
+ * 不走 loadDashboardData——它會連出勤紀錄、行事曆與假單一起撈進記憶體，
+ * 而人力指標一列都不會用到。期間拉到數年時那是十幾萬列白撈的資料，
+ * 也正是期間上限原本要防的事（只是換成另一條路徑）。
+ */
+export async function loadWorkforceUsers(
+  prisma: PrismaClient,
+  actor: Actor,
+): Promise<DashboardUser[]> {
+  const visibleIds = await getVisibleUserIds(prisma, actor);
+  const users = await prisma.user.findMany({
+    where: visibleIds === null ? {} : { id: { in: visibleIds } },
+    select: {
+      id: true,
+      hireDate: true,
+      terminationDate: true,
+      departmentId: true,
+      workScheduleId: true,
+      gender: true,
+      department: { select: { id: true, name: true } },
+    },
+  });
+  return users.map((u) => ({
+    id: u.id,
+    hireDate: businessDateToString(u.hireDate),
+    terminationDate: u.terminationDate ? businessDateToString(u.terminationDate) : null,
+    departmentId: u.departmentId,
+    workScheduleId: u.workScheduleId,
+    gender: u.gender,
+  }));
+}
+
+/**
+ * 人力指標、人數趨勢與組成分佈。
+ *
+ * 只收使用者而非整包 DashboardData：簽名寫明它不需要出勤資料，
+ * 下一個人就不會為了呼叫它而去載入一整段期間的逐日資料。
+ */
 export function buildWorkforce(
-  data: DashboardData,
+  users: DashboardUser[],
   period: DashboardPeriod,
   interval: DashboardInterval,
 ): Omit<WorkforceResponse, 'period'> {
-  const spans = data.users.map(spanOf);
+  const spans = users.map(spanOf);
   const headcountAtStart = headcountOn(spans, period.from);
   const totalEmployees = headcountOn(spans, period.to);
   const employeesLeft = leftDuring(spans, period.from, period.to);
@@ -217,7 +257,7 @@ export function buildWorkforce(
   );
 
   // 組成分佈一律以期末在職者為母體，與 Total Employees 同一個數字
-  const active = data.users.filter((u) => isEmployedOn(spanOf(u), period.to));
+  const active = users.filter((u) => isEmployedOn(spanOf(u), period.to));
 
   return {
     summary,

@@ -463,6 +463,32 @@ describe('出勤率', () => {
     expect(res.body.error.params.maxDays).toBe(366);
     expect(res.body.error.params.days).toBeGreaterThan(366);
   });
+
+  /*
+   * 兩個端點的上限不同，而且必須不同：
+   * 出勤走「使用者數 × 天數」的逐日矩陣，人力只在數個檢查點上各算一次人數，
+   * 也不載入出勤紀錄。把兩者綁成同一個上限，人數趨勢就畫不出近 5 年。
+   */
+  it('人力指標的期間上限放寬到足以涵蓋近 5 年，出勤仍受原上限約束', async () => {
+    const { cookies } = await org();
+    const fiveYears = { from: '2022-01-01', to: '2026-10-01' };
+
+    const workforce = await request(app)
+      .get('/api/dashboard/workforce')
+      .query({ ...fiveYears, interval: 'year' })
+      .set('Cookie', cookies);
+    expect(workforce.status).toBe(200);
+    expect(workforce.body.headcountTrend).toHaveLength(5);
+    expect(workforce.body.headcountTrend.at(-1).asOf).toBe('2026-10-01');
+
+    const attendance = await request(app)
+      .get('/api/dashboard/attendance')
+      .query(fiveYears)
+      .set('Cookie', cookies);
+    expect(attendance.status).toBe(400);
+    expect(attendance.body.error.code).toBe(ErrorCode.DATE_RANGE_TOO_LONG);
+    expect(attendance.body.error.params.maxDays).toBe(366);
+  });
 });
 
 describe('每日明細', () => {
@@ -591,15 +617,24 @@ describe('期間參數', () => {
     expect(res.status).toBe(400);
   });
 
-  it('期間超過 366 天被拒絕', async () => {
+  it('人力指標仍有上限，只是放寬到足以涵蓋近 5 年', async () => {
     const cookies = await adminCookies();
 
-    const res = await request(app)
+    // 一年半：出勤會被擋，人力指標現在合法接受（人數趨勢需要跨年的區間）
+    const withinWorkforceCap = await request(app)
       .get('/api/dashboard/workforce')
       .query({ from: '2025-01-01', to: '2026-06-30' })
       .set('Cookie', cookies);
+    expect(withinWorkforceCap.status).toBe(200);
 
-    expect(res.status).toBe(400);
+    // 放寬不等於沒有上限
+    const beyond = await request(app)
+      .get('/api/dashboard/workforce')
+      .query({ from: '2015-01-01', to: '2026-06-30' })
+      .set('Cookie', cookies);
+    expect(beyond.status).toBe(400);
+    expect(beyond.body.error.code).toBe(ErrorCode.DATE_RANGE_TOO_LONG);
+    expect(beyond.body.error.params.maxDays).toBe(1900);
   });
 
   it('回應含出勤統計的實際結束日', async () => {

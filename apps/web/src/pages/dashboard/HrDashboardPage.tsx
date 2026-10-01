@@ -72,6 +72,27 @@ function rampStep(index: number, total: number): string {
  */
 const MATERIAL_GAP_POINTS = 3;
 
+/**
+ * 人數成長趨勢的固定區間。
+ *
+ * 趨勢問的是「人力目前走到哪裡」，與「某一段被查詢的期間內發生了什麼」是不同的問題。
+ * 跟著頁面期間走，預設的當月就只剩一個資料點，折線畫不出線。
+ * 因此這個區間以**今日**為基準，不隨頁面上方的期間篩選改變。
+ */
+export const TREND_MONTHS = 12;
+export const TREND_YEARS = 5;
+
+export function trendRange(
+  interval: DashboardInterval,
+  today: Dayjs = dayjs(),
+): { from: string; to: string } {
+  const from =
+    interval === DashboardInterval.YEAR
+      ? today.subtract(TREND_YEARS - 1, 'year').startOf('year')
+      : today.subtract(TREND_MONTHS - 1, 'month').startOf('month');
+  return { from: from.format(DATE_FORMAT), to: today.format(DATE_FORMAT) };
+}
+
 type RangePreset = 'thisMonth' | 'lastMonth' | 'last90Days' | 'thisYear';
 
 function presetRange(preset: RangePreset): [Dayjs, Dayjs] {
@@ -111,9 +132,20 @@ export function HrDashboardPage() {
     to: range[1].format(DATE_FORMAT),
   };
 
+  // 人力指標（在職、離職、離職率、年資、組成）走頁面期間
   const workforce = useQuery({
     queryKey: ['dashboard', 'workforce', params, interval],
     queryFn: () => dashboardApi.workforce(params, interval),
+  });
+
+  /*
+   * 趨勢走自己的固定區間，因此是另一次查詢、另一組 query key。
+   * key 裡刻意不含 params：切換頁面期間時它不該重取，資料點也不該改變。
+   */
+  const trendParams = useMemo(() => trendRange(interval), [interval]);
+  const trend = useQuery({
+    queryKey: ['dashboard', 'workforce', 'trend', trendParams, interval],
+    queryFn: () => dashboardApi.workforce(trendParams, interval),
   });
   const attendance = useQuery({
     queryKey: ['dashboard', 'attendance', params],
@@ -156,7 +188,7 @@ export function HrDashboardPage() {
     ].sort((a, b) => b.gap - a.gap);
   }, [attendance.data, overall, departmentNames, t]);
 
-  const error = workforce.error ?? attendance.error;
+  const error = workforce.error ?? attendance.error ?? trend.error;
 
   return (
     <div className="wb-hr">
@@ -296,6 +328,16 @@ export function HrDashboardPage() {
 
         <section className="wb-hr-col">
           <Heading>{t('dashboard:growth.heading')}</Heading>
+          {/* 這張圖不跟著上方的期間走，必須說出它涵蓋的是哪一段，
+              否則一頁上兩個時間範圍會被讀成同一個 */}
+          <p
+            className="wb-muted"
+            style={{ fontSize: '0.6875rem', margin: '0 0 calc(var(--u) * 2)' }}
+          >
+            {interval === DashboardInterval.YEAR
+              ? t('dashboard:growth.spanYears', { count: TREND_YEARS })
+              : t('dashboard:growth.spanMonths', { count: TREND_MONTHS })}
+          </p>
           <div style={{ marginBlockEnd: 'calc(var(--u) * 2)' }}>
             <Segmented<DashboardInterval>
               size="small"
@@ -307,9 +349,9 @@ export function HrDashboardPage() {
               onChange={setInterval}
             />
           </div>
-          <HeadcountTrend points={workforce.data?.headcountTrend} loading={workforce.isPending} />
+          <HeadcountTrend points={trend.data?.headcountTrend} loading={trend.isPending} />
           {/* 趨勢收斂成一行時，這一欄底下同樣要是簿子的格線而不是空紙 */}
-          {(workforce.data?.headcountTrend.length ?? 0) < 2 && (
+          {(trend.data?.headcountTrend.length ?? 0) < 2 && (
             <div className="wb-hr-field" aria-hidden="true" />
           )}
         </section>

@@ -17,6 +17,18 @@ import { idSchema, isoDateSchema } from './common';
  */
 export const DASHBOARD_MAX_RANGE_DAYS = 366;
 
+/**
+ * 人力指標的期間長度上限。
+ *
+ * 人力指標沒有逐日矩陣：在職與否由到職日與離職日推導，趨勢只在數個檢查點上
+ * 各算一次人數，成本是「使用者數 × 檢查點數」而非「使用者數 × 天數」。
+ * 它也不需要出勤紀錄、行事曆與假單，因此載入量與期間長度無關。
+ * 上限因此可以放寬到足以涵蓋近 5 年的人數趨勢。
+ *
+ * 出勤指標不適用這個值——那一邊的逐日矩陣仍受 DASHBOARD_MAX_RANGE_DAYS 約束。
+ */
+export const DASHBOARD_MAX_WORKFORCE_RANGE_DAYS = 1900;
+
 /** 未指派部門或未指派班別的分組鍵。以固定字串表示而非 null，便於前端對照字典。 */
 export const UNASSIGNED_GROUP_KEY = 'unassigned';
 
@@ -33,8 +45,12 @@ export function inclusiveDayCount(from: string, to: string): number {
  * 不寫成 schema 的 refine：那樣只會得到通用的驗證失敗，前端就無法顯示
  * 「本次 N 天、上限 M 天」。改由伺服端檢核並回傳帶參數的專屬錯誤代碼。
  */
-export function exceedsMaxRange(from: string, to: string): boolean {
-  return inclusiveDayCount(from, to) > DASHBOARD_MAX_RANGE_DAYS;
+export function exceedsMaxRange(
+  from: string,
+  to: string,
+  maxDays: number = DASHBOARD_MAX_RANGE_DAYS,
+): boolean {
+  return inclusiveDayCount(from, to) > maxDays;
 }
 
 /** 儀表板的期間查詢。省略時由伺服端以當月補上。 */

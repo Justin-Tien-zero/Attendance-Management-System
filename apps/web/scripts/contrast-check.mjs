@@ -94,25 +94,66 @@ const SURFACES = [
   },
 ];
 
+/**
+ * 把滑鼠移到某一片扇形上。
+ *
+ * 不用 bounding box 的網格去猜：環狀扇形的框中心落在甜甜圈的空心裡，
+ * 框內哪裡才是弧帶會隨版面與切片大小改變——用猜的只要版面一動就全部落空。
+ * 改為沿路徑取點、以 getScreenCTM() 換算成畫面座標，再朝扇形的形心內縮，
+ * 讓落點確實在弧帶上。
+ */
 async function hoverPieSector(page, index) {
+  // mouse.move() 走的是視窗座標。環圈多半在摺線以下，不先捲進視窗
+  // 滑鼠就永遠到不了它的位置
   const sectors = page.locator('.recharts-pie-sector');
-  const n = await sectors.count();
-  if (n === 0) return false;
-  const el = sectors.nth(index < 0 ? n - 1 : index);
-  const box = await el.boundingBox();
-  if (!box) return false;
-  for (const fy of [0.08, 0.2, 0.4, 0.6, 0.85]) {
-    for (const fx of [0.08, 0.25, 0.5, 0.75, 0.92]) {
-      await el.hover({ force: true, position: { x: box.width * fx, y: box.height * fy } });
-      await page.waitForTimeout(120);
-      const shown = await page.evaluate(() => {
-        const tip = document.querySelector('.recharts-tooltip-wrapper');
-        return Boolean(
-          tip && getComputedStyle(tip).visibility !== 'hidden' && tip.textContent.trim(),
-        );
-      });
-      if (shown) return true;
+  if ((await sectors.count()) === 0) return false;
+  await sectors.nth(index < 0 ? -1 : index).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(250);
+
+  const points = await page.evaluate((i) => {
+    const paths = [...document.querySelectorAll('.recharts-pie-sector path')];
+    if (paths.length === 0) return [];
+    const path = paths[i < 0 ? paths.length - 1 : Math.min(i, paths.length - 1)];
+    const ctm = path.getScreenCTM();
+    if (!ctm) return [];
+    const len = path.getTotalLength();
+    const toScreen = (q) => ({
+      x: q.x * ctm.a + q.y * ctm.c + ctm.e,
+      y: q.x * ctm.b + q.y * ctm.d + ctm.f,
+    });
+    /*
+     * 用 SVG 自己的命中測試找落點，不要用幾何去猜。
+     * 佔比大的扇形，其形心會落在甜甜圈的空心裡——朝形心內縮反而把點拉出圖形之外。
+     * isPointInFill() 回答的是「這個點在不在這塊填色內」，精確且與版面無關。
+     */
+    const bb = path.getBBox();
+    const out = [];
+    const STEPS = 24;
+    for (let iy = 1; iy < STEPS; iy++) {
+      for (let ix = 1; ix < STEPS; ix++) {
+        const q = new DOMPoint(bb.x + (bb.width * ix) / STEPS, bb.y + (bb.height * iy) / STEPS);
+        if (path.isPointInFill(q)) out.push(toScreen(q));
+      }
     }
+    // 退路：萬一瀏覽器不支援 isPointInFill，仍沿路徑取點試一輪
+    if (out.length === 0) {
+      for (let f = 0; f < 1; f += 1 / 24) out.push(toScreen(path.getPointAtLength(len * f)));
+    }
+    return out.slice(0, 40);
+  }, index);
+
+  for (const q of points) {
+    await page.mouse.move(q.x - 2, q.y - 2);
+    await page.mouse.move(q.x, q.y);
+    await page.waitForTimeout(90);
+    const shown = await page.evaluate(() => {
+      // 一頁可能有多個圖表，每個都有自己的 wrapper。只取第一個會去問折線圖
+      // 「你顯示了嗎」，而實際被 hover 的是環圈——要掃過全部
+      return [...document.querySelectorAll('.recharts-tooltip-wrapper')].some(
+        (tip) => getComputedStyle(tip).visibility !== 'hidden' && tip.textContent.trim(),
+      );
+    });
+    if (shown) return true;
   }
   return false;
 }
@@ -240,6 +281,7 @@ async function main() {
 
   const accepted = ACCEPTED.map((a) => a.selector);
   const failures = [];
+  const skipped = [];
   let checked = 0;
 
   for (const surface of SURFACES) {
@@ -249,7 +291,9 @@ async function main() {
     if (surface.reveal) {
       const ok = await surface.reveal(page);
       if (!ok) {
-        console.log(`!  ${surface.name}：沒能叫出該表面，本項未受檢`);
+        // 叫不出來就是沒檢查到。暫時性表面正是這支腳本存在的理由，
+        // 在那裡保持沉默比誤報更糟——未受檢一律算失敗
+        skipped.push(surface.name);
         continue;
       }
     }
@@ -268,11 +312,21 @@ async function main() {
 
   await browser.close();
 
-  console.log(`檢查了 ${checked} 個文字節點，涵蓋 ${SURFACES.length} 個表面。`);
-  if (failures.length === 0) {
+  console.log(
+    `檢查了 ${checked} 個文字節點，涵蓋 ${SURFACES.length - skipped.length} / ${SURFACES.length} 個表面。`,
+  );
+  if (skipped.length > 0) {
+    console.log(`\n${skipped.length} 個表面叫不出來，未受檢：`);
+    for (const n of skipped) console.log('  ' + n);
+    console.log(
+      '暫時性表面正是這支腳本的目的，未受檢不算通過——請修好該 surface 的 reveal() 再跑。',
+    );
+  }
+  if (failures.length === 0 && skipped.length === 0) {
     console.log('全部達標。');
     return 0;
   }
+  if (failures.length === 0) return 1;
   console.log(`\n${failures.length} 項未達標：\n`);
   for (const f of failures) {
     console.log(

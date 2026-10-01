@@ -1,6 +1,7 @@
 import {
   ErrorCode,
   dailyAttendanceQuerySchema,
+  DASHBOARD_MAX_WORKFORCE_RANGE_DAYS,
   dashboardRangeQuerySchema,
   workforceQuerySchema,
   type DailyAttendanceQuery,
@@ -20,6 +21,7 @@ import {
   buildWorkforce,
   canViewDashboard,
   loadDashboardData,
+  loadWorkforceUsers,
   resolvePeriod,
 } from './dashboard.service';
 
@@ -60,10 +62,12 @@ export function createDashboardRouter({ prisma, env }: DashboardRouterDeps): Rou
       const actor = requireAuth(req);
       const { from, to, interval } = query<WorkforceQuery>(req);
 
-      const period = resolvePeriod(from, to);
-      const data = await loadDashboardData(prisma, actor, period);
+      // 人力指標不走逐日矩陣，也不需要出勤資料，因此期間上限放寬到足以涵蓋
+      // 近 5 年的人數趨勢；出勤端點仍受原本的上限約束
+      const period = resolvePeriod(from, to, undefined, DASHBOARD_MAX_WORKFORCE_RANGE_DAYS);
+      const users = await loadWorkforceUsers(prisma, actor);
 
-      res.json({ period, ...buildWorkforce(data, period, interval) });
+      res.json({ period, ...buildWorkforce(users, period, interval) });
     }),
   );
 
