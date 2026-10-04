@@ -13,6 +13,7 @@ import { Gender } from '../enums';
 import {
   approvalFlowRuleSchema,
   approveSchema,
+  booleanQuerySchema,
   changePasswordSchema,
   createLeaveRequestForUserSchema,
   createMissingPunchRequestSchema,
@@ -711,5 +712,29 @@ describe('寄送紀錄查詢', () => {
     expect(q.status).toBe('failed');
     expect(q.recipient).toBe('a@example.com');
     expect(listEmailLogsQuerySchema.parse({}).template).toBeUndefined();
+  });
+});
+
+describe('booleanQuerySchema', () => {
+  it('把查詢字串的 "false" 讀成 false', () => {
+    // z.coerce.boolean() 會讀成 true（Boolean('false') === true），這正是它存在的理由
+    expect(booleanQuerySchema.parse('false')).toBe(false);
+    expect(booleanQuerySchema.parse('0')).toBe(false);
+    expect(booleanQuerySchema.parse('no')).toBe(false);
+  });
+
+  it('把表示肯定的字串讀成 true', () => {
+    expect(booleanQuerySchema.parse('true')).toBe(true);
+    expect(booleanQuerySchema.parse('1')).toBe(true);
+    expect(booleanQuerySchema.parse('yes')).toBe(true);
+  });
+
+  it('已經是布林值時原樣通過', () => {
+    expect(booleanQuerySchema.parse(true)).toBe(true);
+    expect(booleanQuerySchema.parse(false)).toBe(false);
+  });
+
+  it('拒絕無法判定的字串，而不是悄悄當成 true', () => {
+    expect(() => booleanQuerySchema.parse('maybe')).toThrow();
   });
 });

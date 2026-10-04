@@ -1,6 +1,7 @@
 import {
   ErrorCode,
   approvalPathSchema,
+  booleanQuerySchema,
   createDepartmentSchema,
   updateDepartmentSchema,
   type ApprovalPathInput,
@@ -39,7 +40,7 @@ export function createDepartmentRouter({ prisma, env }: DepartmentRouterDeps): R
   // 部門樹為選擇部門時的基礎資料，所有已登入者皆可讀取
   router.get(
     '/',
-    validate({ query: z.object({ includeInactive: z.coerce.boolean().default(false) }) }),
+    validate({ query: z.object({ includeInactive: booleanQuerySchema.default(false) }) }),
     asyncHandler(async (req, res) => {
       const { includeInactive } = query<{ includeInactive: boolean }>(req);
       res.json({ items: await getDepartmentTree(prisma, { includeInactive }) });

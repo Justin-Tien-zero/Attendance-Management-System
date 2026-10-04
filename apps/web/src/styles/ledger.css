@@ -1550,3 +1550,210 @@ textarea.ant-input.ant-input::placeholder {
     grid-template-columns: minmax(0, 6rem) minmax(0, 1fr) auto;
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * 組織剖面圖 /admin/departments（組織樹模式）
+ *
+ * 層級是帶刻度的水平帶，不是縮排。縮排把「第五層」表達成一段空白，
+ * 而空白無法互相比較；帶刻度的層帶可以，所以組織的輪廓才讀得出來。
+ * ------------------------------------------------------------------ */
+
+.wb-org-hint {
+  margin: 0 0 calc(var(--u) * 5);
+  color: var(--ink-soft);
+  font-size: var(--t-record);
+}
+
+.wb-org {
+  /* 節點高度宣告在這裡一次。OrgTreePanel 的 NODE_H 必須等於它——
+     接線的起點由 NODE_H 算出來，兩邊一旦不一致，線就會從字中間長出來 */
+  --org-node-h: 84px;
+  display: flex;
+  align-items: flex-start;
+  border-block-start: 2px solid var(--rule-strong);
+  padding-block-start: calc(var(--u) * 4);
+}
+
+/* 深度標尺：層級是可以比較的刻度 */
+.wb-org-scale {
+  position: relative;
+  flex: 0 0 76px;
+  align-self: stretch;
+}
+
+.wb-org-tick {
+  position: absolute;
+  inset-inline-start: 0;
+  transform: translateY(-50%);
+  color: var(--ink-soft);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.wb-org-scroll {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* 最寬的一層決定整張圖的寬度，溢出是這個結構已知的代價——
+     那就讓捲軸一直看得見，而不是讓右邊的分支無聲消失 */
+  scrollbar-color: var(--ink-soft) var(--paper-sunk);
+  scrollbar-width: thin;
+}
+
+.wb-org-field {
+  position: relative;
+}
+
+/* 每層一道貫穿全寬的線，第一層最重 */
+.wb-org-rule {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--rule);
+}
+.wb-org-rule[data-first='true'] {
+  background: var(--rule-strong);
+}
+
+.wb-org-wires {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wb-org-wire {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+}
+
+/* 接線疊在層線上，所以層線要退一階，否則滿版的層線會蓋過接線的轉折 */
+.wb-org-rule {
+  opacity: 0.55;
+}
+.wb-org-rule[data-first='true'] {
+  opacity: 1;
+}
+
+/* 節點不是方盒，是壓在一條線上的兩行字 */
+.wb-org-node {
+  position: absolute;
+  display: grid;
+  block-size: var(--org-node-h);
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-content: start;
+  column-gap: calc(var(--u) * 2);
+  padding-block-end: 5px;
+  border-block-end: 2px solid var(--rule-strong);
+  background: var(--paper);
+  cursor: grab;
+}
+.wb-org-node:active {
+  cursor: grabbing;
+}
+
+.wb-org-name {
+  grid-row: 1;
+  grid-column: 1;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--t-head);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-org-count {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: baseline;
+  color: var(--ink-soft);
+  font-size: var(--t-record);
+}
+
+.wb-org-mgr {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--t-record);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 缺主管是還沒填，不是異常：一道待簽的空線，不是紅字 */
+/* 空的那一格退一階：它是一道待填的線，不該和填好的主管搶同樣的墨 */
+.wb-org-mgr[data-vacant='true'] {
+  color: var(--ink-soft);
+  border-block-end: 1px solid var(--rule);
+  padding-block-end: 1px;
+  margin-block-end: 1px;
+  letter-spacing: 0.06em;
+}
+
+/* 動作固定佔一列、永遠看得見——只有 hover 才出現的動作等於沒有做 */
+.wb-org-acts {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: calc(var(--u) * 3);
+  margin-block-start: 3px;
+}
+/* 動作退到次要：節點上最重的墨必須是部門名與主管，不是一排連結——
+   「每列尾隨一排文字連結」正是這一頁要擺脫的東西 */
+.wb-org-acts .wb-linkbtn {
+  color: var(--ink-soft);
+  font-size: var(--t-record);
+}
+
+/*
+ * 滑過任一節點，它到根的整條指揮鏈轉為實墨，其餘全頁降為 25%。
+ * 這是這一頁唯一的入場以外動作，也是「盤點」真正被服務到的地方。
+ */
+.wb-org[data-tracing='true'] .wb-org-node,
+.wb-org[data-tracing='true'] .wb-org-rule,
+.wb-org[data-tracing='true'] .wb-org-wire {
+  opacity: 0.25;
+}
+.wb-org[data-tracing='true'] .wb-org-node[data-lit='true'],
+.wb-org[data-tracing='true'] .wb-org-wire[data-lit='true'] {
+  opacity: 1;
+}
+.wb-org-wire[data-lit='true'] {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+/* 拖曳：被拖的抬起，可放置的目標亮出一道墨記 */
+.wb-org-node[data-dragging='true'] {
+  background: var(--paper-sunk);
+  opacity: 0.45;
+}
+/* 自帶底色就要自己寫文字色：反白後若繼承原本的墨，字會等於底 */
+.wb-org-node[data-drop='true'] {
+  background: var(--ink);
+  border-block-end-color: var(--ink);
+}
+.wb-org-node[data-drop='true'] .wb-org-name,
+.wb-org-node[data-drop='true'] .wb-org-mgr,
+.wb-org-node[data-drop='true'] .wb-org-count {
+  color: var(--paper);
+}
+.wb-org-node[data-drop='true'] .wb-org-acts {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wb-org-node,
+  .wb-org-wire {
+    transition:
+      opacity 160ms ease-out,
+      background-color 160ms ease-out;
+  }
+}
+
+@media (max-width: 1024px) {
+  .wb-org-scale {
+    flex-basis: 56px;
+  }
+}

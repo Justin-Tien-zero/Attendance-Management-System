@@ -141,3 +141,14 @@ export interface UserSummary {
   departmentId: string | null;
   departmentName: string | null;
 }
+
+/**
+ * 查詢字串裡的布林值。
+ *
+ * **不要用 `z.coerce.boolean()`**：它走的是 JS 的真假值判定，而查詢字串送來的
+ * 一律是字串——`Boolean('false')` 是 `true`，於是 `?flag=false` 會被讀成開啟。
+ * 這個 schema 只把明確表示否定的字串當成 false，其餘比照 env.ts 的既有寫法。
+ */
+export const booleanQuerySchema = z
+  .union([z.boolean(), z.enum(['true', 'false', '1', '0', 'yes', 'no'])])
+  .transform((v) => (typeof v === 'boolean' ? v : v === 'true' || v === '1' || v === 'yes'));

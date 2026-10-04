@@ -101,13 +101,13 @@ const SURFACES = [
     name: '部門管理（組織樹模式）',
     path: '/admin/departments',
     settle: 2000,
-    // 樹狀模式要切換才看得到，靜止的 DOM 裡只有清單
+    // 剖面圖要切換才看得到，靜止的 DOM 裡只有清單
     reveal: async (page) => {
       const tab = page.locator('.ant-segmented-item', { hasText: /組織樹|Org tree/ }).first();
       if ((await tab.count()) === 0) return false;
       await tab.click();
       await page.waitForTimeout(1500);
-      return (await page.locator('.ant-tree-treenode-draggable').count()) > 0;
+      return (await page.locator('.wb-org-node').count()) > 0;
     },
   },
   {

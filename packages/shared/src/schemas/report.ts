@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type AttendanceStatus } from '../enums';
 import {
+  booleanQuerySchema,
   idSchema,
   isoDateSchema,
   localeSchema,
@@ -16,7 +17,7 @@ export type MonthlyReportQuery = z.infer<typeof monthlyReportQuerySchema>;
 
 export const departmentReportQuerySchema = yearMonthQuerySchema.extend({
   departmentId: idSchema.optional(),
-  includeInactive: z.coerce.boolean().default(false),
+  includeInactive: booleanQuerySchema.default(false),
   sortBy: z
     .enum([
       'userName',

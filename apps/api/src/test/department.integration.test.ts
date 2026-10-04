@@ -237,5 +237,15 @@ describe('部門停用與刪除限制', () => {
       .query({ includeInactive: true })
       .set('Cookie', cookies);
     expect(all.body.items.find((d: { name: string }) => d.name === '裁撤部門')).toBeDefined();
+
+    // 明寫 false 必須與不帶參數一致。查詢字串送來的是字串，
+    // 而 Boolean('false') 是 true——漏掉這一條，停用的部門會從「被排除」變成「全都回來」
+    const explicitFalse = await request(app)
+      .get('/api/departments')
+      .query({ includeInactive: false })
+      .set('Cookie', cookies);
+    expect(
+      explicitFalse.body.items.find((d: { name: string }) => d.name === '裁撤部門'),
+    ).toBeUndefined();
   });
 });

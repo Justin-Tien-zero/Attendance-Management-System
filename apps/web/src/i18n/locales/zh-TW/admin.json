@@ -129,7 +129,7 @@
   "org": {
     "modeList": "清單",
     "modeTree": "組織樹",
-    "dragHint": "可直接拖曳部門調整層級。放到另一個部門上即成為其下層；伺服端會擋下造成環路的搬移。",
+    "dragHint": "滑過任一部門可追出它到最上層的整條指揮鏈。直接拖曳部門放到另一個部門上即成為其下層；伺服端會擋下造成環路的搬移。本圖只顯示在職部門。",
     "managerIs": "主管：{{name}}",
     "noManager": "未設主管",
     "setManager": "設定主管",
@@ -144,6 +144,8 @@
     "actualSteps": "依目前的簽核規則，實際會展開 {{count}} 關；超出的關卡不會被用到。",
     "actualStepsRange": "依目前的簽核規則，實際會展開 {{min}}～{{max}} 關；超出的關卡不會被用到。",
     "pathFallbackChain": "清空即回退為申請人的上層主管管理鏈。",
-    "pathFallbackDepartment": "清空即回復適用所屬部門的簽核路徑。"
+    "pathFallbackDepartment": "清空即回復適用所屬部門的簽核路徑。",
+    "level": "第 {{n}} 層",
+    "vacant": "主管待補"
   }
 }

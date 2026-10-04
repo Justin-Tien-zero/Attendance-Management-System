@@ -53,7 +53,7 @@ export function DepartmentsPage() {
         key: n.id,
         title: (
           <Space size={6}>
-            <span style={{ opacity: n.isActive ? 1 : 0.5 }}>{n.name}</span>
+            <span style={{ color: n.isActive ? undefined : 'var(--ink-soft)' }}>{n.name}</span>
             <Tag>{t('admin:departments.members', { count: n.memberCount })}</Tag>
             {!n.isActive && <Tag color="default">{t('common:status.suspended')}</Tag>}
             <Button
@@ -150,15 +150,18 @@ export function DepartmentsPage() {
         ]}
       />
 
-      <Card loading={q.isLoading}>
-        {mode === 'tree' ? (
-          <OrgTreePanel onEdit={startEdit} />
-        ) : treeData.length === 0 ? (
-          <Typography.Text type="secondary">{t('common:message.empty')}</Typography.Text>
-        ) : (
-          <Tree treeData={treeData} defaultExpandAll selectable={false} showLine />
-        )}
-      </Card>
+      {/* 這個世界沒有卡片：剖面圖直接畫在紙上。清單模式維持原本的容器不動 */}
+      {mode === 'tree' ? (
+        <OrgTreePanel onEdit={startEdit} />
+      ) : (
+        <Card loading={q.isLoading}>
+          {treeData.length === 0 ? (
+            <Typography.Text type="secondary">{t('common:message.empty')}</Typography.Text>
+          ) : (
+            <Tree treeData={treeData} defaultExpandAll selectable={false} showLine />
+          )}
+        </Card>
+      )}
 
       <Modal
         open={open}

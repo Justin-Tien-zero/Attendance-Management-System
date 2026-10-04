@@ -129,7 +129,7 @@
   "org": {
     "modeList": "List",
     "modeTree": "Org tree",
-    "dragHint": "Drag a department to change its level. Dropping it onto another makes it a child; the server rejects moves that would create a cycle.",
+    "dragHint": "Hover any department to trace its full chain of command to the top. Drag a department onto another to make it a child; the server rejects moves that would create a cycle. Only active departments are shown.",
     "managerIs": "Manager: {{name}}",
     "noManager": "No manager",
     "setManager": "Set manager",
@@ -144,6 +144,8 @@
     "actualSteps": "Current rules expand {{count}} step(s); anything beyond that is unused.",
     "actualStepsRange": "Current rules expand {{min}}–{{max}} steps; anything beyond that is unused.",
     "pathFallbackChain": "Clearing it falls back to the requester's management chain.",
-    "pathFallbackDepartment": "Clearing it restores the department's own approval path."
+    "pathFallbackDepartment": "Clearing it restores the department's own approval path.",
+    "level": "Level {{n}}",
+    "vacant": "Manager vacant"
   }
 }
