@@ -58,6 +58,8 @@ export const ErrorCode = {
   DEPARTMENT_HAS_CHILDREN: 'department_has_children',
   /** 直屬主管關係形成環路（含將自己設為自己的主管） */
   MANAGER_CYCLE: 'manager_cycle',
+  /** 指定為部門主管的使用者非在職狀態 */
+  DEPARTMENT_MANAGER_INACTIVE: 'department_manager_inactive',
   /** 系統必須保留至少一名在職管理者 */
   LAST_ADMIN_PROTECTED: 'last_admin_protected',
   /** 停用對象仍是他人的直屬主管，需指定接手者，params.affected 列出受影響者 */
@@ -174,6 +176,8 @@ export const ErrorCode = {
   // --- 簽核 ---------------------------------------------------------------
   /** 找不到任何合法的簽核人，無法送單 */
   NO_APPROVER_AVAILABLE: 'no_approver_available',
+  /** 同一條簽核路徑中重複指定同一個部門 */
+  APPROVAL_PATH_DUPLICATE_DEPARTMENT: 'approval_path_duplicate_department',
   /** 尚未輪到此關卡 */
   APPROVAL_STEP_NOT_ACTIVE: 'approval_step_not_active',
   /** 單據已結案，不得再簽核 */

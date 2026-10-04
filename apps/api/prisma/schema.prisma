@@ -25,6 +25,9 @@ model Department {
   name      String   @db.VarChar(100)
   parentId  String?  @map("parent_id") @db.Uuid
   isActive  Boolean  @default(true) @map("is_active")
+  // 部門主管。簽核路徑的每一關指定部門，實際簽核人即為該部門當時的主管；
+  // 不要求主管隸屬於本部門，跨部門兼管在實務上存在
+  managerId String?  @map("manager_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -32,10 +35,49 @@ model Department {
   parent   Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
   children Department[] @relation("DepartmentHierarchy")
 
+  manager User? @relation("DepartmentManager", fields: [managerId], references: [id], onDelete: SetNull)
+
   users User[]
 
+  // 本部門擁有的簽核路徑
+  approvalPath ApprovalPathStep[] @relation("PathOwnerDepartment")
+  // 本部門被哪些路徑引用為簽核關卡
+  approvalPathUsages ApprovalPathStep[] @relation("PathApproverDepartment")
+
   @@index([parentId])
+  @@index([managerId])
   @@map("departments")
+}
+
+// 簽核路徑的單一關卡。
+//
+// 擁有者是部門或員工，兩者互斥——以 migration 的 CHECK 約束保證「恰有一個非空」，
+// Prisma schema 本身表達不出這個條件。員工的路徑完全取代其部門路徑，不是增減關卡。
+//
+// 每一關指定「部門」而非「人」：人員異動時只需更換部門主管，
+// 所有引用該部門的路徑自動跟著改變。
+model ApprovalPathStep {
+  id String @id @default(uuid()) @db.Uuid
+
+  // 擁有者。恰有一個非空
+  departmentId String? @map("department_id") @db.Uuid
+  userId       String? @map("user_id") @db.Uuid
+
+  stepOrder Int @map("step_order")
+  // 該關由哪個部門的主管簽核
+  approverDepartmentId String @map("approver_department_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department Department? @relation("PathOwnerDepartment", fields: [departmentId], references: [id], onDelete: Cascade)
+  user       User?       @relation("PathOwnerUser", fields: [userId], references: [id], onDelete: Cascade)
+  approverDepartment Department @relation("PathApproverDepartment", fields: [approverDepartmentId], references: [id], onDelete: Restrict)
+
+  @@unique([departmentId, stepOrder])
+  @@unique([userId, stepOrder])
+  @@index([approverDepartmentId])
+  @@map("approval_path_steps")
 }
 
 // ---------------------------------------------------------------------------
@@ -61,6 +103,8 @@ model User {
 
   /// 性別代碼。以明確的 undisclosed 取代 null，統計時才能區分「未填」與「不願揭露」。
   gender String @default("undisclosed") @db.VarChar(20)
+  // terminationDate 的索引原本只建在 migration 的手寫 SQL 裡、schema 未宣告，
+  // 於是每次 migrate diff 都把它當成多餘而刪除。在此宣告以終止漂移
 
   departmentId   String? @map("department_id") @db.Uuid
   managerId      String? @map("manager_id") @db.Uuid
@@ -80,6 +124,11 @@ model User {
   department  Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   manager     User?       @relation("ManagementChain", fields: [managerId], references: [id], onDelete: SetNull)
   subordinates User[]     @relation("ManagementChain")
+
+  // 擔任主管的部門。與 managerId 的管理鏈各自獨立：前者是組織職位，後者是個人的直屬關係
+  departmentsManaged Department[]       @relation("DepartmentManager")
+  // 本人的客製化簽核路徑，完全取代其部門路徑
+  approvalPath       ApprovalPathStep[] @relation("PathOwnerUser")
 
   workSchedule WorkSchedule @relation(fields: [workScheduleId], references: [id], onDelete: Restrict)
 
@@ -103,6 +152,7 @@ model User {
   @@index([departmentId])
   @@index([managerId])
   @@index([status])
+  @@index([terminationDate])
   @@index([workScheduleId])
   @@map("users")
 }
@@ -517,6 +567,11 @@ model ApprovalStep {
 
   // 管理者改派的紀錄
   reassignedFromId String? @map("reassigned_from_id") @db.Uuid
+
+  /// 本關的簽核人是由哪一種來源決定的（客製化路徑／部門路徑／管理鏈回退）。
+  /// 兩套機制並存期間，不記錄的話沒人能判斷一張單為何走了那條路。
+  /// 既有資料為 null——它們展開時只有管理鏈一種來源。
+  pathSource String? @map("path_source") @db.VarChar(20)
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 

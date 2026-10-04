@@ -14,7 +14,9 @@
     "pendingApprovals": "待簽關卡",
     "transferSubordinates": "下屬轉給",
     "transferApprovals": "待簽件轉給",
-    "mustChangePassword": "尚未完成首次改密碼"
+    "mustChangePassword": "尚未完成首次改密碼",
+    "setPath": "客製化簽核路徑",
+    "setPathFor": "「{{name}}」的客製化簽核路徑"
   },
   "departments": {
     "title": "部門管理",
@@ -123,5 +125,25 @@
     },
     "templateFilter": "模板",
     "resendDisabled": "這類郵件不保存內容，無法重送。請改到「使用者」頁重新產生一次性密碼。"
+  },
+  "org": {
+    "modeList": "清單",
+    "modeTree": "組織樹",
+    "dragHint": "可直接拖曳部門調整層級。放到另一個部門上即成為其下層；伺服端會擋下造成環路的搬移。",
+    "managerIs": "主管：{{name}}",
+    "noManager": "未設主管",
+    "setManager": "設定主管",
+    "setManagerFor": "設定「{{name}}」的主管",
+    "setPath": "簽核路徑",
+    "setPathFor": "「{{name}}」的簽核路徑",
+    "pathSteps": "{{count}} 關",
+    "pathHint": "依序選擇部門，第 N 個即第 N 關，由該部門當時的主管簽核。",
+    "pathEmpty": "尚未設定路徑",
+    "stepUnusable": "「{{name}}」目前沒有可用的主管，該關展開時會被跳過",
+    "referencedWarning": "有 {{count}} 條簽核路徑引用本部門，更換主管會一併影響它們。",
+    "actualSteps": "依目前的簽核規則，實際會展開 {{count}} 關；超出的關卡不會被用到。",
+    "actualStepsRange": "依目前的簽核規則，實際會展開 {{min}}～{{max}} 關；超出的關卡不會被用到。",
+    "pathFallbackChain": "清空即回退為申請人的上層主管管理鏈。",
+    "pathFallbackDepartment": "清空即回復適用所屬部門的簽核路徑。"
   }
 }

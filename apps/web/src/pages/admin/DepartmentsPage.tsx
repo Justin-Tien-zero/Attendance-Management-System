@@ -7,6 +7,7 @@ import {
   Form,
   Input,
   Modal,
+  Segmented,
   Select,
   Space,
   Switch,
@@ -19,6 +20,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { departmentsApi, flattenDepartments } from '../../api/departments';
 import { describeError, fieldErrorMap } from '../../lib/errors';
+import { OrgTreePanel } from './OrgTreePanel';
+
+/** 兩種模式作用於同一份資料，切換只換呈現方式。 */
+type Mode = 'list' | 'tree';
 
 interface Values {
   name: string;
@@ -35,6 +40,7 @@ export function DepartmentsPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<DepartmentNode | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [mode, setMode] = useState<Mode>('list');
 
   const q = useQuery({
     queryKey: ['departments', 'tree', true],
@@ -133,8 +139,21 @@ export function DepartmentsPage() {
           {t('admin:departments.create')}
         </Button>
       </Space>
+      {/* 兩種模式作用於同一份資料，切換只換呈現方式；
+          清單模式的內容與行為維持原狀，樹狀模式是額外加上去的 */}
+      <Segmented<Mode>
+        value={mode}
+        onChange={setMode}
+        options={[
+          { label: t('admin:org.modeList'), value: 'list' },
+          { label: t('admin:org.modeTree'), value: 'tree' },
+        ]}
+      />
+
       <Card loading={q.isLoading}>
-        {treeData.length === 0 ? (
+        {mode === 'tree' ? (
+          <OrgTreePanel onEdit={startEdit} />
+        ) : treeData.length === 0 ? (
           <Typography.Text type="secondary">{t('common:message.empty')}</Typography.Text>
         ) : (
           <Tree treeData={treeData} defaultExpandAll selectable={false} showLine />

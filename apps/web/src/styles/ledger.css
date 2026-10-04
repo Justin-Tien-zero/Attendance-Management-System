@@ -745,11 +745,17 @@ body {
 .wb-page .ant-table-expanded-row-fixed {
   color: var(--ink-soft);
 }
-/* placeholder 同樣是 AntD 的預設灰。craft floor 明文要求它也要達 4.5:1 */
-.wb-page .ant-select-selection-placeholder,
-.wb-page .ant-picker-input > input::placeholder,
-.wb-page .ant-input::placeholder,
-.wb-page textarea.ant-input::placeholder {
+/*
+ * placeholder 同樣是 AntD 的預設灰。craft floor 明文要求它也要達 4.5:1。
+ * 不掛 .wb-page：Modal 與 Drawer 會 portal 到 body 底下，掛了就管不到對話框裡的欄位——
+ * 對比檢查正是在那裡抓到 1.61:1 的漏網魚。
+ * 選擇器要與 AntD 自己的同級（它的 :where() 不計分，實際是兩個 class），
+ * 少一級就會被它壓過去。
+ */
+.ant-select .ant-select-selection-placeholder,
+.ant-picker .ant-picker-input > input::placeholder,
+.ant-input.ant-input::placeholder,
+textarea.ant-input.ant-input::placeholder {
   color: var(--ink-soft);
   opacity: 1;
 }

@@ -1,7 +1,9 @@
 import {
   ErrorCode,
+  approvalPathSchema,
   createDepartmentSchema,
   updateDepartmentSchema,
+  type ApprovalPathInput,
   type CreateDepartmentInput,
   type UpdateDepartmentInput,
 } from '@ams/shared';
@@ -13,7 +15,14 @@ import { AppError } from '../../lib/app-error';
 import { authenticate, requirePasswordChanged, requireRole } from '../../middleware/auth';
 import { asyncHandler } from '../../middleware/error';
 import { body, params, query, validate } from '../../middleware/validate';
-import { assertDeletable, assertNoDepartmentCycle, getDepartmentTree } from './department.service';
+import {
+  assertDeletable,
+  assertManagerAssignable,
+  assertNoDepartmentCycle,
+  getApprovalPath,
+  getDepartmentTree,
+  setApprovalPath,
+} from './department.service';
 
 export interface DepartmentRouterDeps {
   prisma: PrismaClient;
@@ -51,8 +60,14 @@ export function createDepartmentRouter({ prisma, env }: DepartmentRouterDeps): R
         if (!parent) throw new AppError(ErrorCode.NOT_FOUND, { params: { field: 'parentId' } });
       }
 
+      if (input.managerId) await assertManagerAssignable(prisma, input.managerId);
+
       const department = await prisma.department.create({
-        data: { name: input.name, parentId: input.parentId ?? null },
+        data: {
+          name: input.name,
+          parentId: input.parentId ?? null,
+          managerId: input.managerId ?? null,
+        },
       });
       res.status(201).json({ department });
     }),
@@ -68,9 +83,11 @@ export function createDepartmentRouter({ prisma, env }: DepartmentRouterDeps): R
       const existing = await prisma.department.findUnique({ where: { id } });
       if (!existing) throw new AppError(ErrorCode.NOT_FOUND);
 
+      // 樹狀模式的搬移也走這裡，環路檢查因此只有一份
       if (input.parentId !== undefined) {
         await assertNoDepartmentCycle(prisma, id, input.parentId ?? null);
       }
+      if (input.managerId) await assertManagerAssignable(prisma, input.managerId);
 
       const department = await prisma.department.update({
         where: { id },
@@ -78,6 +95,7 @@ export function createDepartmentRouter({ prisma, env }: DepartmentRouterDeps): R
           ...(input.name !== undefined ? { name: input.name } : {}),
           ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
           ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+          ...(input.managerId !== undefined ? { managerId: input.managerId } : {}),
         },
       });
       res.json({ department });
@@ -101,6 +119,35 @@ export function createDepartmentRouter({ prisma, env }: DepartmentRouterDeps): R
       await assertDeletable(prisma, id);
       await prisma.department.delete({ where: { id } });
       res.status(204).end();
+    }),
+  );
+
+  // --- 簽核路徑 -----------------------------------------------------------
+  // 路徑整條取代而非增修，因此用 PUT：送出什麼就是什麼，空陣列即清除。
+
+  router.get(
+    '/:id/approval-path',
+    validate({ params: idParams }),
+    asyncHandler(async (req, res) => {
+      const { id } = params<{ id: string }>(req);
+      const existing = await prisma.department.findUnique({ where: { id } });
+      if (!existing) throw new AppError(ErrorCode.NOT_FOUND);
+      res.json(await getApprovalPath(prisma, { departmentId: id }));
+    }),
+  );
+
+  router.put(
+    '/:id/approval-path',
+    validate({ params: idParams, body: approvalPathSchema }),
+    asyncHandler(async (req, res) => {
+      const { id } = params<{ id: string }>(req);
+      const { departmentIds } = body<ApprovalPathInput>(req);
+
+      const existing = await prisma.department.findUnique({ where: { id } });
+      if (!existing) throw new AppError(ErrorCode.NOT_FOUND);
+
+      await setApprovalPath(prisma, { departmentId: id }, departmentIds);
+      res.json(await getApprovalPath(prisma, { departmentId: id }));
     }),
   );
 

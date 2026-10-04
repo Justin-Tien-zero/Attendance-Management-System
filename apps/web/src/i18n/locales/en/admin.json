@@ -14,7 +14,9 @@
     "pendingApprovals": "Pending approvals",
     "transferSubordinates": "Transfer reports to",
     "transferApprovals": "Transfer approvals to",
-    "mustChangePassword": "Has not completed first sign-in"
+    "mustChangePassword": "Has not completed first sign-in",
+    "setPath": "Custom approval path",
+    "setPathFor": "Custom approval path for {{name}}"
   },
   "departments": {
     "title": "Departments",
@@ -123,5 +125,25 @@
     },
     "templateFilter": "Template",
     "resendDisabled": "This kind of email is not stored, so it cannot be resent. Issue a new temporary password from the Users page instead."
+  },
+  "org": {
+    "modeList": "List",
+    "modeTree": "Org tree",
+    "dragHint": "Drag a department to change its level. Dropping it onto another makes it a child; the server rejects moves that would create a cycle.",
+    "managerIs": "Manager: {{name}}",
+    "noManager": "No manager",
+    "setManager": "Set manager",
+    "setManagerFor": "Manager for {{name}}",
+    "setPath": "Approval path",
+    "setPathFor": "Approval path for {{name}}",
+    "pathSteps": "{{count}} steps",
+    "pathHint": "Pick departments in order — the Nth is step N, signed by that department's current manager.",
+    "pathEmpty": "No path configured",
+    "stepUnusable": "{{name}} has no usable manager; this step will be skipped",
+    "referencedWarning": "{{count}} approval paths reference this department; changing the manager affects all of them.",
+    "actualSteps": "Current rules expand {{count}} step(s); anything beyond that is unused.",
+    "actualStepsRange": "Current rules expand {{min}}–{{max}} steps; anything beyond that is unused.",
+    "pathFallbackChain": "Clearing it falls back to the requester's management chain.",
+    "pathFallbackDepartment": "Clearing it restores the department's own approval path."
   }
 }

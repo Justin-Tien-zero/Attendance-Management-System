@@ -4,10 +4,11 @@ import { App, Button, Card, Input, Popconfirm, Select, Space, Table, Tag, Typogr
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { departmentsApi, flattenDepartments } from '../../api/departments';
+import { departmentsApi, flattenDepartments, userApprovalPathApi } from '../../api/departments';
 import { usersApi } from '../../api/users';
 import { describeError } from '../../lib/errors';
 import { fmtDate } from '../../lib/format';
+import { ApprovalPathModal } from './ApprovalPathModal';
 import { SuspendUserModal } from './SuspendUserModal';
 import { UserFormModal } from './UserFormModal';
 
@@ -23,6 +24,7 @@ export function UsersPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<UserDetail | null>(null);
   const [statusTarget, setStatusTarget] = useState<UserDetail | null>(null);
+  const [pathFor, setPathFor] = useState<UserDetail | null>(null);
 
   const params = { keyword: keyword || undefined, departmentId, status, page, pageSize: 20 };
   const q = useQuery({ queryKey: ['users', 'list', params], queryFn: () => usersApi.list(params) });
@@ -70,7 +72,7 @@ export function UsersPage() {
     },
     {
       title: t('common:field.actions'),
-      width: 260,
+      width: 360,
       render: (_, u) => (
         <Space size={4} wrap>
           <Button
@@ -84,6 +86,9 @@ export function UsersPage() {
           </Button>
           <Button size="small" onClick={() => setStatusTarget(u)}>
             {t('admin:users.changeStatus')}
+          </Button>
+          <Button size="small" onClick={() => setPathFor(u)}>
+            {t('admin:users.setPath')}
           </Button>
           {u.status === UserStatus.ACTIVE && (
             <Popconfirm
@@ -180,6 +185,22 @@ export function UsersPage() {
         open={!!statusTarget}
         onClose={() => setStatusTarget(null)}
         user={statusTarget}
+      />
+      <ApprovalPathModal
+        target={
+          pathFor
+            ? {
+                title: t('admin:users.setPathFor', { name: pathFor.name }),
+                // 關卡數要用該員工所屬部門的規則推算，不是全域規則
+                departmentId: pathFor.departmentId ?? undefined,
+                load: () => userApprovalPathApi.get(pathFor.id),
+                save: (ids) => userApprovalPathApi.set(pathFor.id, ids),
+                emptyHint: t('admin:org.pathFallbackDepartment'),
+                queryKey: ['users', 'approval-path', pathFor.id],
+              }
+            : null
+        }
+        onClose={() => setPathFor(null)}
       />
     </Space>
   );

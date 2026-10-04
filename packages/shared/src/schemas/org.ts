@@ -14,6 +14,8 @@ import {
 export const createDepartmentSchema = z.object({
   name: trimmedString(100),
   parentId: idSchema.nullable().optional(),
+  /** 部門主管。不要求隸屬於本部門，跨部門兼管在實務上存在 */
+  managerId: idSchema.nullable().optional(),
 });
 export type CreateDepartmentInput = z.infer<typeof createDepartmentSchema>;
 
@@ -28,8 +30,52 @@ export interface DepartmentNode {
   parentId: string | null;
   isActive: boolean;
   memberCount: number;
+  managerId: string | null;
+  managerName: string | null;
+  /** 本部門所設簽核路徑的關卡數。0 表示未設定，送單時回退為管理鏈 */
+  approvalPathLength: number;
+  /** 有幾條路徑把本部門當成簽核關卡。停用或換主管前應讓管理者看見影響範圍 */
+  referencedByPathCount: number;
   children: DepartmentNode[];
 }
+
+/**
+ * 簽核路徑。
+ *
+ * 以「有序的部門 id 陣列」表達：第 N 個元素即第 N 關，由該部門當時的主管簽核。
+ * 空陣列代表清除路徑——部門路徑清空後回退為管理鏈，員工路徑清空後回復適用其部門路徑。
+ */
+export const approvalPathSchema = z.object({
+  departmentIds: z.array(idSchema).max(10),
+});
+export type ApprovalPathInput = z.infer<typeof approvalPathSchema>;
+
+/** 簽核路徑的一關，附上解析當下的部門與主管資訊供介面顯示。 */
+export interface ApprovalPathStepDetail {
+  stepOrder: number;
+  approverDepartmentId: string;
+  approverDepartmentName: string;
+  /** 該部門目前的主管。未設定或已停用時為 null，該關在展開時會被跳過 */
+  approverId: string | null;
+  approverName: string | null;
+}
+
+export interface ApprovalPathDetail {
+  steps: ApprovalPathStepDetail[];
+}
+
+/** 簽核人的來源。記錄在單據上，否則日後無從判斷一張單為何走了那條路。 */
+export const ApprovalPathSource = {
+  /** 員工的客製化路徑 */
+  USER_PATH: 'user_path',
+  /** 所屬部門的路徑 */
+  DEPARTMENT_PATH: 'department_path',
+  /** 未設定路徑，回退為管理鏈推導 */
+  MANAGER_CHAIN: 'manager_chain',
+} as const;
+export type ApprovalPathSource = (typeof ApprovalPathSource)[keyof typeof ApprovalPathSource];
+export const ALL_APPROVAL_PATH_SOURCES: readonly ApprovalPathSource[] =
+  Object.values(ApprovalPathSource);
 
 /** 使用者。 */
 export const roleSchema = z.nativeEnum(Role);

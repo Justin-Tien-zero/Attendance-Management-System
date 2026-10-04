@@ -104,5 +104,7 @@
     "unrecognized_keys": "包含不允許的欄位",
     "invalid_value": "值不合法",
     "duplicate": "已存在"
-  }
+  },
+  "department_manager_inactive": "指定的部門主管非在職狀態",
+  "approval_path_duplicate_department": "同一條簽核路徑不可重複指定同一個部門"
 }

@@ -92,6 +92,40 @@ const SURFACES = [
     path: '/admin/email-logs',
     settle: 2000,
   },
+  {
+    name: '部門管理（清單模式）',
+    path: '/admin/departments',
+    settle: 2000,
+  },
+  {
+    name: '部門管理（組織樹模式）',
+    path: '/admin/departments',
+    settle: 2000,
+    // 樹狀模式要切換才看得到，靜止的 DOM 裡只有清單
+    reveal: async (page) => {
+      const tab = page.locator('.ant-segmented-item', { hasText: /組織樹|Org tree/ }).first();
+      if ((await tab.count()) === 0) return false;
+      await tab.click();
+      await page.waitForTimeout(1500);
+      return (await page.locator('.ant-tree-treenode-draggable').count()) > 0;
+    },
+  },
+  {
+    name: '使用者管理（客製化簽核路徑對話框）',
+    path: '/admin/users',
+    settle: 2000,
+    // 對話框 portal 到 body 之外，靜止的頁面 DOM 裡沒有它的任何一個字
+    reveal: async (page) => {
+      const btn = page
+        .locator('tr.ant-table-row')
+        .first()
+        .locator('button', { hasText: /客製化簽核路徑|Custom approval path/ });
+      if ((await btn.count()) === 0) return false;
+      await btn.first().click();
+      await page.waitForTimeout(1500);
+      return (await page.locator('.ant-modal-content .ant-select-selector').count()) > 0;
+    },
+  },
 ];
 
 /**

@@ -104,5 +104,7 @@
     "unrecognized_keys": "Contains unexpected fields",
     "invalid_value": "Invalid value",
     "duplicate": "Already exists"
-  }
+  },
+  "department_manager_inactive": "The selected department manager is not an active employee",
+  "approval_path_duplicate_department": "A department cannot appear twice in the same approval path"
 }

@@ -3,11 +3,13 @@ import {
   ErrorCode,
   Role,
   UserStatus,
+  approvalPathSchema,
   changeUserStatusSchema,
   createUserSchema,
   listUsersQuerySchema,
   updateMyProfileSchema,
   updateUserSchema,
+  type ApprovalPathInput,
   type ChangeUserStatusInput,
   type CreateUserInput,
   type ListUsersQuery,
@@ -22,6 +24,7 @@ import type { Env } from '../../config/env';
 import { AppError } from '../../lib/app-error';
 import { businessDateToString, fromBusinessDate } from '../../lib/datetime';
 import { grantStatutoryAnnualLeave } from '../balance/grant.service';
+import { getApprovalPath, setApprovalPath } from '../departments/department.service';
 import { generateTemporaryPassword, hashPassword } from '../../lib/password';
 import {
   authenticate,
@@ -526,6 +529,36 @@ export function createUserRouter({ prisma, env, mailer }: UserRouterDeps): Route
     asyncHandler(async (req, res) => {
       const { id } = params<{ id: string }>(req);
       res.json(await findSuspensionBlockers(prisma, id));
+    }),
+  );
+
+  // --- 客製化簽核路徑 -----------------------------------------------------
+  // 語意是「完全取代該員工的部門路徑」，不是在部門路徑上增減關卡。
+  // 空陣列即移除客製化，回復適用其部門路徑。
+
+  router.get(
+    '/:id/approval-path',
+    validate({ params: idParams }),
+    asyncHandler(async (req, res) => {
+      const { id } = params<{ id: string }>(req);
+      const existing = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+      if (!existing) throw new AppError(ErrorCode.NOT_FOUND);
+      res.json(await getApprovalPath(prisma, { userId: id }));
+    }),
+  );
+
+  router.put(
+    '/:id/approval-path',
+    validate({ params: idParams, body: approvalPathSchema }),
+    asyncHandler(async (req, res) => {
+      const { id } = params<{ id: string }>(req);
+      const { departmentIds } = body<ApprovalPathInput>(req);
+
+      const existing = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+      if (!existing) throw new AppError(ErrorCode.NOT_FOUND);
+
+      await setApprovalPath(prisma, { userId: id }, departmentIds);
+      res.json(await getApprovalPath(prisma, { userId: id }));
     }),
   );
 
