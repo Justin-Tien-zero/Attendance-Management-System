@@ -11,5 +11,8 @@ coverage
 !.env.example
 *.log
 .claude
+**/.impeccable
+**/.playwright*
+*.png
 openspec
 uploads

@@ -46,6 +46,18 @@ export const envSchema = z
     API_PORT: portNumber.default(4000),
     APP_BASE_URL: nonEmpty('APP_BASE_URL').url('APP_BASE_URL 必須是合法網址'),
 
+    /*
+     * 前端靜態產物的目錄。設了才啟用「單一服務」模式：同一個 Express
+     * 同時供應 API 與前端，前後端共用一個來源。
+     *
+     * 這是刻意選擇而非權宜：認證憑證走 httpOnly cookie 且為 sameSite=lax，
+     * 跨站請求不會帶上它。前後端拆成兩個網域就得改用 sameSite=none 的
+     * 第三方 cookie，而那正是各家瀏覽器的隱私設定逐步封鎖的東西。
+     *
+     * 未設定時完全不啟用，本機開發仍由 Vite dev server 提供前端。
+     */
+    WEB_DIST_DIR: z.string().trim().optional(),
+
     // 認證
     JWT_ACCESS_SECRET: nonEmpty('JWT_ACCESS_SECRET').min(
       32,
