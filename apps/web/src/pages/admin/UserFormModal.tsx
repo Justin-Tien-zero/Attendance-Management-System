@@ -98,13 +98,12 @@ export function UserFormModal({
     },
     onSuccess: (res) => {
       if (res.emailDelivery) {
-        if (res.emailDelivery.status === 'sent')
-          notification.success({ message: t('admin:users.createdHint') });
-        else
-          notification.warning({
-            message: t('admin:users.emailFailed'),
-            description: res.emailDelivery.errorMessage ?? undefined,
-          });
+        // 不宣稱寄送成功：此刻郵件才剛排入背景寄送。說成功而其實失敗，
+        // 會讓管理者以為對方已收到一次性密碼而不去追查
+        notification.info({
+          message: t('admin:users.createdHint'),
+          description: t('admin:users.emailQueued'),
+        });
       } else {
         message.success(t('common:message.saved'));
       }

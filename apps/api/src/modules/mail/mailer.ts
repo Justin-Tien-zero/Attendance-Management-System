@@ -51,33 +51,36 @@ export function canResendLog(input: { template: EmailTemplate; hasPayload: boole
   return input.hasPayload;
 }
 
-export class SmtpMailer implements MailPort {
-  private readonly prisma: PrismaClient;
-  private readonly env: Env;
-  private readonly logger: Logger;
-  private transporter: Transporter | null;
+/** 已渲染、可直接交給傳輸層的郵件。 */
+export interface RenderedMessage {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+}
 
-  constructor({ prisma, env, logger, transporter }: SmtpMailerDeps) {
-    this.prisma = prisma;
-    this.env = env;
-    this.logger = logger;
-    this.transporter = transporter ?? null;
+/**
+ * 寄信實作的共用骨架。
+ *
+ * 模板渲染與寄送紀錄的寫入對所有管道都一樣，尤其是「攜帶機密的模板不保存內容」
+ * 這條規則——它必須只有一份。若每個管道各自寫一次，日後新增模板時兩邊會漂移，
+ * 而漂移的後果是一次性密碼被寫進資料庫。
+ *
+ * 子類別只需實作 deliver()：真正把信送出去，失敗就拋，由這裡統一接住並記錄。
+ */
+export abstract class MailerBase implements MailPort {
+  protected readonly prisma: PrismaClient;
+  protected readonly env: Env;
+  protected readonly logger: Logger;
+
+  constructor(deps: { prisma: PrismaClient; env: Env; logger: Logger }) {
+    this.prisma = deps.prisma;
+    this.env = deps.env;
+    this.logger = deps.logger;
   }
 
-  private getTransporter(): Transporter {
-    if (!this.transporter) {
-      this.transporter = nodemailer.createTransport({
-        host: this.env.SMTP_HOST,
-        port: this.env.SMTP_PORT,
-        secure: this.env.SMTP_SECURE,
-        // 開發用收信匣不需認證，帳號留空時不帶 auth
-        ...(this.env.SMTP_USER
-          ? { auth: { user: this.env.SMTP_USER, pass: this.env.SMTP_PASSWORD } }
-          : {}),
-      });
-    }
-    return this.transporter;
-  }
+  /** 把信送出去。失敗請拋出，不要自行吞掉——紀錄由 send() 統一處理。 */
+  protected abstract deliver(message: RenderedMessage): Promise<void>;
 
   async send(mail: OutgoingMail): Promise<void> {
     const { rendered, locale } = renderTemplate(
@@ -88,14 +91,12 @@ export class SmtpMailer implements MailPort {
     );
 
     try {
-      await this.getTransporter().sendMail({
-        from: { name: this.env.MAIL_FROM_NAME, address: this.env.MAIL_FROM_ADDRESS },
+      await this.deliver({
         to: mail.to,
         subject: rendered.subject,
         text: rendered.text,
         html: rendered.html,
       });
-
       await this.record(mail, locale, 'sent', null);
       this.logger.info({ template: mail.template, to: mail.to, locale }, '郵件已寄出');
     } catch (error) {
@@ -107,7 +108,7 @@ export class SmtpMailer implements MailPort {
   }
 
   /** 寫入寄送紀錄。紀錄本身失敗也不得影響呼叫端。 */
-  private async record(
+  protected async record(
     mail: OutgoingMail,
     locale: Locale,
     status: 'sent' | 'failed',
@@ -131,6 +132,48 @@ export class SmtpMailer implements MailPort {
     } catch (error) {
       this.logger.error({ err: error }, '寫入郵件寄送紀錄失敗');
     }
+  }
+}
+
+export class SmtpMailer extends MailerBase {
+  private transporter: Transporter | null;
+
+  constructor({ prisma, env, logger, transporter }: SmtpMailerDeps) {
+    super({ prisma, env, logger });
+    this.transporter = transporter ?? null;
+  }
+
+  private getTransporter(): Transporter {
+    if (!this.transporter) {
+      this.transporter = nodemailer.createTransport({
+        host: this.env.SMTP_HOST,
+        port: this.env.SMTP_PORT,
+        secure: this.env.SMTP_SECURE,
+        /*
+         * 逾時一律明寫，不沿用 nodemailer 的 120 秒預設值。
+         * 背景寄送之後逾時不再影響使用者等待，但它決定「管道不通時多久才會被記錄下來」——
+         * 等兩分鐘才寫進寄送紀錄，等於兩分鐘內沒有任何人知道信寄不出去。
+         */
+        connectionTimeout: this.env.MAIL_TIMEOUT_MS,
+        greetingTimeout: this.env.MAIL_TIMEOUT_MS,
+        socketTimeout: this.env.MAIL_TIMEOUT_MS,
+        // 開發用收信匣不需認證，帳號留空時不帶 auth
+        ...(this.env.SMTP_USER
+          ? { auth: { user: this.env.SMTP_USER, pass: this.env.SMTP_PASSWORD } }
+          : {}),
+      });
+    }
+    return this.transporter;
+  }
+
+  protected async deliver(message: RenderedMessage): Promise<void> {
+    await this.getTransporter().sendMail({
+      from: { name: this.env.MAIL_FROM_NAME, address: this.env.MAIL_FROM_ADDRESS },
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
   }
 }
 

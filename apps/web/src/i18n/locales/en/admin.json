@@ -3,8 +3,7 @@
     "title": "Users",
     "create": "New user",
     "edit": "Edit user",
-    "createdHint": "Created. A temporary password was emailed.",
-    "emailFailed": "The user was created but the email failed. You can resend it later.",
+    "createdHint": "User created",
     "resendCredentials": "Resend temporary password",
     "resent": "Resent",
     "changeStatus": "Change status",
@@ -16,7 +15,8 @@
     "transferApprovals": "Transfer approvals to",
     "mustChangePassword": "Has not completed first sign-in",
     "setPath": "Custom approval path",
-    "setPathFor": "Custom approval path for {{name}}"
+    "setPathFor": "Custom approval path for {{name}}",
+    "emailQueued": "The one-time password email has been queued. Check Email Logs for the delivery result; failed items can be resent from there."
   },
   "departments": {
     "title": "Departments",

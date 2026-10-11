@@ -82,8 +82,22 @@ export const envSchema = z
     DEFAULT_ADMIN_NAME: nonEmpty('DEFAULT_ADMIN_NAME').default('系統管理員'),
     DEFAULT_ADMIN_EMPLOYEE_NO: nonEmpty('DEFAULT_ADMIN_EMPLOYEE_NO').default('A0001'),
 
-    // 郵件
-    SMTP_HOST: nonEmpty('SMTP_HOST'),
+    /*
+     * 郵件
+     *
+     * 管道以 MAIL_PROVIDER 明確選定，不以「有沒有金鑰」隱式判斷——隱式切換會讓
+     * 金鑰變數名打錯時靜默退回 SMTP，而在封鎖 SMTP 連接埠的部署平台上，
+     * 那等於寄不出任何信卻看不出原因。選定後該管道的必要變數才成為必填，
+     * 缺漏時於啟動階段失敗並指出變數名稱（見下方 superRefine）。
+     */
+    MAIL_PROVIDER: z.enum(['smtp', 'resend']).default('smtp'),
+    /** MAIL_PROVIDER=resend 時必填 */
+    RESEND_API_KEY: z.string().trim().optional(),
+    /** 單次寄送的等待上限。逾時視為該次寄送失敗並記錄，不得無限期等待 */
+    MAIL_TIMEOUT_MS: intIn(1000, 120_000).default(10_000),
+
+    /** MAIL_PROVIDER=smtp 時必填 */
+    SMTP_HOST: z.string().trim().optional(),
     SMTP_PORT: portNumber.default(1025),
     SMTP_SECURE: booleanish.default('false'),
     SMTP_USER: z.string().trim().default(''),
@@ -124,6 +138,22 @@ export const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ['SMTP_HOST'],
         message: '正式環境不可使用開發用收信匣 mailpit，請設定真實 SMTP 主機',
+      });
+    }
+
+    // 選定的管道才要求其必要設定。缺漏時在這裡失敗，而不是等到寄第一封信才爆炸
+    if (value.MAIL_PROVIDER === 'smtp' && !value.SMTP_HOST) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SMTP_HOST'],
+        message: 'MAIL_PROVIDER 為 smtp 時 SMTP_HOST 為必填',
+      });
+    }
+    if (value.MAIL_PROVIDER === 'resend' && !value.RESEND_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['RESEND_API_KEY'],
+        message: 'MAIL_PROVIDER 為 resend 時 RESEND_API_KEY 為必填',
       });
     }
   });

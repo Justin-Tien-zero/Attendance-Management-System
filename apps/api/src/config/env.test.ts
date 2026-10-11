@@ -121,3 +121,46 @@ describe('loadEnv', () => {
     expect(() => loadEnv(parsed as NodeJS.ProcessEnv)).not.toThrow();
   });
 });
+
+describe('寄信管道的條件必填', () => {
+  it('預設採用 smtp 並套用逾時預設值', () => {
+    const env = loadEnv(validEnv());
+    expect(env.MAIL_PROVIDER).toBe('smtp');
+    expect(env.MAIL_TIMEOUT_MS).toBe(10_000);
+  });
+
+  it('選 smtp 但缺 SMTP_HOST 時拋出錯誤並指出變數名稱', () => {
+    expect(() => loadEnv(validEnv({ SMTP_HOST: undefined }))).toThrow(EnvValidationError);
+    try {
+      loadEnv(validEnv({ SMTP_HOST: undefined }));
+    } catch (error) {
+      const issues = (error as EnvValidationError).issues;
+      expect(issues.map((i) => i.variable)).toContain('SMTP_HOST');
+    }
+  });
+
+  it('選 resend 但缺金鑰時拋出錯誤並指出變數名稱', () => {
+    const source = validEnv({ MAIL_PROVIDER: 'resend', SMTP_HOST: undefined });
+    expect(() => loadEnv(source)).toThrow(EnvValidationError);
+    try {
+      loadEnv(source);
+    } catch (error) {
+      const issues = (error as EnvValidationError).issues;
+      expect(issues.map((i) => i.variable)).toContain('RESEND_API_KEY');
+    }
+  });
+
+  it('選 resend 時不再要求 SMTP_HOST', () => {
+    // SMTP 的設定在改用 HTTP 管道後不該繼續阻擋啟動
+    const env = loadEnv(
+      validEnv({ MAIL_PROVIDER: 'resend', RESEND_API_KEY: 're_test_key', SMTP_HOST: undefined }),
+    );
+    expect(env.MAIL_PROVIDER).toBe('resend');
+    expect(env.RESEND_API_KEY).toBe('re_test_key');
+    expect(env.SMTP_HOST).toBeUndefined();
+  });
+
+  it('逾時超出合理範圍時被拒絕', () => {
+    expect(() => loadEnv(validEnv({ MAIL_TIMEOUT_MS: '0' }))).toThrow(EnvValidationError);
+  });
+});

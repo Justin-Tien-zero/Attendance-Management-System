@@ -1,3 +1,4 @@
+import { dispatch } from '../mail/dispatch';
 import {
   AuditAction,
   DeputyStatus,
@@ -50,7 +51,7 @@ export async function sendDeputyInvitation(
   });
   if (!r?.deputy) return;
   const locale = r.deputy.locale as Locale;
-  await mailer.send({
+  dispatch(mailer, {
     to: r.deputy.email,
     locale,
     template: 'deputy_invitation',
@@ -132,7 +133,7 @@ export function createDeputyRouter({ prisma, env, mailer }: DeputyRouterDeps): R
       });
 
       const locale = r.user.locale as Locale;
-      await mailer.send({
+      dispatch(mailer, {
         to: r.user.email,
         locale,
         template: 'deputy_response',

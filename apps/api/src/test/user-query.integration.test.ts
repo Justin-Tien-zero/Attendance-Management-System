@@ -249,8 +249,19 @@ describe('寄信失敗不回滾業務操作', () => {
         hireDate: '2026-03-01',
       });
 
-    // 請求本身因寄信例外而失敗，但使用者已在交易中提交，必須保留
-    expect(res.status).toBe(500);
+    /*
+     * 寄信在背景進行，因此管道完全失效也不影響這個請求：建立成功就回 201。
+     *
+     * 這條斷言從 500 改為 201 是規格變更的結果，不是為了讓測試通過而放寬。
+     * 舊行為（寄信拋例外 → 請求 500）正是「後端其實成功、前端說失敗」的來源：
+     * 使用者已經建立，畫面卻報錯，管理者會重送而撞上電子郵件重複。
+     */
+    expect(res.status).toBe(201);
+    // 不得宣稱寄送成功——此刻郵件才剛排入背景寄送
+    expect(res.body.emailDelivery).toEqual({ status: 'queued' });
+    // 回應絕不含一次性密碼
+    expect(JSON.stringify(res.body)).not.toContain('temporaryPassword');
+
     const created = await prisma.user.findUnique({ where: { email: 'persists@example.com' } });
     expect(created).not.toBeNull();
     expect(created?.mustChangePassword).toBe(true);

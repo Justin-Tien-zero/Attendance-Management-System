@@ -1,3 +1,4 @@
+import { dispatch } from '../mail/dispatch';
 import {
   ErrorCode,
   changePasswordSchema,
@@ -169,7 +170,7 @@ export function createAuthRouter({ prisma, env, mailer }: AuthRouterDeps): Route
           },
         });
 
-        await mailer.send({
+        dispatch(mailer, {
           to: user.email,
           locale: user.locale as Locale,
           template: 'password_reset',

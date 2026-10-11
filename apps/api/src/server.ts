@@ -3,7 +3,7 @@ import { EnvValidationError, loadEnv, type Env } from './config/env';
 import { createLogger } from './lib/logger';
 import { getPrisma } from './lib/prisma';
 import { scheduleBalanceMaintenance } from './modules/balance/maintenance.job';
-import { SmtpMailer } from './modules/mail/mailer';
+import { createMailer } from './modules/mail/create-mailer';
 
 /**
  * API 進入點。
@@ -27,7 +27,7 @@ function bootstrap(): void {
   const env = loadEnvOrExit();
   const logger = createLogger(env);
   const prisma = getPrisma();
-  const mailer = new SmtpMailer({ prisma, env, logger });
+  const mailer = createMailer({ prisma, env, logger });
   const app = createApp({ env, logger, prisma, mailer });
 
   const stopScheduler = scheduleBalanceMaintenance(prisma, env, logger);

@@ -1,3 +1,4 @@
+import { dispatch } from '../mail/dispatch';
 import {
   AuditAction,
   ErrorCode,
@@ -227,7 +228,7 @@ export function createUserRouter({ prisma, env, mailer }: UserRouterDeps): Route
       });
 
       // 交易已提交，寄信失敗不影響使用者的建立
-      await mailer.send({
+      dispatch(mailer, {
         to: user.email,
         locale: user.locale as Locale,
         template: 'account_credentials',
@@ -239,16 +240,16 @@ export function createUserRouter({ prisma, env, mailer }: UserRouterDeps): Route
         },
       });
 
-      const delivery = await prisma.emailLog.findFirst({
-        where: { recipient: user.email, template: 'account_credentials' },
-        orderBy: { createdAt: 'desc' },
-        select: { status: true, errorMessage: true },
-      });
-
-      // 回應絕不含一次性密碼
+      /*
+       * 回應絕不含一次性密碼。
+       *
+       * emailDelivery 只能回答 queued：郵件在背景寄送，此刻尚未有結果，
+       * 回讀寄送紀錄必然是競態。宣稱 sent 而其實失敗，比不說更糟——
+       * 管理者會以為對方收到了密碼。實際結果由寄送紀錄頁面承擔。
+       */
       res.status(201).json({
         user: toUserDetail(user),
-        emailDelivery: delivery ?? { status: 'sent', errorMessage: null },
+        emailDelivery: { status: 'queued' },
       });
     }),
   );
@@ -301,7 +302,7 @@ export function createUserRouter({ prisma, env, mailer }: UserRouterDeps): Route
 
       await revokeAllSessions(prisma, id);
 
-      await mailer.send({
+      dispatch(mailer, {
         to: user.email,
         locale: user.locale as Locale,
         template: 'account_credentials',

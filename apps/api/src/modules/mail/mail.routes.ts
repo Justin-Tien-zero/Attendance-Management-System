@@ -107,6 +107,13 @@ export function createMailRouter({ prisma, env, mailer }: MailRouterDeps): Route
         });
       }
 
+      /*
+       * 這裡刻意維持 await，不改用 dispatch()。
+       *
+       * 其餘呼叫端都改為背景寄送，因為寄信不該決定業務操作的回應速度。
+       * 但管理者按下「重新寄送」的唯一目的就是得知「這一次寄出去了沒有」——
+       * 不等待結果就沒有東西可以回報，這個端點會退化成一個按了沒反應的按鈕。
+       */
       await mailer.send({
         to: log.recipient,
         locale: log.locale as Locale,

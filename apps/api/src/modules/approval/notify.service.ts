@@ -1,3 +1,4 @@
+import { dispatch } from '../mail/dispatch';
 import { RequestStatus, RequestType, type Locale } from '@ams/shared';
 import type { PrismaClient } from '@prisma/client';
 import type { Env } from '../../config/env';
@@ -110,7 +111,7 @@ export async function notifyPendingApprover(
   if (!summary || !approver) return;
   const locale = approver.locale as Locale;
 
-  await mailer.send({
+  dispatch(mailer, {
     to: approver.email,
     locale,
     template: 'approval_pending',
@@ -160,7 +161,7 @@ export async function notifyAfterAction(
   };
 
   if (result.requestStatus === RequestStatus.APPROVED) {
-    await mailer.send({
+    dispatch(mailer, {
       to: summary.requesterEmail,
       locale,
       template: 'approval_approved',
@@ -169,7 +170,7 @@ export async function notifyAfterAction(
       relatedRequestId: result.requestId,
     });
   } else if (result.requestStatus === RequestStatus.REJECTED) {
-    await mailer.send({
+    dispatch(mailer, {
       to: summary.requesterEmail,
       locale,
       template: 'approval_rejected',

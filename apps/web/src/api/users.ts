@@ -23,10 +23,9 @@ export const usersApi = {
   get: (id: string) => api.get<{ user: UserDetail }>('/api/users/' + id).then((r) => r.data.user),
   create: (input: CreateUserInput) =>
     api
-      .post<{ user: UserDetail; emailDelivery: { status: string; errorMessage: string | null } }>(
-        '/api/users',
-        input,
-      )
+      // 寄信在背景進行，建立當下還沒有結果，因此只會是 queued。
+      // 實際成敗由寄送紀錄頁面承擔
+      .post<{ user: UserDetail; emailDelivery: { status: 'queued' } }>('/api/users', input)
       .then((r) => r.data),
   update: (id: string, input: UpdateUserInput) =>
     api.patch<{ user: UserDetail }>('/api/users/' + id, input).then((r) => r.data.user),

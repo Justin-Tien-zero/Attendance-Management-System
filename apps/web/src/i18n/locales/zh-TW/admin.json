@@ -3,8 +3,7 @@
     "title": "使用者管理",
     "create": "新增使用者",
     "edit": "編輯使用者",
-    "createdHint": "已建立並寄出含一次性密碼的通知信",
-    "emailFailed": "使用者已建立，但通知信寄送失敗，可稍後重新寄送",
+    "createdHint": "使用者已建立",
     "resendCredentials": "重送一次性密碼",
     "resent": "已重新寄出",
     "changeStatus": "變更狀態",
@@ -16,7 +15,8 @@
     "transferApprovals": "待簽件轉給",
     "mustChangePassword": "尚未完成首次改密碼",
     "setPath": "客製化簽核路徑",
-    "setPathFor": "「{{name}}」的客製化簽核路徑"
+    "setPathFor": "「{{name}}」的客製化簽核路徑",
+    "emailQueued": "一次性密碼信已排入寄送。實際寄送結果請至「寄送紀錄」查詢；若失敗可於該頁重新寄送。"
   },
   "departments": {
     "title": "部門管理",
