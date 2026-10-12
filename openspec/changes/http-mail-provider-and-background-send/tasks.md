@@ -58,6 +58,6 @@
 - [x] 6.2 本機以 `MAIL_PROVIDER=smtp` 啟動，確認 Mailpit 仍收得到信，開發環境行為未改變
 - [x] 6.3 本機以生產映像驗證阻塞問題已解除：將 `SMTP_HOST` 指向一個不可達的位址，
       送出一張假單，確認**回應在一秒內返回且單據建立成功**，寄送紀錄稍後標示為失敗
-- [ ] 6.4 正式環境新增 `MAIL_PROVIDER=resend` 與 `RESEND_API_KEY` 後重新部署，
+- [x] 6.4 正式環境新增 `MAIL_PROVIDER=resend` 與 `RESEND_API_KEY` 後重新部署，
       新增一位使用者（收件者為 Resend 帳號已驗證的信箱），確認確實收到一次性密碼信
 - [x] 6.5 執行 `openspec validate --strict http-mail-provider-and-background-send`
