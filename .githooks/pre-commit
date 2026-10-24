@@ -1,0 +1,50 @@
+#!/bin/sh
+# ============================================================================
+# pre-commit：攔截不該進版控的檔案。
+#
+# .gitignore 擋得住 `git add .`，但擋不住 `git add -f`，也擋不住
+# 「檔案剛好不符合任何忽略樣式」這種情況。這個 hook 是最後一道防線：
+# 它檢查的是**暫存區的實際內容**，而不是忽略樣式。
+#
+# 為什麼值得多這一道：公司文件與金鑰一旦 push 上去，之後刪檔也沒用——
+# 內容會永遠留在 commit 歷史裡，要清除得改寫歷史並強制推送。
+# 在 commit 前擋下來，成本是零。
+#
+# 安裝：git config core.hooksPath .githooks
+# ============================================================================
+
+# core.quotepath=false 讓非 ASCII 檔名以原樣輸出。預設會被轉成 \345\215...
+# 的八進位轉義並加上引號，導致下面的路徑比對完全失效。
+staged=$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMR)
+
+[ -z "$staged" ] && exit 0
+
+blocked=$(
+  printf '%s\n' "$staged" | grep -Ei \
+    -e '^private/' \
+    -e '\.(docx?|xlsx?|pptx?|pdf|odt|ods)$' \
+    -e '^\.env$' \
+    -e '^\.env\.' \
+  | grep -v -E '^\.env\.example$'
+)
+
+[ -z "$blocked" ] && exit 0
+
+echo ""
+echo "✖ commit 已中止：下列檔案不應進入版本控制"
+echo ""
+printf '%s\n' "$blocked" | sed 's/^/    /'
+echo ""
+echo "  原因："
+echo "    private/      公司內部文件與 RAG 來源資料"
+echo "    辦公文件       .docx/.xlsx/.pdf 等，通常含營業資訊或個人資料"
+echo "    .env          含資料庫密碼、JWT 金鑰與 SMTP 憑證"
+echo ""
+echo "  請先從暫存區移除："
+echo "    git restore --staged <檔案>"
+echo ""
+echo "  確實需要納入版控時（例如測試用的樣本檔），以 --no-verify 明確表態。"
+echo "  但請先確認該檔案不含任何機密——推上去之後，刪檔無法清除歷史。"
+echo ""
+
+exit 1
