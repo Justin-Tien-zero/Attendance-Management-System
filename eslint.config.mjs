@@ -43,6 +43,9 @@ export default tseslint.config(
       '**/seed-demo.ts',
       '**/scripts/**',
       '**/test/**',
+      // 命令列工具：解析報告就是它的輸出，console 是正當用途
+      'packages/handbook-ingest/src/cli.ts',
+      'packages/handbook-ingest/src/review.ts',
     ],
     rules: {
       'no-console': 'off',

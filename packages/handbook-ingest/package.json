@@ -1,0 +1,19 @@
+{
+  "name": "@ams/handbook-ingest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "員工手冊（中英對照 .docx）的解析與切塊，供 RAG 使用",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "parse": "tsx src/cli.ts",
+    "review": "tsx src/review.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^4.1.11"
+  }
+}
