@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { loadTestEnv } from './load-env';
 
 /**
  * 整合測試的資料庫生命週期工具。
@@ -12,6 +13,8 @@ let client: PrismaClient | null = null;
 /** 取得測試資料庫連線。同一個行程內共用單一連線。 */
 export function getTestPrisma(): PrismaClient {
   if (client) return client;
+
+  loadTestEnv();
 
   const url = process.env.TEST_DATABASE_URL;
   if (!url) {

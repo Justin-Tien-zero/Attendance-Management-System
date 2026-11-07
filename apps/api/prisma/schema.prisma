@@ -708,3 +708,64 @@ model SystemSettings {
 
   @@map("system_settings")
 }
+
+/// 手冊語料的一次匯入。
+///
+/// 匯入以「新版本取代舊版本」進行：全部區塊寫入成功後才把本列標記為啟用。
+/// 清空後重寫的作法在任一步失敗時會讓系統沒有語料可用，而匯入要呼叫外部的
+/// 嵌入服務、失敗機率不低。
+model HandbookCorpus {
+  id String @id @default(uuid()) @db.Uuid
+
+  /// 區塊數量。與匯入時間一併顯示於介面，讓人看得出問答依據的是哪一次匯入
+  chunkCount Int @map("chunk_count")
+  /// 產生向量所用的模型。換模型後舊向量不可與新向量混用，必須整批重建
+  embeddingModel String @map("embedding_model") @db.VarChar(100)
+  /// 向量維度。與模型一併記錄，載入時可據以檢查資料是否與程式預期相符
+  dimensions Int
+
+  /// 是否為問答實際使用的版本。未完成的匯入不得啟用
+  isActive Boolean @default(false) @map("is_active")
+
+  importedAt DateTime @default(now()) @map("imported_at") @db.Timestamptz(3)
+
+  chunks HandbookChunk[]
+
+  @@index([isActive])
+  @@map("handbook_corpora")
+}
+
+/// 語料中的一個可檢索區塊。
+///
+/// 中英內容與其向量分開儲存：檢索時依問句語言比對對應語言的向量，
+/// 但送進生成的脈絡包含兩側——部分區塊的中文側單薄（數值表格缺中譯），
+/// 只送中文側會讓中文問句拿到一塊沒有答案的內容。
+model HandbookChunk {
+  id       String @id @default(uuid()) @db.Uuid
+  corpusId String @map("corpus_id") @db.Uuid
+
+  /// 在該次匯入中的順序，用於回溯原文
+  position Int
+
+  chapter    String @db.VarChar(200)
+  sectionEn  String @map("section_en") @db.VarChar(300)
+  sectionZh  String @map("section_zh") @db.VarChar(300)
+
+  contentEn String @map("content_en")
+  contentZh String @map("content_zh")
+
+  /// 兩種語言的向量，以 Float32 序列化後存放。
+  /// 不使用 pgvector：語料僅數百區塊，全量不到 2 MB，載入記憶體比對是微秒等級，
+  /// 而部署平台的基礎 Postgres 不保證裝有該擴充
+  embeddingEn Bytes @map("embedding_en")
+  embeddingZh Bytes @map("embedding_zh")
+
+  /// 中文側單薄，其中文向量已併入英文內容。下游據此知道中文答案需即席翻譯
+  zhThin Boolean @default(false) @map("zh_thin")
+
+  corpus HandbookCorpus @relation(fields: [corpusId], references: [id], onDelete: Cascade)
+
+  @@unique([corpusId, position])
+  @@index([corpusId])
+  @@map("handbook_chunks")
+}

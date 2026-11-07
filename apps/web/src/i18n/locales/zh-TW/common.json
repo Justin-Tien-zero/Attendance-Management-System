@@ -27,7 +27,8 @@
     "emailLogs": "寄送紀錄",
     "profile": "個人設定",
     "logout": "登出",
-    "missingPunches": "補卡"
+    "missingPunches": "補卡",
+    "handbook": "手冊查詢"
   },
   "action": {
     "submit": "送出",

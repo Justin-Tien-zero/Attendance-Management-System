@@ -47,6 +47,7 @@ export function AppLayout() {
       { to: '/approvals', icon: 'sign', label: t('nav.approvals'), badge: pendingCount.data ?? 0 },
       { to: '/deputies', icon: 'deputy', label: t('nav.deputies') },
       { to: '/reports', icon: 'report', label: t('nav.reports') },
+      { to: '/handbook', icon: 'ask', label: t('nav.handbook') },
     ];
 
     // 「主管」不是角色而是由下屬關係推導，因此看 isManager 而非 role

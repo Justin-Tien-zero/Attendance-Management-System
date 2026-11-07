@@ -8,6 +8,7 @@ import pinoHttp from 'pino-http';
 import type { Env } from './config/env';
 import { createLogger, type Logger } from './lib/logger';
 import { getPrisma } from './lib/prisma';
+import type { HandbookPorts } from './modules/handbook/create-ports';
 import type { MailPort } from './modules/mail/mail-port';
 import { errorHandler, notFoundHandler } from './middleware/error';
 import { createApiRouter } from './routes';
@@ -17,6 +18,8 @@ export interface AppDeps {
   logger?: Logger;
   prisma?: PrismaClient;
   mailer: MailPort;
+  /** 手冊問答的外部服務。未提供時依環境變數建立 */
+  handbookPorts?: HandbookPorts | null;
 }
 
 /**
@@ -30,6 +33,7 @@ export function createApp({
   logger = createLogger(env),
   prisma = getPrisma(),
   mailer,
+  handbookPorts,
 }: AppDeps): Express {
   const app = express();
 
@@ -65,7 +69,7 @@ export function createApp({
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
   app.use(cookieParser());
 
-  app.use('/api', createApiRouter({ env, logger, prisma, mailer }));
+  app.use('/api', createApiRouter({ env, logger, prisma, mailer, handbookPorts }));
 
   // 單一服務模式：同一個 Express 也供應前端。必須掛在 /api 之後，
   // 否則不存在的 API 端點會回傳 index.html，破壞 { error: { code } } 的錯誤契約

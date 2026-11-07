@@ -106,5 +106,8 @@
     "duplicate": "已存在"
   },
   "department_manager_inactive": "指定的部門主管非在職狀態",
-  "approval_path_duplicate_department": "同一條簽核路徑不可重複指定同一個部門"
+  "approval_path_duplicate_department": "同一條簽核路徑不可重複指定同一個部門",
+  "handbook_corpus_not_ready": "手冊內容尚未匯入，問答功能暫時無法使用",
+  "handbook_question_too_long": "問題太長了，請縮短至 {{maxLength}} 字以內",
+  "handbook_service_unavailable": "問答服務暫時無法使用，請稍後再試"
 }

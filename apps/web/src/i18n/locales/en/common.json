@@ -27,7 +27,8 @@
     "emailLogs": "Email logs",
     "profile": "Profile",
     "logout": "Sign out",
-    "missingPunches": "Corrections"
+    "missingPunches": "Corrections",
+    "handbook": "Handbook"
   },
   "action": {
     "submit": "Submit",

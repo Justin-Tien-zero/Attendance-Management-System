@@ -88,6 +88,22 @@ const SURFACES = [
     settle: 2000,
   },
   {
+    name: '手冊查詢（含停用的查詢欄與超長提示）',
+    path: '/handbook',
+    settle: 2000,
+    // 字數提示在超出上限時才換成警示色，靜止的頁面看不到那個狀態
+    reveal: async (page) => {
+      const field = page.locator('.wb-ask-field');
+      if ((await field.count()) === 0) return false;
+      await field.first().evaluate((el) => {
+        el.removeAttribute('disabled');
+      });
+      await field.first().fill('假'.repeat(520));
+      await page.waitForTimeout(500);
+      return (await page.locator('.wb-ask-count[data-over="true"]').count()) > 0;
+    },
+  },
+  {
     name: '寄送紀錄（含停用的重送按鈕）',
     path: '/admin/email-logs',
     settle: 2000,

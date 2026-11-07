@@ -350,7 +350,8 @@ export type IconName =
   | 'admin'
   | 'punch'
   | 'add'
-  | 'arrow';
+  | 'arrow'
+  | 'ask';
 
 const ICON_PATHS: Record<IconName, ReactNode> = {
   watch: (
@@ -405,6 +406,13 @@ const ICON_PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M5 5h14v14H5z" />
       <path d="M9 9h6v6H9z" />
+    </>
+  ),
+  ask: (
+    <>
+      <path d="M5 4h14v16H5z" />
+      <path d="M9 4v16" />
+      <path d="M12.5 10.5a1.8 1.8 0 1 1 2.4 1.7v1.3M14.9 16v.6" />
     </>
   ),
   add: (

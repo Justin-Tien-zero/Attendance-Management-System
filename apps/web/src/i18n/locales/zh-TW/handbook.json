@@ -1,0 +1,16 @@
+{
+  "title": "手冊查詢",
+  "lede": "以自己的語言提問，回答一律出自員工手冊。",
+  "questionLabel": "問題",
+  "placeholder": "例如：病假連續三天以上要附什麼證明？",
+  "ask": "查詢",
+  "asking": "查詢中",
+  "answerLabel": "答案",
+  "sourcesLabel": "依據",
+  "notCovered": "手冊未載",
+  "notCoveredHint": "手冊中找不到這項規定。若確有需要，請洽人資。",
+  "corpus": "依據 {{importedAt}} 匯入的 {{count}} 條手冊內容",
+  "notReady": "手冊內容尚未匯入，目前無法查詢。",
+  "empty": "尚未提問。",
+  "lengthHint": "{{current}} / {{max}} 字"
+}

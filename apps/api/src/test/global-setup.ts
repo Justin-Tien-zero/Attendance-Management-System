@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { assertNotDevelopmentDatabase } from './db';
+import { loadTestEnv } from './load-env';
 
 /**
  * 整合測試的全域前置作業：在測試資料庫上套用最新的資料庫結構。
@@ -12,6 +13,8 @@ import { assertNotDevelopmentDatabase } from './db';
  * 也避免將參數交給 shell 拼接。
  */
 export default function setup(): void {
+  loadTestEnv();
+
   const url = process.env.TEST_DATABASE_URL;
   if (!url) {
     throw new Error('整合測試需要 TEST_DATABASE_URL，請於 .env 設定後再執行 test:integration');

@@ -118,6 +118,39 @@ export const envSchema = z
       )
       .pipe(z.array(z.string()).min(1, 'UPLOAD_ALLOWED_MIME_TYPES 至少需一種類型')),
 
+    /*
+     * 手冊問答
+     *
+     * 與寄信管道同一套作法：供應商以明確的列舉選定，不以「有沒有金鑰」推測。
+     * 隱式判斷會讓金鑰變數名打錯時靜默退回另一條路，而「問答一直說服務不可用」
+     * 這種症狀查起來會指向網路或供應商，不會有人想到是變數名少了一個字母。
+     *
+     * `none` 表示不啟用問答：缺少金鑰時服務仍可啟動，只是該功能回報語料未就緒。
+     * 問答是附加功能，不該讓整個出缺勤系統因為它的設定缺漏而無法上線。
+     */
+    HANDBOOK_PROVIDER: z.enum(['none', 'openai']).default('none'),
+    /** HANDBOOK_PROVIDER=openai 時必填（嵌入服務） */
+    OPENAI_API_KEY: z.string().trim().optional(),
+    HANDBOOK_EMBEDDING_MODEL: nonEmpty('HANDBOOK_EMBEDDING_MODEL').default(
+      'text-embedding-3-small',
+    ),
+
+    /*
+     * 作答的供應商與嵌入分開設定。
+     *
+     * 兩者本來就是不同的工作：嵌入要的是穩定的向量空間，作答要的是指令遵循
+     * ——尤其是「手冊沒寫就說沒寫」。沒有理由強迫它們用同一家。
+     */
+    HANDBOOK_ANSWER_PROVIDER: z.enum(['openai', 'anthropic']).default('anthropic'),
+    /** HANDBOOK_ANSWER_PROVIDER=anthropic 時必填 */
+    ANTHROPIC_API_KEY: z.string().trim().optional(),
+    /** 留空時各供應商各自取用其預設模型 */
+    HANDBOOK_ANSWER_MODEL: z.string().trim().optional(),
+    /** 單次提問的等待上限。使用者在等結果，不能無限期等下去 */
+    HANDBOOK_TIMEOUT_MS: intIn(1000, 120_000).default(20_000),
+    /** 每次提問取回的區塊數 */
+    HANDBOOK_TOP_K: intIn(1, 20).default(5),
+
     // 匯出
     EXPORT_MAX_ROWS: intIn(1, 1_000_000).default(10_000),
 
@@ -155,6 +188,30 @@ export const envSchema = z
         path: ['RESEND_API_KEY'],
         message: 'MAIL_PROVIDER 為 resend 時 RESEND_API_KEY 為必填',
       });
+    }
+    if (value.HANDBOOK_PROVIDER === 'openai' && !value.OPENAI_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['OPENAI_API_KEY'],
+        message: 'HANDBOOK_PROVIDER 為 openai 時 OPENAI_API_KEY 為必填',
+      });
+    }
+    // 作答的金鑰只在問答啟用時才要求：HANDBOOK_PROVIDER=none 時整個功能關閉
+    if (value.HANDBOOK_PROVIDER !== 'none') {
+      if (value.HANDBOOK_ANSWER_PROVIDER === 'anthropic' && !value.ANTHROPIC_API_KEY) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['ANTHROPIC_API_KEY'],
+          message: 'HANDBOOK_ANSWER_PROVIDER 為 anthropic 時 ANTHROPIC_API_KEY 為必填',
+        });
+      }
+      if (value.HANDBOOK_ANSWER_PROVIDER === 'openai' && !value.OPENAI_API_KEY) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['OPENAI_API_KEY'],
+          message: 'HANDBOOK_ANSWER_PROVIDER 為 openai 時 OPENAI_API_KEY 為必填',
+        });
+      }
     }
   });
 

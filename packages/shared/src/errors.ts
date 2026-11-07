@@ -206,6 +206,14 @@ export const ErrorCode = {
   DATE_RANGE_TOO_LONG: 'date_range_too_long',
   /** 匯出筆數超過上限，params 含 maxRows 與 actualRows */
   EXPORT_TOO_MANY_ROWS: 'export_too_many_rows',
+
+  // --- 手冊問答 -----------------------------------------------------------
+  /** 尚未匯入任何手冊語料，無法作答。不得以空語料勉強回應 */
+  HANDBOOK_CORPUS_NOT_READY: 'handbook_corpus_not_ready',
+  /** 問句超過長度上限，params.maxLength 為允許的最大字數、params.length 為實際字數 */
+  HANDBOOK_QUESTION_TOO_LONG: 'handbook_question_too_long',
+  /** 外部的嵌入或生成服務失敗或逾時。此失敗不影響系統其他功能 */
+  HANDBOOK_SERVICE_UNAVAILABLE: 'handbook_service_unavailable',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

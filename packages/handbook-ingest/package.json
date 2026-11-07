@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "parse": "tsx src/cli.ts",
-    "review": "tsx src/review.ts"
+    "review": "tsx src/review.ts",
+    "chunk": "tsx src/chunk-cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

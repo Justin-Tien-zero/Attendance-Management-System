@@ -9,3 +9,4 @@ export * from './approval';
 export * from './report';
 export * from './settings';
 export * from './dashboard';
+export * from './handbook';

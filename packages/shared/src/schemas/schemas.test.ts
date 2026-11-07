@@ -14,6 +14,9 @@ import {
   approvalFlowRuleSchema,
   approveSchema,
   booleanQuerySchema,
+  detectQuestionLanguage,
+  handbookAskSchema,
+  HANDBOOK_QUESTION_MAX_LENGTH,
   changePasswordSchema,
   createLeaveRequestForUserSchema,
   createMissingPunchRequestSchema,
@@ -736,5 +739,42 @@ describe('booleanQuerySchema', () => {
 
   it('拒絕無法判定的字串，而不是悄悄當成 true', () => {
     expect(() => booleanQuerySchema.parse('maybe')).toThrow();
+  });
+});
+
+describe('detectQuestionLanguage', () => {
+  it('含中文字即視為中文問句', () => {
+    expect(detectQuestionLanguage('病假要什麼證明？')).toBe('zh-TW');
+    expect(detectQuestionLanguage('ESIC 的給付範圍？')).toBe('zh-TW');
+  });
+
+  it('純英文問句視為英文', () => {
+    expect(detectQuestionLanguage('What proof is needed for sick leave?')).toBe('en');
+    expect(detectQuestionLanguage('Is the LWF deducted in December?')).toBe('en');
+  });
+
+  it('依問句而非介面語系判定', () => {
+    // 同一位使用者可能以英文問法規用語、以中文問日常規定
+    expect(detectQuestionLanguage('How is gratuity calculated?')).toBe('en');
+    expect(detectQuestionLanguage('離職慰勞金怎麼算？')).toBe('zh-TW');
+  });
+
+  it('數字與標點不影響判定', () => {
+    expect(detectQuestionLanguage('2,50,001 to 5,00,000?')).toBe('en');
+  });
+});
+
+describe('handbookAskSchema', () => {
+  it('超長問句被擋下', () => {
+    const tooLong = '假'.repeat(HANDBOOK_QUESTION_MAX_LENGTH + 1);
+    expect(handbookAskSchema.safeParse({ question: tooLong }).success).toBe(false);
+    // 上限本身仍然可用，避免把邊界寫成「必須少於上限」
+    expect(
+      handbookAskSchema.safeParse({ question: '假'.repeat(HANDBOOK_QUESTION_MAX_LENGTH) }).success,
+    ).toBe(true);
+  });
+
+  it('空白問句被擋下', () => {
+    expect(handbookAskSchema.safeParse({ question: '   ' }).success).toBe(false);
   });
 });

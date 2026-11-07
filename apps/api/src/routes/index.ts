@@ -14,6 +14,8 @@ import { createScheduleRouter } from '../modules/calendar/schedule.routes';
 import { createDashboardRouter } from '../modules/dashboard/dashboard.routes';
 import { createDepartmentRouter } from '../modules/departments/department.routes';
 import { createDeputyRouter } from '../modules/deputy/deputy.routes';
+import type { HandbookPorts } from '../modules/handbook/create-ports';
+import { createHandbookRouter } from '../modules/handbook/handbook.routes';
 import type { MailPort } from '../modules/mail/mail-port';
 import { createAttachmentRouter } from '../modules/leave/attachment.routes';
 import { createLeaveRouter } from '../modules/leave/leave.routes';
@@ -28,6 +30,8 @@ export interface RouterDeps {
   logger: Logger;
   prisma: PrismaClient;
   mailer: MailPort;
+  /** 手冊問答的外部服務。未提供（undefined）時依環境變數建立，null 表示停用 */
+  handbookPorts?: HandbookPorts | null;
 }
 
 /**
@@ -59,6 +63,7 @@ export function createApiRouter(deps: RouterDeps): Router {
   router.use('/deputies', createDeputyRouter(deps));
   router.use('/reports', createReportRouter(deps));
   router.use('/settings', createSettingsRouter(deps));
+  router.use('/handbook', createHandbookRouter(deps));
 
   return router;
 }

@@ -164,3 +164,73 @@ describe('寄信管道的條件必填', () => {
     expect(() => loadEnv(validEnv({ MAIL_TIMEOUT_MS: '0' }))).toThrow(EnvValidationError);
   });
 });
+
+describe('手冊問答的條件必填', () => {
+  it('預設不啟用，且不要求任何金鑰', () => {
+    /*
+     * 問答是附加功能。缺少它的設定不該讓整個出缺勤系統無法啟動——
+     * 打卡與簽核不依賴它。
+     */
+    const env = loadEnv(validEnv());
+    expect(env.HANDBOOK_PROVIDER).toBe('none');
+    expect(env.HANDBOOK_TOP_K).toBe(5);
+    expect(env.HANDBOOK_TIMEOUT_MS).toBe(20_000);
+  });
+
+  it('選 openai 但缺金鑰時拋出錯誤並指出變數名稱', () => {
+    const source = validEnv({ HANDBOOK_PROVIDER: 'openai' });
+    expect(() => loadEnv(source)).toThrow(EnvValidationError);
+    try {
+      loadEnv(source);
+    } catch (error) {
+      expect((error as EnvValidationError).issues.map((i) => i.variable)).toContain(
+        'OPENAI_API_KEY',
+      );
+    }
+  });
+
+  it('啟用問答時，作答供應商的金鑰也成為必填', () => {
+    /*
+     * 嵌入與作答是兩個外部服務。只給嵌入的金鑰就啟動，會在使用者提問時
+     * 才發現作答沒有金鑰——設定缺漏應該在啟動階段就擋下。
+     */
+    const source = validEnv({ HANDBOOK_PROVIDER: 'openai', OPENAI_API_KEY: 'sk-test' });
+    expect(() => loadEnv(source)).toThrow(EnvValidationError);
+    try {
+      loadEnv(source);
+    } catch (error) {
+      expect((error as EnvValidationError).issues.map((i) => i.variable)).toContain(
+        'ANTHROPIC_API_KEY',
+      );
+    }
+  });
+
+  it('兩個供應商的金鑰齊備時解析成功，作答預設為 Claude', () => {
+    const env = loadEnv(
+      validEnv({
+        HANDBOOK_PROVIDER: 'openai',
+        OPENAI_API_KEY: 'sk-test',
+        ANTHROPIC_API_KEY: 'sk-ant-test',
+      }),
+    );
+    expect(env.HANDBOOK_PROVIDER).toBe('openai');
+    expect(env.HANDBOOK_ANSWER_PROVIDER).toBe('anthropic');
+    expect(env.HANDBOOK_EMBEDDING_MODEL).toBe('text-embedding-3-small');
+  });
+
+  it('作答可單獨切換為 openai，此時不要求 Anthropic 金鑰', () => {
+    const env = loadEnv(
+      validEnv({
+        HANDBOOK_PROVIDER: 'openai',
+        HANDBOOK_ANSWER_PROVIDER: 'openai',
+        OPENAI_API_KEY: 'sk-test',
+      }),
+    );
+    expect(env.HANDBOOK_ANSWER_PROVIDER).toBe('openai');
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+  });
+
+  it('取回區塊數超出合理範圍時被拒絕', () => {
+    expect(() => loadEnv(validEnv({ HANDBOOK_TOP_K: '0' }))).toThrow(EnvValidationError);
+  });
+});

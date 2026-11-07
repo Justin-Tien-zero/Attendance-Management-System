@@ -1757,3 +1757,114 @@ textarea.ant-input.ant-input::placeholder {
     flex-basis: 56px;
   }
 }
+
+/* --- 手冊查詢 ------------------------------------------------------------- */
+
+/*
+ * 一問一答的單頁。欄寬刻意收窄：答案是連續的散文，不是表格，
+ * 一行超過七十餘字母就會讀丟行。
+ */
+.wb-ask {
+  max-inline-size: 68ch;
+}
+
+.wb-ask-mast {
+  margin-block-end: calc(var(--u) * 4);
+}
+.wb-ask-lede {
+  margin: calc(var(--u) * 2) 0 0;
+  font-size: var(--t-body);
+}
+
+.wb-ask-query {
+  padding-block: calc(var(--u) * 5);
+  display: grid;
+  gap: calc(var(--u) * 2);
+}
+
+/* 問句欄是帳冊上的一條書寫線，不是一個框 */
+.wb-ask-field.ant-input,
+.wb-ask-field .ant-input {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule-strong);
+  border-radius: 0;
+  padding-inline: 0;
+  font-size: var(--t-head);
+  color: var(--ink);
+}
+.wb-ask-field.ant-input:focus,
+.wb-ask-field.ant-input-focused {
+  box-shadow: none;
+  border-bottom-width: 2px;
+}
+
+.wb-ask-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter);
+}
+.wb-ask-count {
+  font-size: var(--t-record);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* 超出上限用唯一的警示色，與逾期、駁回、缺卡同一套語彙 */
+.wb-ask-count[data-over='true'] {
+  color: var(--alert);
+}
+
+.wb-ask-sheet {
+  padding-block: calc(var(--u) * 6);
+  min-block-size: calc(var(--u) * 30);
+}
+
+.wb-ask-note {
+  margin: 0;
+  font-size: var(--t-body);
+}
+.wb-ask-note--alert {
+  color: var(--alert);
+}
+
+.wb-ask-answer > .wb-colhead {
+  margin: 0;
+  font-size: 0.6875rem;
+}
+
+/* 答案本身是這一頁唯一的大字，行距比列表寬 */
+.wb-ask-body {
+  margin: calc(var(--u) * 3) 0 0;
+  font-size: var(--t-head);
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+.wb-ask-hairline {
+  margin-block: calc(var(--u) * 6) calc(var(--u) * 4);
+}
+
+.wb-ask-sources {
+  margin: calc(var(--u) * 2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-record);
+}
+.wb-ask-sources li {
+  padding-block: calc(var(--u) * 2);
+  border-bottom: 1px solid var(--rule);
+}
+/* 末列不劃線：頁尾的出處欄自己帶一條，兩條並排會讀成一個空格子 */
+.wb-ask-sources li:last-child {
+  border-bottom: 0;
+}
+.wb-ask-sep {
+  padding-inline: calc(var(--u) * 2);
+  color: var(--ink-soft);
+}
+
+.wb-ask-imprint {
+  font-size: var(--t-record);
+  padding-block-start: calc(var(--u) * 4);
+  border-block-start: 1px solid var(--rule);
+}

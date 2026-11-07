@@ -362,12 +362,22 @@ export function buildUnits(
         const entry = chapters.get(normalise(pair.en)) ?? chapters.get(normalise(pair.zh));
         if (entry) chapterHits += 1;
 
-        if (entry?.level === 1 && entry.chapter) {
+        if (entry?.level === 0) {
+          /*
+           * 章：一律採用目錄登記的名稱，不用正文標題的字面。
+           *
+           * 同一章的正文標題可能是英文（Human Resources Policy），而它底下的小節
+           * 透過 entry.chapter 拿到的是中文（人力資源政策篇）。兩者混用會讓同一章
+           * 在輸出裡裂成兩個名字，檢索脈絡也跟著分裂。
+           */
+          sectionPath.length = 0;
+          sectionPath.push(entry.zh || entry.en);
+        } else if (entry?.level === 1 && entry.chapter) {
           // 小節：補上它在目錄裡登記的所屬章，讓章節路徑完整
           sectionPath.length = 0;
           sectionPath.push(entry.chapter, pair.en || pair.zh);
         } else {
-          const depth = entry ? 0 : Math.min(sectionPath.length, 1);
+          const depth = Math.min(sectionPath.length, 1);
           sectionPath.length = depth;
           sectionPath.push(pair.en || pair.zh);
         }

@@ -3,6 +3,7 @@ import type { Express } from 'express';
 import { createApp } from '../app';
 import type { Env } from '../config/env';
 import { createLogger } from '../lib/logger';
+import type { HandbookPorts } from '../modules/handbook/create-ports';
 import { RecordingMailer } from '../modules/mail/mailer';
 import { getTestPrisma } from './db';
 import { testEnv } from './env-fixture';
@@ -20,12 +21,15 @@ export interface TestApp {
   env: Env;
 }
 
-export function createTestApp(envOverrides: Partial<Record<string, string>> = {}): TestApp {
+export function createTestApp(
+  envOverrides: Partial<Record<string, string>> = {},
+  handbookPorts: HandbookPorts | null = null,
+): TestApp {
   const env = testEnv(envOverrides);
   const prisma = getTestPrisma();
   const mailer = new RecordingMailer();
   const logger = createLogger(env);
-  const app = createApp({ env, logger, prisma, mailer });
+  const app = createApp({ env, logger, prisma, mailer, handbookPorts });
   return { app, prisma, mailer, env };
 }
 

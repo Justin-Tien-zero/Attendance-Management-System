@@ -18,6 +18,7 @@ import { OvertimeListPage } from '../pages/overtime/OvertimeListPage';
 import { OvertimeDetailPage } from '../pages/overtime/OvertimeDetailPage';
 import { ApprovalsPage } from '../pages/approval/ApprovalsPage';
 import { DeputiesPage } from '../pages/deputy/DeputiesPage';
+import { HandbookPage } from '../pages/handbook/HandbookPage';
 import { ReportsPage } from '../pages/report/ReportsPage';
 import { UsersPage } from '../pages/admin/UsersPage';
 import { DepartmentsPage } from '../pages/admin/DepartmentsPage';
@@ -78,6 +79,7 @@ export const router = createBrowserRouter([
           { path: '/overtimes/:id', element: <OvertimeDetailPage /> },
           { path: '/approvals', element: <ApprovalsPage /> },
           { path: '/deputies', element: <DeputiesPage /> },
+          { path: '/handbook', element: <HandbookPage /> },
           { path: '/reports', element: <ReportsPage /> },
           { path: '/reports/:tab', element: <ReportsPage /> },
           { path: '/hr-dashboard', element: adminOrManager(<HrDashboardPage />) },

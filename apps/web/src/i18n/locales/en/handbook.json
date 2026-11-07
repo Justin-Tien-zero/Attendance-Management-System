@@ -1,0 +1,16 @@
+{
+  "title": "Handbook",
+  "lede": "Ask in your own language. Every answer comes from the employee handbook.",
+  "questionLabel": "Question",
+  "placeholder": "For example: what proof is needed for sick leave beyond three days?",
+  "ask": "Ask",
+  "asking": "Asking",
+  "answerLabel": "Answer",
+  "sourcesLabel": "Based on",
+  "notCovered": "Not in the handbook",
+  "notCoveredHint": "The handbook does not cover this. Please contact HR if you still need an answer.",
+  "corpus": "From {{count}} handbook passages imported on {{importedAt}}",
+  "notReady": "The handbook has not been imported yet, so it cannot be searched.",
+  "empty": "No question asked yet.",
+  "lengthHint": "{{current}} / {{max}} characters"
+}

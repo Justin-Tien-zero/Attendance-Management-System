@@ -106,5 +106,8 @@
     "duplicate": "Already exists"
   },
   "department_manager_inactive": "The selected department manager is not an active employee",
-  "approval_path_duplicate_department": "A department cannot appear twice in the same approval path"
+  "approval_path_duplicate_department": "A department cannot appear twice in the same approval path",
+  "handbook_corpus_not_ready": "The handbook has not been imported yet, so the assistant is unavailable.",
+  "handbook_question_too_long": "That question is too long. Please keep it under {{maxLength}} characters.",
+  "handbook_service_unavailable": "The assistant is temporarily unavailable. Please try again later."
 }
