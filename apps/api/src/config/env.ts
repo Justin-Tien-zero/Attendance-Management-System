@@ -128,12 +128,18 @@ export const envSchema = z
      * `none` 表示不啟用問答：缺少金鑰時服務仍可啟動，只是該功能回報語料未就緒。
      * 問答是附加功能，不該讓整個出缺勤系統因為它的設定缺漏而無法上線。
      */
-    HANDBOOK_PROVIDER: z.enum(['none', 'openai']).default('none'),
-    /** HANDBOOK_PROVIDER=openai 時必填（嵌入服務） */
+    HANDBOOK_PROVIDER: z.enum(['none', 'voyage', 'openai']).default('none'),
+    /** HANDBOOK_PROVIDER=voyage 時必填。MongoDB Atlas 的 model API key */
+    VOYAGE_API_KEY: z.string().trim().optional(),
+    /** HANDBOOK_PROVIDER 或 HANDBOOK_ANSWER_PROVIDER 為 openai 時必填 */
     OPENAI_API_KEY: z.string().trim().optional(),
-    HANDBOOK_EMBEDDING_MODEL: nonEmpty('HANDBOOK_EMBEDDING_MODEL').default(
-      'text-embedding-3-small',
-    ),
+    /**
+     * 留空時各供應商各自取用其預設模型。
+     *
+     * 不給跨供應商的共用預設值：text-embedding-3-small 送進 Voyage 只會換來一個
+     * 「模型不存在」，而那個錯誤不會讓人想到是預設值沒跟著供應商換。
+     */
+    HANDBOOK_EMBEDDING_MODEL: z.string().trim().optional(),
 
     /*
      * 作答的供應商與嵌入分開設定。
@@ -194,6 +200,13 @@ export const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ['OPENAI_API_KEY'],
         message: 'HANDBOOK_PROVIDER 為 openai 時 OPENAI_API_KEY 為必填',
+      });
+    }
+    if (value.HANDBOOK_PROVIDER === 'voyage' && !value.VOYAGE_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['VOYAGE_API_KEY'],
+        message: 'HANDBOOK_PROVIDER 為 voyage 時 VOYAGE_API_KEY 為必填',
       });
     }
     // 作答的金鑰只在問答啟用時才要求：HANDBOOK_PROVIDER=none 時整個功能關閉

@@ -2,6 +2,7 @@ import type { Env } from '../../config/env';
 import { assertNever } from '../../lib/exhaustive';
 import { AnthropicAnswer } from './anthropic-answer';
 import { OpenAiAnswer, OpenAiEmbedding } from './openai-ports';
+import { VoyageEmbedding } from './voyage-embedding';
 import type { AnswerPort, EmbeddingPort } from './ports';
 
 export interface HandbookPorts {
@@ -31,6 +32,8 @@ export function createHandbookPorts(env: Env): HandbookPorts | null {
   switch (env.HANDBOOK_PROVIDER) {
     case 'none':
       return null;
+    case 'voyage':
+      return { embedding: new VoyageEmbedding({ env }), answer: createAnswer(env) };
     case 'openai':
       return { embedding: new OpenAiEmbedding({ env }), answer: createAnswer(env) };
     default:

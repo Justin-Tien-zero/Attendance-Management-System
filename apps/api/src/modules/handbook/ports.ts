@@ -23,6 +23,15 @@ export class AnswerError extends Error {
   }
 }
 
+/**
+ * 這段文字的用途：要被檢索的內容，或是拿來檢索的問句。
+ *
+ * 部分供應商（Voyage）會依此在文字前加上不同的前綴再向量化，官方文件明確要求
+ * 不要省略——問句與內容的語意角色不同，用同一種表示法會損失檢索品質。
+ * 不支援這個區分的供應商忽略它即可，介面上仍然要求講清楚。
+ */
+export type EmbeddingKind = 'document' | 'query';
+
 export interface EmbeddingPort {
   /** 這個實作產生的向量所屬的模型名稱。與語料一併記錄，避免新舊向量混用 */
   readonly model: string;
@@ -31,9 +40,13 @@ export interface EmbeddingPort {
   /**
    * 把文字轉成向量。一次處理多筆以減少往返。
    *
+   * kind 必須與實際用途相符：匯入語料時是 document，使用者提問時是 query。
+   * 兩邊給錯會讓向量落在不同的表示空間，相似度仍然算得出來，但排序會變差
+   * ——沒有任何錯誤訊息，只有檢索品質悄悄下降。
+   *
    * @throws {EmbeddingError} 服務失敗或逾時
    */
-  embed(texts: string[]): Promise<Float32Array[]>;
+  embed(texts: string[], kind: EmbeddingKind): Promise<Float32Array[]>;
 }
 
 /** 送進生成的一段手冊內容。中英兩側都給，因為部分區塊的中文側單薄。 */

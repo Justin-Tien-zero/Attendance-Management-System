@@ -59,7 +59,10 @@ describe('OpenAiEmbedding', () => {
         { index: 0, embedding: [1, 0] },
       ],
     });
-    const vectors = await new OpenAiEmbedding({ env: env(), fetchImpl }).embed(['a', 'b']);
+    const vectors = await new OpenAiEmbedding({ env: env(), fetchImpl }).embed(
+      ['a', 'b'],
+      'document',
+    );
     expect(Array.from(vectors[0])).toEqual([1, 0]);
     expect(Array.from(vectors[1])).toEqual([0, 1]);
   });
@@ -67,7 +70,7 @@ describe('OpenAiEmbedding', () => {
   it('回傳數量與輸入不符時視為失敗', async () => {
     const fetchImpl = ok({ data: [{ index: 0, embedding: [1, 0] }] });
     await expect(
-      new OpenAiEmbedding({ env: env(), fetchImpl }).embed(['a', 'b']),
+      new OpenAiEmbedding({ env: env(), fetchImpl }).embed(['a', 'b'], 'document'),
     ).rejects.toBeInstanceOf(EmbeddingError);
   });
 
@@ -75,14 +78,14 @@ describe('OpenAiEmbedding', () => {
     const fetchImpl = vi.fn(
       async () => new Response('{"error":{"message":"invalid key"}}', { status: 401 }),
     ) as unknown as typeof fetch;
-    await expect(new OpenAiEmbedding({ env: env(), fetchImpl }).embed(['a'])).rejects.toThrow(
-      /401|invalid key/,
-    );
+    await expect(
+      new OpenAiEmbedding({ env: env(), fetchImpl }).embed(['a'], 'document'),
+    ).rejects.toThrow(/401|invalid key/);
   });
 
   it('空輸入不呼叫外部服務', async () => {
     const fetchImpl = ok({ data: [] });
-    expect(await new OpenAiEmbedding({ env: env(), fetchImpl }).embed([])).toEqual([]);
+    expect(await new OpenAiEmbedding({ env: env(), fetchImpl }).embed([], 'document')).toEqual([]);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

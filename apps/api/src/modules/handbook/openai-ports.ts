@@ -5,6 +5,7 @@ import {
   type AnswerPort,
   type AnswerRequest,
   type AnswerResult,
+  type EmbeddingKind,
   type EmbeddingPort,
 } from './ports';
 
@@ -17,6 +18,8 @@ import {
 
 const EMBEDDINGS_URL = 'https://api.openai.com/v1/embeddings';
 const CHAT_URL = 'https://api.openai.com/v1/chat/completions';
+
+const DEFAULT_EMBEDDING_MODEL = 'text-embedding-3-small';
 
 interface Deps {
   env: Env;
@@ -55,11 +58,12 @@ export class OpenAiEmbedding implements EmbeddingPort {
 
   constructor({ env, fetchImpl }: Deps) {
     this.env = env;
-    this.model = env.HANDBOOK_EMBEDDING_MODEL;
+    this.model = env.HANDBOOK_EMBEDDING_MODEL ?? DEFAULT_EMBEDDING_MODEL;
     this.fetchImpl = fetchImpl ?? fetch;
   }
 
-  async embed(texts: string[]): Promise<Float32Array[]> {
+  // OpenAI 的嵌入端點沒有內容／問句之分，參數收下但不使用
+  async embed(texts: string[], _kind: EmbeddingKind): Promise<Float32Array[]> {
     if (texts.length === 0) return [];
     try {
       const json = (await post(

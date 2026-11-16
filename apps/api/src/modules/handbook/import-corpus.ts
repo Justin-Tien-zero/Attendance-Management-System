@@ -67,8 +67,14 @@ export async function importCorpus({
        * 英文向量會對到中文內容，而那種錯誤不會有任何徵兆。
        */
       const [enVectors, zhVectors] = await Promise.all([
-        embedding.embed(batch.map((c) => c.embed.en)),
-        embedding.embed(batch.map((c) => c.embed.zh)),
+        embedding.embed(
+          batch.map((c) => c.embed.en),
+          'document',
+        ),
+        embedding.embed(
+          batch.map((c) => c.embed.zh),
+          'document',
+        ),
       ]);
 
       await prisma.handbookChunk.createMany({

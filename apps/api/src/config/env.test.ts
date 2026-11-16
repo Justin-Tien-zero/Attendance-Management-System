@@ -215,7 +215,32 @@ describe('手冊問答的條件必填', () => {
     );
     expect(env.HANDBOOK_PROVIDER).toBe('openai');
     expect(env.HANDBOOK_ANSWER_PROVIDER).toBe('anthropic');
-    expect(env.HANDBOOK_EMBEDDING_MODEL).toBe('text-embedding-3-small');
+    // 嵌入模型沒有跨供應商的共用預設值，由各實作自己決定
+    expect(env.HANDBOOK_EMBEDDING_MODEL).toBeUndefined();
+  });
+
+  it('選 voyage 但缺金鑰時拋出錯誤並指出變數名稱', () => {
+    const source = validEnv({ HANDBOOK_PROVIDER: 'voyage', ANTHROPIC_API_KEY: 'sk-ant-test' });
+    try {
+      loadEnv(source);
+      expect.unreachable('應該拋出');
+    } catch (error) {
+      expect((error as EnvValidationError).issues.map((i) => i.variable)).toContain(
+        'VOYAGE_API_KEY',
+      );
+    }
+  });
+
+  it('voyage 嵌入搭配 anthropic 作答時不要求 OpenAI 金鑰', () => {
+    const env = loadEnv(
+      validEnv({
+        HANDBOOK_PROVIDER: 'voyage',
+        VOYAGE_API_KEY: 'pa-test',
+        ANTHROPIC_API_KEY: 'sk-ant-test',
+      }),
+    );
+    expect(env.HANDBOOK_PROVIDER).toBe('voyage');
+    expect(env.OPENAI_API_KEY).toBeUndefined();
   });
 
   it('作答可單獨切換為 openai，此時不要求 Anthropic 金鑰', () => {

@@ -115,7 +115,8 @@ export class HandbookService {
 
   private async embedQuestion(ports: HandbookPorts, question: string): Promise<Float32Array> {
     try {
-      const [vector] = await ports.embedding.embed([question]);
+      // 問句用 query：與匯入語料時的 document 是不同的表示法
+      const [vector] = await ports.embedding.embed([question], 'query');
       if (!vector) throw new EmbeddingError('嵌入服務未回傳向量');
       return vector;
     } catch (error) {
