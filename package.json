@@ -36,7 +36,8 @@
     "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local apps/api/prisma/seed.ts",
     "db:seed:demo": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local apps/api/prisma/seed-demo.ts",
     "prisma:new": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/new-migration.mjs",
-    "handbook:import": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local apps/api/src/modules/handbook/import-cli.ts"
+    "handbook:import": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local apps/api/src/modules/handbook/import-cli.ts",
+    "handbook:eval": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local apps/api/src/modules/handbook/eval-cli.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
