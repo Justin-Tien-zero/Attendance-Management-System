@@ -3,6 +3,7 @@ import { createInterface } from 'node:readline/promises';
 import { PrismaClient } from '@prisma/client';
 import { loadEnv } from '../../config/env';
 import { createHandbookPorts } from './create-ports';
+import { BATCH_RETRY } from './voyage-embedding';
 import { importCorpus, type ImportChunk } from './import-corpus';
 
 /**
@@ -48,7 +49,8 @@ async function main(): Promise<void> {
 
   const chunks: ImportChunk[] = JSON.parse(readFileSync(file, 'utf8'));
   const env = loadEnv();
-  const ports = createHandbookPorts(env);
+  // 匯入是一次性作業：遇到限流就等，等幾分鐘換得完整的語料比失敗重來划算
+  const ports = createHandbookPorts(env, { embeddingRetry: BATCH_RETRY });
   if (!ports) {
     console.error('HANDBOOK_PROVIDER 為 none，沒有可用的嵌入服務。設定後再執行匯入。');
     process.exitCode = 1;

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Env } from '../../config/env';
 import { createHandbookPorts } from './create-ports';
 import { EmbeddingError } from './ports';
-import { VoyageEmbedding } from './voyage-embedding';
+import { BATCH_RETRY, INTERACTIVE_RETRY, VoyageEmbedding } from './voyage-embedding';
 
 const env = (overrides: Partial<Env> = {}): Env =>
   ({
@@ -101,5 +101,129 @@ describe('createHandbookPorts', () => {
     const ports = createHandbookPorts(env());
     expect(ports?.embedding).toBeInstanceOf(VoyageEmbedding);
     expect(ports?.embedding.dimensions).toBe(1024);
+  });
+});
+
+describe('限流與暫時性失敗的重試', () => {
+  /** 回傳一連串預定好的回應，並記錄每次等待的毫秒數。 */
+  function sequence(responses: Response[]) {
+    let call = 0;
+    const waits: number[] = [];
+    const fetchImpl = vi.fn(async () => responses[call++]) as unknown as typeof fetch;
+    const sleepImpl = async (ms: number) => {
+      waits.push(ms);
+    };
+    return { fetchImpl, sleepImpl, waits, calls: () => call };
+  }
+
+  const okBody = () =>
+    new Response(JSON.stringify({ data: [{ index: 0, embedding: [1, 0] }] }), { status: 200 });
+
+  const limited = (retryAfter?: string) =>
+    new Response('{"detail":"reduced rate limits of 3 RPM"}', {
+      status: 429,
+      headers: retryAfter ? { 'retry-after': retryAfter } : undefined,
+    });
+
+  it('429 之後重試並成功', async () => {
+    const seq = sequence([limited('1'), okBody()]);
+    const port = new VoyageEmbedding({ env: env(), ...seq });
+
+    const vectors = await port.embed(['a'], 'document');
+    expect(Array.from(vectors[0])).toEqual([1, 0]);
+    expect(seq.calls()).toBe(2);
+  });
+
+  it('聽 Retry-After 指定的秒數', async () => {
+    // 限流端比我們清楚還要多久才會放行
+    const seq = sequence([limited('2'), okBody()]);
+    await new VoyageEmbedding({
+      env: env(),
+      retry: { maxAttempts: 3, maxWaitMs: 60_000 },
+      ...seq,
+    }).embed(['a'], 'document');
+
+    expect(seq.waits).toEqual([2000]);
+  });
+
+  it('沒有 Retry-After 時退避時間遞增', async () => {
+    const seq = sequence([limited(), limited(), okBody()]);
+    await new VoyageEmbedding({
+      env: env(),
+      retry: { maxAttempts: 3, maxWaitMs: 60_000 },
+      ...seq,
+    }).embed(['a'], 'document');
+
+    expect(seq.waits).toHaveLength(2);
+    expect(seq.waits[1]).toBeGreaterThan(seq.waits[0]);
+  });
+
+  it('5xx 也重試', async () => {
+    const seq = sequence([new Response('boom', { status: 503 }), okBody()]);
+    await new VoyageEmbedding({ env: env(), ...seq }).embed(['a'], 'document');
+    expect(seq.calls()).toBe(2);
+  });
+
+  it('401 不重試——金鑰錯了再試幾次都是同一個錯', async () => {
+    const seq = sequence([new Response('{"detail":"invalid api key"}', { status: 401 })]);
+    await expect(
+      new VoyageEmbedding({ env: env(), ...seq }).embed(['a'], 'document'),
+    ).rejects.toThrow(/401/);
+    expect(seq.calls()).toBe(1);
+  });
+
+  it('400 不重試', async () => {
+    const seq = sequence([new Response('bad request', { status: 400 })]);
+    await expect(
+      new VoyageEmbedding({ env: env(), ...seq }).embed(['a'], 'document'),
+    ).rejects.toThrow(/400/);
+    expect(seq.calls()).toBe(1);
+  });
+
+  it('用盡嘗試次數後拋出最後一次的錯誤', async () => {
+    const seq = sequence([limited('1'), limited('1'), limited('1')]);
+    await expect(
+      new VoyageEmbedding({
+        env: env(),
+        retry: { maxAttempts: 3, maxWaitMs: 60_000 },
+        ...seq,
+      }).embed(['a'], 'document'),
+    ).rejects.toThrow(/429/);
+    expect(seq.calls()).toBe(3);
+  });
+
+  it('等待額度用盡時不再等，直接失敗', async () => {
+    /*
+     * 線上提問的額度只有幾秒。對方要我們等 60 秒時，與其讓使用者枯等，
+     * 不如立刻回報暫時不可用。
+     */
+    const seq = sequence([limited('60'), okBody()]);
+    await expect(
+      new VoyageEmbedding({
+        env: env(),
+        retry: { maxAttempts: 5, maxWaitMs: 5_000 },
+        ...seq,
+      }).embed(['a'], 'document'),
+    ).rejects.toThrow(/等待額度用盡/);
+    // 沒有真的等下去
+    expect(seq.waits).toEqual([]);
+    expect(seq.calls()).toBe(1);
+  });
+
+  it('重試失敗仍然是 EmbeddingError，不讓例外逸出', async () => {
+    const seq = sequence([limited('1'), limited('1')]);
+    await expect(
+      new VoyageEmbedding({
+        env: env(),
+        retry: { maxAttempts: 2, maxWaitMs: 60_000 },
+        ...seq,
+      }).embed(['a'], 'document'),
+    ).rejects.toBeInstanceOf(EmbeddingError);
+  });
+
+  it('預設額度偏保守，適合線上提問', () => {
+    // 匯入要的是 BATCH_RETRY，由匯入指令自己指定
+    expect(INTERACTIVE_RETRY.maxWaitMs).toBeLessThanOrEqual(10_000);
+    expect(BATCH_RETRY.maxWaitMs).toBeGreaterThan(INTERACTIVE_RETRY.maxWaitMs);
   });
 });
