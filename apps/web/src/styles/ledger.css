@@ -1868,3 +1868,9 @@ textarea.ant-input.ant-input::placeholder {
   padding-block-start: calc(var(--u) * 4);
   border-block-start: 1px solid var(--rule);
 }
+
+/* 只有管理者看得到的診斷說明，附在未就緒訊息下方 */
+.wb-ask-diagnosis {
+  margin-block-start: calc(var(--u) * 2);
+  font-size: var(--t-record);
+}

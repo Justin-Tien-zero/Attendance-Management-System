@@ -12,5 +12,9 @@
   "corpus": "From {{count}} handbook passages imported on {{importedAt}}",
   "notReady": "The handbook has not been imported yet, so it cannot be searched.",
   "empty": "No question asked yet.",
-  "lengthHint": "{{current}} / {{max}} characters"
+  "lengthHint": "{{current}} / {{max}} characters",
+  "notReadyReason": {
+    "provider_not_configured": "No assistant provider is configured. Set HANDBOOK_PROVIDER and its API key in the deployment environment.",
+    "corpus_not_imported": "The provider is configured, but the database holds no corpus. Run the import command."
+  }
 }

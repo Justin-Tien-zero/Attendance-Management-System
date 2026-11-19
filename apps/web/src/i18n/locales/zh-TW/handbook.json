@@ -12,5 +12,9 @@
   "corpus": "依據 {{importedAt}} 匯入的 {{count}} 條手冊內容",
   "notReady": "手冊內容尚未匯入，目前無法查詢。",
   "empty": "尚未提問。",
-  "lengthHint": "{{current}} / {{max}} 字"
+  "lengthHint": "{{current}} / {{max}} 字",
+  "notReadyReason": {
+    "provider_not_configured": "尚未設定問答服務的供應商。請在部署環境補上 HANDBOOK_PROVIDER 與對應的金鑰。",
+    "corpus_not_imported": "供應商已設定，但資料庫中沒有語料。請執行匯入指令。"
+  }
 }

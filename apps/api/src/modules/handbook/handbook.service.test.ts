@@ -221,4 +221,42 @@ describe('HandbookService.status', () => {
     // 對使用者而言答不了就是未就緒，不必區分是哪一端缺了設定
     expect(await serviceWith(null).status()).toEqual({ ready: false, corpus: null });
   });
+
+  it('一般使用者拿不到未就緒的原因', async () => {
+    /*
+     * 原因會洩漏部署狀態（有沒有設金鑰、語料匯了沒），一般使用者既看不懂
+     * 也處理不了。預設不附是刻意的，不是忘了傳參數。
+     */
+    const status = await serviceWith(null).status();
+    expect(status).not.toHaveProperty('notReadyReason');
+  });
+
+  it('管理者看得出是供應商沒設定', async () => {
+    const status = await serviceWith(null).status(true);
+    expect(status.notReadyReason).toBe('provider_not_configured');
+  });
+
+  it('管理者看得出是語料沒匯入', async () => {
+    // 供應商設好了但資料庫是空的——修法在本機的匯入指令，不在部署平台
+    const { port } = recordingAnswer({ grounded: true, answer: '', usedContextIndices: [] });
+    const service = serviceWith(
+      { embedding: embedding(v(1, 0, 0)), answer: port },
+      fakePrisma({ active: false }),
+    );
+    expect((await service.status(true)).notReadyReason).toBe('corpus_not_imported');
+  });
+
+  it('供應商與語料都缺時先回報供應商', async () => {
+    // 沒有供應商時連語料有沒有都不重要，先補設定才有下一步
+    const service = serviceWith(null, fakePrisma({ active: false }));
+    expect((await service.status(true)).notReadyReason).toBe('provider_not_configured');
+  });
+
+  it('就緒時不附原因', async () => {
+    const { port } = recordingAnswer({ grounded: true, answer: '', usedContextIndices: [] });
+    const status = await serviceWith({ embedding: embedding(v(1, 0, 0)), answer: port }).status(
+      true,
+    );
+    expect(status.notReadyReason).toBeUndefined();
+  });
 });

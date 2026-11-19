@@ -180,6 +180,31 @@ describe('手冊問答端點', () => {
     expect(res.body).toEqual({ ready: false, corpus: null });
   });
 
+  it('管理者看得到未就緒的原因，一般使用者看不到', async () => {
+    /*
+     * 原因分得出「供應商沒設定」與「語料沒匯入」，兩者的修法一個在部署平台、
+     * 一個在本機指令。但它洩漏部署狀態，所以只給管理者。
+     */
+    await seedCorpus();
+    const adminCookies = await loginAs('admin');
+    const admin = await request(disabled.app)
+      .get('/api/handbook/status')
+      .set('Cookie', adminCookies);
+    expect(admin.body.notReadyReason).toBe('provider_not_configured');
+
+    const employeeCookies = await loginAs('employee');
+    const employee = await request(disabled.app)
+      .get('/api/handbook/status')
+      .set('Cookie', employeeCookies);
+    expect(employee.body).toEqual({ ready: false, corpus: null });
+  });
+
+  it('供應商設定完成但沒有語料時，管理者看到的是語料未匯入', async () => {
+    const cookies = await loginAs('admin');
+    const res = await request(app).get('/api/handbook/status').set('Cookie', cookies);
+    expect(res.body.notReadyReason).toBe('corpus_not_imported');
+  });
+
   it('語料就緒時回報匯入時間與區塊數', async () => {
     const corpus = await seedCorpus();
     const cookies = await loginAs();

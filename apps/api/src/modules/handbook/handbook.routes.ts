@@ -1,5 +1,6 @@
 import {
   ErrorCode,
+  Role,
   HANDBOOK_QUESTION_MAX_LENGTH,
   handbookAskSchema,
   type HandbookAskInput,
@@ -63,8 +64,9 @@ export function createHandbookRouter({
 
   router.get(
     '/status',
-    asyncHandler(async (_req, res) => {
-      res.json(await service.status());
+    asyncHandler(async (req, res) => {
+      // 未就緒的原因只給管理者：它洩漏部署狀態，而一般使用者既看不懂也處理不了
+      res.json(await service.status(req.auth?.role === Role.ADMIN));
     }),
   );
 

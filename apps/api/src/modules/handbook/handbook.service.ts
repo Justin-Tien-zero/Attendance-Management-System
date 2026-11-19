@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import {
   ErrorCode,
+  HandbookNotReadyReason,
   detectQuestionLanguage,
   type HandbookAnswer,
   type HandbookCitation,
@@ -61,15 +62,29 @@ export class HandbookService {
     this.deps = deps;
   }
 
-  /** 語料版本資訊。供前端顯示問答依據的是哪一次匯入。 */
-  async status(): Promise<HandbookStatus> {
+  /**
+   * 語料版本資訊。供前端顯示問答依據的是哪一次匯入。
+   *
+   * @param includeReason 未就緒時是否附上原因。僅管理者為 true——
+   *   原因會洩漏部署狀態，而一般使用者既看不懂也處理不了。
+   */
+  async status(includeReason = false): Promise<HandbookStatus> {
     const corpus = await this.deps.prisma.handbookCorpus.findFirst({
       where: { isActive: true },
       select: { importedAt: true, chunkCount: true },
     });
 
-    // 設定未啟用時即使資料庫裡有語料也答不了，對使用者而言同樣是「未就緒」
-    if (!corpus || !this.deps.ports) return { ready: false, corpus: null };
+    /*
+     * 設定未啟用時即使資料庫裡有語料也答不了，對使用者而言同樣是「未就緒」。
+     * 但兩者的修法完全不同：一個要去部署平台補環境變數，一個要在本機跑匯入指令，
+     * 所以管理者拿得到原因。先判供應商——沒有供應商時連語料有沒有都不重要。
+     */
+    if (!this.deps.ports) {
+      return notReady(includeReason, HandbookNotReadyReason.PROVIDER_NOT_CONFIGURED);
+    }
+    if (!corpus) {
+      return notReady(includeReason, HandbookNotReadyReason.CORPUS_NOT_IMPORTED);
+    }
 
     return {
       ready: true,
@@ -200,6 +215,13 @@ export class HandbookService {
     );
     return loaded;
   }
+}
+
+/** 未就緒的回應。原因只在呼叫端允許時附上。 */
+function notReady(includeReason: boolean, reason: HandbookNotReadyReason): HandbookStatus {
+  return includeReason
+    ? { ready: false, corpus: null, notReadyReason: reason }
+    : { ready: false, corpus: null };
 }
 
 /** 依問句語言挑選要比對的那一側向量。 */

@@ -89,7 +89,17 @@ export function HandbookPage() {
       <hr className="wb-rule" />
 
       <section className="wb-ask-sheet" aria-live="polite">
-        {!ready && status.isFetched && <p className="wb-ask-note">{t('handbook:notReady')}</p>}
+        {!ready && status.isFetched && (
+          <>
+            <p className="wb-ask-note">{t('handbook:notReady')}</p>
+            {/* 管理者才拿得到原因，因為只有他修得了——一個在部署平台，一個在本機 */}
+            {status.data?.notReadyReason && (
+              <p className="wb-ask-note wb-muted wb-ask-diagnosis">
+                {t('handbook:notReadyReason.' + status.data.notReadyReason)}
+              </p>
+            )}
+          </>
+        )}
         {ready && failure && <p className="wb-ask-note wb-ask-note--alert">{failure}</p>}
         {ready && !failure && !answer && (
           <p className="wb-ask-note wb-muted">{t('handbook:empty')}</p>

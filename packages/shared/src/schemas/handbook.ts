@@ -49,9 +49,32 @@ export interface HandbookCorpusInfo {
   chunkCount: number;
 }
 
+/**
+ * 問答無法使用的實際原因。
+ *
+ * 對一般使用者而言「答不了」就是答不了，分辨原因沒有意義也無從處理；
+ * 但對管理者而言，「金鑰沒設」與「語料沒匯入」是兩件完全不同的事，
+ * 處理方式一個在部署平台、一個在本機指令。只給管理者是因為前者會洩漏
+ * 部署狀態，那不是一般使用者該看到的東西。
+ */
+export const HandbookNotReadyReason = {
+  /** 未設定嵌入或作答的供應商（HANDBOOK_PROVIDER 為 none） */
+  PROVIDER_NOT_CONFIGURED: 'provider_not_configured',
+  /** 供應商設定完成，但資料庫中沒有啟用中的語料 */
+  CORPUS_NOT_IMPORTED: 'corpus_not_imported',
+} as const;
+
+export type HandbookNotReadyReason =
+  (typeof HandbookNotReadyReason)[keyof typeof HandbookNotReadyReason];
+
 export interface HandbookStatus {
   ready: boolean;
   corpus: HandbookCorpusInfo | null;
+  /**
+   * 未就緒的原因。**只有管理者拿得到**，其餘身分一律為 undefined。
+   * ready 為 true 時不存在。
+   */
+  notReadyReason?: HandbookNotReadyReason;
 }
 
 /**
