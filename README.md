@@ -104,6 +104,7 @@ docker compose --profile dev down -v    # 連同磁碟區一併刪除（資料�
 apps/api/            Express API（src/modules/* 依領域分模組；prisma/ 為 schema、migrations、seed）
 apps/web/            React 前端（src/pages/*、src/i18n/locales/{zh-TW,en}/*.json）
 packages/shared/     前後端共用的型別、列舉、錯誤代碼與 zod schema
+packages/handbook-ingest/  員工手冊的解析與切塊，供手冊問答使用（見該目錄的 README）
 docker/              Dockerfile、nginx.conf、api / pgAdmin 的 entrypoint
 docker-compose.yml   正式環境組態；docker-compose.dev.yml 為開發用 override
 openspec/            需求規格（proposal / specs / design / tasks）
