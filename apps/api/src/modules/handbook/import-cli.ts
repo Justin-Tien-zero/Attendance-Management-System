@@ -17,14 +17,61 @@ import { importCorpus, type ImportChunk } from './import-corpus';
  *   npm run handbook:import -- <檔案> --yes     # 非互動（CI／腳本）
  */
 
-/** 只顯示主機與資料庫名稱——連線字串含密碼，不該出現在終端機紀錄裡。 */
-function describeTarget(databaseUrl: string): string {
+/**
+ * 只顯示主機與資料庫名稱——連線字串含密碼，不該出現在終端機紀錄裡。
+ *
+ * 解析不出來時回傳 null 而非一句「無法解析」：確認畫面存在的意義就是讓人
+ * 核對目標，目標不明時再問下去只是要人為一個未知的對象背書。
+ */
+function describeTarget(databaseUrl: string): string | null {
   try {
     const url = new URL(databaseUrl);
     return `${url.hostname}:${url.port || '5432'}${url.pathname}`;
   } catch {
-    return '（無法解析的連線字串）';
+    return null;
   }
+}
+
+/**
+ * 解析失敗時的可能原因。
+ *
+ * 一律不印出字串本身——它含密碼。只回報「哪一類字元出現在憑證段」這種
+ * 足以讓人自己找出問題、又不洩漏內容的線索。
+ */
+function diagnoseUrl(databaseUrl: string): string[] {
+  const hints: string[] = [];
+  if (/^["']|["']$/.test(databaseUrl)) {
+    hints.push('字串本身的前後帶有引號——PowerShell 的引號不該包含在值裡面');
+  }
+
+  const schemeEnd = databaseUrl.indexOf('://');
+  const at = databaseUrl.lastIndexOf('@');
+  if (schemeEnd < 0 || at < schemeEnd) {
+    hints.push('找不到 scheme://使用者:密碼@主機 的結構');
+    return hints;
+  }
+
+  const credentials = databaseUrl.slice(schemeEnd + 3, at);
+  for (const [char, name] of [
+    ['#', '井字號'],
+    ['/', '斜線'],
+  ] as const) {
+    if (credentials.includes(char)) {
+      hints.push(
+        `使用者名稱或密碼含有${name} ${char}，需改寫為百分號編碼（${char === '#' ? '%23' : '%2F'}）`,
+      );
+    }
+  }
+
+  const authority = databaseUrl.slice(at + 1);
+  const port = authority.split('/')[0]?.split(':')[1];
+  if (port && !/^\d+$/.test(port)) {
+    hints.push('連接埠不是數字——是否複製到含有 ${{...}} 的樣板而非實際的值');
+  }
+
+  if (hints.length === 0)
+    hints.push('原因不明，請確認是從 Postgres 服務的 DATABASE_PUBLIC_URL 複製的完整值');
+  return hints;
 }
 
 async function confirm(target: string): Promise<boolean> {
@@ -58,6 +105,14 @@ async function main(): Promise<void> {
   }
 
   const target = describeTarget(env.DATABASE_URL);
+  if (!target) {
+    // 核對不了目標就不該往下走——那道確認的意義全在這裡
+    console.error('無法從 DATABASE_URL 判斷目標資料庫，為避免寫錯對象，匯入中止。');
+    for (const hint of diagnoseUrl(env.DATABASE_URL)) console.error(`  - ${hint}`);
+    process.exitCode = 1;
+    return;
+  }
+
   console.log(`  來源檔案    ${file}`);
   console.log(`  區塊數      ${chunks.length}`);
   console.log(`  嵌入模型    ${ports.embedding.model}（${ports.embedding.dimensions} 維）`);

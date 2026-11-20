@@ -30,13 +30,24 @@ export interface RetryPolicy {
   maxAttempts: number;
   /** 所有等待加總的上限。超過就不再等，直接失敗 */
   maxWaitMs: number;
+  /**
+   * 單次請求的等待上限。未指定時沿用 HANDBOOK_TIMEOUT_MS。
+   *
+   * 批次要自己放寬：那個環境變數是為「使用者在畫面前等答案」訂的，
+   * 而匯入一次送數十筆文字，用同一個尺度衡量只會在網路稍慢時中斷整批。
+   */
+  requestTimeoutMs?: number;
 }
 
 /** 線上提問的預設：只吸收一兩次短暫的尖峰，不讓使用者枯等。 */
 export const INTERACTIVE_RETRY: RetryPolicy = { maxAttempts: 3, maxWaitMs: 5_000 };
 
-/** 批次匯入：限流時慢慢等，總比留下一份不完整的語料好。 */
-export const BATCH_RETRY: RetryPolicy = { maxAttempts: 12, maxWaitMs: 15 * 60_000 };
+/** 批次匯入：慢慢等，總比留下一份不完整的語料好。 */
+export const BATCH_RETRY: RetryPolicy = {
+  maxAttempts: 12,
+  maxWaitMs: 15 * 60_000,
+  requestTimeoutMs: 90_000,
+};
 
 interface Deps {
   env: Env;
@@ -59,11 +70,16 @@ function isRetryable(status: number): boolean {
   return status === 429 || status >= 500;
 }
 
+/** 指數退避，加抖動避免多個批次同時重試又一起撞上。 */
+function backoff(attempt: number): number {
+  return Math.min(1000 * 2 ** (attempt - 1), 60_000) + Math.random() * 250;
+}
+
 /**
  * 這次該等多久。
  *
  * 優先聽對方的 Retry-After——限流端比我們清楚還要多久才會放行；
- * 沒有這個標頭時退回指數退避，並加上抖動避免多個批次同時重試又一起撞上。
+ * 沒有這個標頭時退回指數退避。
  */
 function waitFor(response: Response, attempt: number): number {
   const header = response.headers.get('retry-after');
@@ -73,8 +89,7 @@ function waitFor(response: Response, attempt: number): number {
     const date = Date.parse(header);
     if (!Number.isNaN(date)) return Math.max(0, date - Date.now());
   }
-  const base = Math.min(1000 * 2 ** (attempt - 1), 60_000);
-  return base + Math.random() * 250;
+  return backoff(attempt);
 }
 
 export class VoyageEmbedding implements EmbeddingPort {
@@ -116,48 +131,71 @@ export class VoyageEmbedding implements EmbeddingPort {
     }
   }
 
-  /** 送出請求，遇到限流或對方的暫時狀況時依額度重試。 */
+  /** 送出請求，遇到限流、逾時或對方的暫時狀況時依額度重試。 */
   private async request(texts: string[], kind: EmbeddingKind): Promise<Response> {
+    const timeout = this.retry.requestTimeoutMs ?? this.env.HANDBOOK_TIMEOUT_MS;
     let waited = 0;
 
     for (let attempt = 1; ; attempt += 1) {
-      const response = await this.fetchImpl(EMBEDDINGS_URL, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${this.env.VOYAGE_API_KEY ?? ''}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: this.model,
-          input: texts,
-          // 內容與問句分別加上不同的前綴向量化，官方文件要求不得省略
-          input_type: kind,
-          output_dimension: this.dimensions,
-        }),
-        // 單次請求的等待上限。重試的總時間另由 retry.maxWaitMs 管
-        signal: AbortSignal.timeout(this.env.HANDBOOK_TIMEOUT_MS),
-      });
+      let response: Response;
+      try {
+        response = await this.fetchImpl(EMBEDDINGS_URL, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${this.env.VOYAGE_API_KEY ?? ''}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: this.model,
+            input: texts,
+            // 內容與問句分別加上不同的前綴向量化，官方文件要求不得省略
+            input_type: kind,
+            output_dimension: this.dimensions,
+          }),
+          // 單次請求的等待上限。重試的總時間另由 retry.maxWaitMs 管
+          signal: AbortSignal.timeout(timeout),
+        });
+      } catch (error) {
+        /*
+         * 逾時與連線中斷是 fetch 直接拋出的，不會有狀態碼可看。
+         * 它們和 429、5xx 一樣是暫時性的，同樣值得重試——漏掉這一段的話，
+         * 批次匯入只要遇到一次網路抖動就得從頭來過。
+         */
+        const message = error instanceof Error ? error.message : String(error);
+        waited += await this.waitBeforeRetry(attempt, message, backoff(attempt), waited);
+        continue;
+      }
 
       if (response.ok) return response;
 
       const detail = await response.text().catch(() => '');
-      const describe = () => `${response.status}${detail ? `：${detail.slice(0, 300)}` : ''}`;
+      const describe = `${response.status}${detail ? `：${detail.slice(0, 300)}` : ''}`;
 
-      if (!isRetryable(response.status) || attempt >= this.retry.maxAttempts) {
-        throw new Error(describe());
-      }
+      if (!isRetryable(response.status)) throw new Error(describe);
 
-      const wait = waitFor(response, attempt);
-      /*
-       * 超出額度就不等了。把錯誤如實往上拋，比讓呼叫端以為「還在跑」更好
-       * ——線上提問的使用者看得到進度，批次匯入看得到失敗的那一批。
-       */
-      if (waited + wait > this.retry.maxWaitMs) {
-        throw new Error(`${describe()}（已重試 ${attempt} 次，等待額度用盡）`);
-      }
-
-      waited += wait;
-      await this.sleepImpl(wait);
+      waited += await this.waitBeforeRetry(attempt, describe, waitFor(response, attempt), waited);
     }
+  }
+
+  /**
+   * 判斷還能不能再試，可以的話等待，並回傳等了多久。
+   *
+   * 超出次數或等待額度就把錯誤如實往上拋，比讓呼叫端以為「還在跑」更好
+   * ——線上提問的使用者看得到進度，批次匯入看得到失敗的那一批。
+   */
+  private async waitBeforeRetry(
+    attempt: number,
+    describe: string,
+    wait: number,
+    waited: number,
+  ): Promise<number> {
+    if (attempt >= this.retry.maxAttempts) {
+      throw new Error(`${describe}（已重試 ${attempt} 次）`);
+    }
+    if (waited + wait > this.retry.maxWaitMs) {
+      throw new Error(`${describe}（已重試 ${attempt} 次，等待額度用盡）`);
+    }
+    await this.sleepImpl(wait);
+    return wait;
   }
 }

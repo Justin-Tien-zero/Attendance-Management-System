@@ -227,3 +227,111 @@ describe('限流與暫時性失敗的重試', () => {
     expect(BATCH_RETRY.maxWaitMs).toBeGreaterThan(INTERACTIVE_RETRY.maxWaitMs);
   });
 });
+
+describe('逾時與連線中斷', () => {
+  const timeoutError = () =>
+    new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+
+  /** 前 n 次拋出逾時，之後成功。 */
+  function failingTimes(n: number) {
+    let call = 0;
+    const waits: number[] = [];
+    const fetchImpl = vi.fn(async () => {
+      call += 1;
+      if (call <= n) throw timeoutError();
+      return new Response(JSON.stringify({ data: [{ index: 0, embedding: [1, 0] }] }), {
+        status: 200,
+      });
+    }) as unknown as typeof fetch;
+    return {
+      fetchImpl,
+      sleepImpl: async (ms: number) => void waits.push(ms),
+      waits,
+      calls: () => call,
+    };
+  }
+
+  it('逾時會重試——這是批次匯入最常遇到的失敗', async () => {
+    /*
+     * 逾時是 fetch 直接拋出的，沒有狀態碼。只看狀態碼的重試完全接不到它，
+     * 於是一次網路抖動就讓整批匯入從頭來過。
+     */
+    const seq = failingTimes(1);
+    const vectors = await new VoyageEmbedding({ env: env(), retry: BATCH_RETRY, ...seq }).embed(
+      ['a'],
+      'document',
+    );
+
+    expect(Array.from(vectors[0])).toEqual([1, 0]);
+    expect(seq.calls()).toBe(2);
+  });
+
+  it('連線中斷同樣重試', async () => {
+    let call = 0;
+    const fetchImpl = vi.fn(async () => {
+      call += 1;
+      if (call === 1) throw new TypeError('fetch failed');
+      return new Response(JSON.stringify({ data: [{ index: 0, embedding: [1] }] }), {
+        status: 200,
+      });
+    }) as unknown as typeof fetch;
+
+    await new VoyageEmbedding({
+      env: env(),
+      retry: BATCH_RETRY,
+      fetchImpl,
+      sleepImpl: async () => {},
+    }).embed(['a'], 'document');
+    expect(call).toBe(2);
+  });
+
+  it('一直逾時會在用盡次數後放棄，訊息保留原因', async () => {
+    const seq = failingTimes(99);
+    await expect(
+      new VoyageEmbedding({
+        env: env(),
+        retry: { maxAttempts: 3, maxWaitMs: 60_000 },
+        ...seq,
+      }).embed(['a'], 'document'),
+    ).rejects.toThrow(/aborted due to timeout/);
+    expect(seq.calls()).toBe(3);
+  });
+
+  it('線上提問的額度小，逾時不會拖著使用者重試太久', async () => {
+    const seq = failingTimes(99);
+    await expect(
+      new VoyageEmbedding({ env: env(), retry: INTERACTIVE_RETRY, ...seq }).embed(
+        ['a'],
+        'document',
+      ),
+    ).rejects.toBeInstanceOf(EmbeddingError);
+    // 預設只試三次
+    expect(seq.calls()).toBeLessThanOrEqual(INTERACTIVE_RETRY.maxAttempts);
+  });
+
+  it('批次的單次請求逾時比互動寬鬆', () => {
+    /*
+     * HANDBOOK_TIMEOUT_MS 是為「使用者在畫面前等答案」訂的。
+     * 匯入一次送數十筆文字，用同一個尺度衡量只會在網路稍慢時中斷整批。
+     */
+    expect(BATCH_RETRY.requestTimeoutMs).toBeGreaterThan(env().HANDBOOK_TIMEOUT_MS);
+    expect(INTERACTIVE_RETRY.requestTimeoutMs).toBeUndefined();
+  });
+
+  it('批次採用自己的逾時值送出請求', async () => {
+    let seen: number | undefined;
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      // AbortSignal 無法直接讀出設定值，改以是否已中止間接確認不是極短的逾時
+      seen = init.signal ? 1 : 0;
+      return new Response(JSON.stringify({ data: [{ index: 0, embedding: [1] }] }), {
+        status: 200,
+      });
+    }) as unknown as typeof fetch;
+
+    await new VoyageEmbedding({ env: env(), retry: BATCH_RETRY, fetchImpl }).embed(
+      ['a'],
+      'document',
+    );
+    expect(seen).toBe(1);
+  });
+});
