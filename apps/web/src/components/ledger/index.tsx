@@ -155,21 +155,35 @@ export interface ScaleMark {
 }
 
 /**
+ * 刻度每小時至少佔的高度。
+ *
+ * 刻度的高度原本完全取決於容器：桌機上由跨頁撐開，手機上卻只剩內容本身的高度，
+ * 整點標時與打卡註記會擠成一團互相壓字。以這個值設下限後，下面兩個「最小間距」
+ * 才換算得出確定的分鐘數 —— 刻度只會比下限高，不會更矮，因此間距只會更寬鬆。
+ */
+const HOUR_PX = 36;
+/** 標時字（11px）不互相壓到所需的最小間距，換算成分鐘 */
+const HOUR_LABEL_GAP_MINUTES = (16 / HOUR_PX) * 60;
+/** 打卡註記（一行 record 字級）不互相壓到所需的最小間距，換算成分鐘 */
+const MARK_GAP_MINUTES = (22 / HOUR_PX) * 60;
+
+/**
  * 位置太近的打卡合併成一筆標示。
  *
  * 兩筆打卡若落在同一段像素上，標籤會互相蓋掉，畫面上就只剩其中一筆 ——
  * 而這張簿子的承諾是每一筆都追得到。合併後兩個名目並列，數量不會憑空消失。
+ * 比較的是畫在刻度上的位置：區間外的打卡都釘在邊界，必須以釘住後的位置判斷。
  */
 function groupMarks(
   marks: readonly ScaleMark[],
   spanMinutes: number,
 ): { atMinute: number; time: string; labels: string[] }[] {
-  const threshold = Math.max(spanMinutes * 0.02, 5);
+  const clamp = (m: number) => Math.min(spanMinutes, Math.max(0, m));
   const groups: { atMinute: number; time: string; labels: string[] }[] = [];
 
   for (const m of [...marks].sort((a, b) => a.atMinute - b.atMinute)) {
     const last = groups.at(-1);
-    if (last && Math.abs(m.atMinute - last.atMinute) <= threshold) {
+    if (last && clamp(m.atMinute) - clamp(last.atMinute) < MARK_GAP_MINUTES) {
       last.labels.push(m.label);
       if (last.time !== m.time) last.time = last.time + ' / ' + m.time;
       continue;
@@ -196,6 +210,9 @@ function isOffScale(atMinute: number, spanMinutes: number): boolean {
  * 每一條整點刻線橫貫整個左頁：值更簿翻開就是這個樣子 —— 先有格線，
  * 再逐格填字，沒填的那幾行仍然是簿子的一部分。這是結構，不是裝飾。
  * 刻線分三級：換更（班次起訖）最重、整點次之、休息時段以斷口表示。
+ *
+ * 內容欄只放打卡註記。註記以絕對定位釘在時刻上，任何流式內容放進同一欄
+ * 都會被它壓字，班次事實因此由呼叫端寫在刻度之外。
  */
 export function WatchScale({
   spanMinutes,
@@ -205,7 +222,6 @@ export function WatchScale({
   marks,
   startLabel,
   endLabel,
-  children,
 }: {
   spanMinutes: number;
   breakFrom?: number | null;
@@ -214,8 +230,6 @@ export function WatchScale({
   marks: ScaleMark[];
   startLabel: string;
   endLabel: string;
-  /** 寫在格線上的內容，例如當日的班次事實 */
-  children?: ReactNode;
 }) {
   const pct = (m: number) => Math.min(100, Math.max(0, (m / spanMinutes) * 100));
 
@@ -234,10 +248,21 @@ export function WatchScale({
   }
   ticks.push({ at: spanMinutes, label: endLabel, bookend: true });
 
+  // 貼著換更線的整點只畫線、不標時：08:00 與 08:10、16:00 與 16:10 這類組合
+  // 兩行字會疊在一起，而換更的時刻才是那一帶該讀到的字
+  const labelled = ticks.filter(
+    (tick) =>
+      tick.bookend ||
+      (tick.at >= HOUR_LABEL_GAP_MINUTES && spanMinutes - tick.at >= HOUR_LABEL_GAP_MINUTES),
+  );
+
   const hasBreak = breakFrom != null && breakTo != null && breakTo > breakFrom;
 
   return (
-    <div className="wb-scale">
+    <div
+      className="wb-scale"
+      style={{ '--scale-min-h': `${Math.round((spanMinutes / 60) * HOUR_PX)}px` } as CSSProperties}
+    >
       {/* 格線：橫貫左頁，換更的兩條最重 */}
       <div className="wb-scale-rules" aria-hidden="true">
         {ticks.map((tick) => (
@@ -262,7 +287,7 @@ export function WatchScale({
 
       {/* 整點標時 */}
       <div className="wb-scale-hours">
-        {ticks.map((tick) => (
+        {labelled.map((tick) => (
           <span
             key={tick.label}
             className={tick.bookend ? 'wb-scale-hour' : 'wb-scale-hour wb-muted'}
@@ -298,9 +323,8 @@ export function WatchScale({
         ))}
       </div>
 
-      {/* 寫在格線上的內容：班次事實與打卡註記 */}
+      {/* 寫在格線上的打卡註記 */}
       <div className="wb-scale-body">
-        {children}
         {groupMarks(marks, spanMinutes).map((group) => (
           <span
             key={'mark-' + group.atMinute + group.labels.join()}

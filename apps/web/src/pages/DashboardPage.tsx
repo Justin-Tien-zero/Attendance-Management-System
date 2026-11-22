@@ -155,16 +155,9 @@ export function DashboardPage() {
           </div>
 
           {w && span > 0 ? (
-            <WatchScale
-              spanMinutes={span}
-              breakFrom={w.breakStartTime ? timeToMinutes(w.breakStartTime) - startMinute : null}
-              breakTo={w.breakEndTime ? timeToMinutes(w.breakEndTime) - startMinute : null}
-              nowMinute={nowOffset}
-              marks={marks}
-              startLabel={w.shiftStartTime}
-              endLabel={w.shiftEndTime}
-            >
-              {/* 這一更的班次事實寫在格線上。首頁原本看不到這些，得切到班表頁才查得出來 */}
+            <>
+              {/* 這一更的班次事實。首頁原本看不到這些，得切到班表頁才查得出來。
+                  它寫在刻度上方而不是格線之間：打卡註記釘在時刻上，會壓到同一欄的任何文字 */}
               <dl className="wb-shiftfacts">
                 <div>
                   <dt className="wb-colhead">{t('admin:schedules.dailyWorkMinutes')}</dt>
@@ -180,12 +173,21 @@ export function DashboardPage() {
                 </div>
                 {w.holidayName && (
                   <div>
-                    <dt className="wb-colhead">{t('nav.holidays')}</dt>
+                    <dt className="wb-colhead">{t('common:nav.holidays')}</dt>
                     <dd>{w.holidayName}</dd>
                   </div>
                 )}
               </dl>
-            </WatchScale>
+              <WatchScale
+                spanMinutes={span}
+                breakFrom={w.breakStartTime ? timeToMinutes(w.breakStartTime) - startMinute : null}
+                breakTo={w.breakEndTime ? timeToMinutes(w.breakEndTime) - startMinute : null}
+                nowMinute={nowOffset}
+                marks={marks}
+                startLabel={w.shiftStartTime}
+                endLabel={w.shiftEndTime}
+              />
+            </>
           ) : (
             <div className="wb-muted" style={{ paddingBlock: 'calc(var(--u) * 10)' }}>
               {shift.isPending ? '' : t('attendance:clock.nonWorkingDay')}

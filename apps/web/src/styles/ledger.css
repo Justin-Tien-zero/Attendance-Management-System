@@ -470,10 +470,16 @@ body {
 /* 左頁：甲板，站著看的那一面 */
 .wb-spread-deck {
   padding: calc(var(--u) * 7);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  /* 日期、班次事實、刻度由上而下排，刻度吃掉剩下的高度。
+     用 flex 而非固定列數的 grid：非工作日沒有班次事實，少一列也不會留下空洞 */
+  display: flex;
+  flex-direction: column;
   gap: calc(var(--u) * 7);
   min-block-size: 0;
+  min-inline-size: 0;
+}
+.wb-spread-deck > .wb-scale {
+  flex: 1 1 auto;
 }
 .wb-spread-datum {
   display: grid;
@@ -523,6 +529,10 @@ body {
   }
   .wb-spread-deck {
     padding: calc(var(--u) * 5);
+  }
+  /* 52px 的日期在 320px 寬的手機上會撐出左頁；隨視窗縮小，桌機維持原字級 */
+  .wb-spread-datum .wb-readout {
+    font-size: clamp(2rem, 12vw, var(--t-readout));
   }
 }
 
@@ -898,7 +908,9 @@ textarea.ant-input.ant-input::placeholder {
   display: grid;
   grid-template-columns: var(--hours-w) 2px minmax(0, 1fr);
   gap: var(--scale-gap);
-  min-block-size: 0;
+  /* 每小時的最小高度由元件依班次長度算出。沒有這個下限，手機上的刻度只有
+     內容那麼高，整點標時與打卡註記會擠成一團互相壓字 */
+  min-block-size: var(--scale-min-h, 0);
 }
 
 /* 格線自時間軸起算：壓過整點標時會把時刻劃掉 */
@@ -980,36 +992,50 @@ textarea.ant-input.ant-input::placeholder {
 }
 .wb-scale-mark {
   position: absolute;
-  inset-inline-start: 0;
+  inset-inline: 0;
   margin-block-start: -9px;
   display: flex;
   gap: calc(var(--u) * 2);
   align-items: baseline;
   white-space: nowrap;
+  /* 註記固定一行高：折行會長出第二行，壓到下一筆註記 */
+  min-inline-size: 0;
 }
 .wb-scale-mark-time {
   font-weight: 600;
+  flex: none;
+}
+/* 窄欄放不下合併後的名目時截斷名目，時刻永遠完整 */
+.wb-scale-mark > .wb-muted {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .wb-scale-mark[data-off='true'] .wb-scale-mark-time {
   color: var(--alert-on-deck);
 }
 
-/* 班次事實寫在格線上 */
+/* 班次事實：刻度上方的一列。寬度夠就並排，窄了就自動換列，不會互相擠壓 */
 .wb-shiftfacts {
   margin: 0;
   display: grid;
-  gap: calc(var(--u) * 5);
-  align-content: start;
-  padding-block-start: calc(var(--u) * 1.5);
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: calc(var(--u) * 3) calc(var(--u) * 6);
 }
 .wb-shiftfacts > div {
   display: grid;
   gap: calc(var(--u) * 0.5);
+  align-content: start;
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--deck-rule);
+  padding-block-start: calc(var(--u) * 1.5);
 }
 .wb-shiftfacts dd {
   margin: 0;
   font-size: var(--t-head);
   font-weight: 600;
+  /* 國定假日名稱是自由文字，再長也只在自己的格子裡折行 */
+  overflow-wrap: anywhere;
 }
 
 /* --- 簽名欄：先畫線，再填值 --------------------------------------------- */
