@@ -10,6 +10,8 @@
     "dashboard": "Dashboard",
     "hrDashboard": "HR Dashboard",
     "attendance": "Attendance",
+    "myShifts": "My Shifts",
+    "shiftRoster": "Shift Roster",
     "leaves": "Leave",
     "overtimes": "Overtime",
     "approvals": "Approvals",

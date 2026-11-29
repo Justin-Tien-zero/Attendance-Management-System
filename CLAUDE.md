@@ -117,6 +117,24 @@ API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不�
 單據存下的 `startAt` / `endAt` 才是權威時間；`unit` 只記錄輸入方式，
 下游的重疊檢查、簽核展開、額度扣抵與報表都只讀時間，不需要理解單位。
 
+### 基本班表與逐日班表（調班）
+
+`users.work_schedule_id` 是**基本班表**；`daily_shift_assignments` 逐日覆寫某天套用的班別
+（沒有資料列的日子即為基本班表）。調班只換時刻、休息與緩衝，**工作日一律沿用基本班表**
+與公司行事曆，所以 `resolveWorkingDay()` 不需要知道調班存在。
+
+「某人某日適用的班表」只有一個入口：`calendar.service.ts` 的 `getScheduleResolver()`
+（區間，查詢數固定）與 `getScheduleOn()`（單日）。依日期的計算一律走它們；
+`getBaseSchedule()` 只給特休核給與額度摘要做「一天＝幾小時」換算。原本的
+`getUserSchedule()` 被刻意改名，迫使每個呼叫點重新選擇——**不要加回一個不帶日期的便利函式**。
+多日的純函式（`computeLeaveDuration`、`resolveLeaveWindow`）收的是 `(date) => ScheduleSpec`。
+
+調班模組在 `modules/shift/`：權限（`permission.ts`，管理者依部門授予，部門主管不會自動擁有，
+被授權者不可調整自己）、換班銜接禁止組合（`transition.ts`，只比對相鄰且皆為工作日的兩天），
+以及 `shift.service.ts` 的批次調班——整批在一個交易內「先套用、再檢核」，逐人取 advisory lock。
+查詢他人班表用 `visibility.service.ts` 的 `canViewShiftsOf()`；調班權限**不擴及**出勤、假單、加班，
+那些存取點仍只用 `canAccessUser()`。
+
 ### 簽核的單據類型必須窮盡式分派
 
 `RequestType` 有請假、加班、補卡三種，`approval_steps` 以 `requestType + requestId`
@@ -140,12 +158,13 @@ API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不�
 - **在職與否由 `hireDate` 與 `terminationDate` 推導**，不維護人數快照表：補登過去的
   離職日時歷史的人數趨勢必須跟著修正，快照做不到。
 
-資料一次撈齊（使用者／班表／行事曆／出勤／假單共 5 次查詢）後在記憶體逐日推導，
+資料一次撈齊（使用者／班表／行事曆／出勤／假單／調班共 6 次查詢）後在記憶體逐日推導，
 **不要改用 `getWorkingDays()` 逐人呼叫**——那是單人介面，會造成 N+1。
 整合測試以查詢計數守住這條界線。
 
-依班別分組看 `work_schedules.code`（A／B／C／G／G1）而非名稱，名稱是自由文字且含中文。
-儀表板暫時只有英文：字串仍走字典，但 zh-TW 與 en 兩份填的都是英文值。
+依班別分組看**當日適用班表**（含調班）的 `work_schedules.code`（A／B／C／G／G1）而非名稱，
+名稱是自由文字且含中文。分組單位是「人 × 日」：各班別的分母加總等於整體，
+但同一人上過多種班會同時計入多組，各班人數加總可大於總人數——這不是缺陷。
 
 ### 前端慣例
 

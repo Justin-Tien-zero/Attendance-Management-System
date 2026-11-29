@@ -14,7 +14,7 @@ import {
   toBusinessDate,
 } from '../../lib/datetime';
 import type { PrismaTransaction } from '../../lib/prisma';
-import { getUserSchedule } from '../calendar/calendar.service';
+import { getBaseSchedule } from '../calendar/calendar.service';
 import { dailyWorkMinutes } from '../calendar/workday';
 import { addMonths, defaultAnnualExpiry, statutoryGrantDates, type TierSpec } from './annual-leave';
 import { availableMinutes, writeLedger } from './balance.service';
@@ -60,7 +60,7 @@ export async function grantStatutoryAnnualLeave(
   const [tiers, annualType, schedule] = await Promise.all([
     loadTiers(db, asOf),
     db.leaveType.findUnique({ where: { code: LeaveTypeCode.ANNUAL }, select: { id: true } }),
-    getUserSchedule(db as PrismaClient, userId),
+    getBaseSchedule(db, userId),
   ]);
   if (tiers.length === 0 || !annualType) return 0;
   const leaveTypeId = annualType.id;

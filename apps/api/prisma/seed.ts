@@ -206,6 +206,41 @@ async function seedWorkSchedules() {
   return fallback;
 }
 
+/**
+ * 換班銜接的預設禁止組合：C 班（22:00–06:00）隔天不得接 A、G、G1 班。
+ *
+ * migration 也寫入相同組合，但全新環境跑 migration 時尚無班表，因此 seed 要再補一次。
+ * 已存在的組合不重複建立；管理者刪除過的組合在下次 seed 時會被補回——
+ * 與其他「既有資料不覆寫」的項目不同，這是刻意的：禁止組合是安全防線，寧可多擋。
+ */
+const DEFAULT_FORBIDDEN_TRANSITIONS: readonly [string, string][] = [
+  ['C', 'A'],
+  ['C', 'G'],
+  ['C', 'G1'],
+];
+
+async function seedShiftTransitionRules() {
+  const schedules = await prisma.workSchedule.findMany({
+    where: { code: { in: [...new Set(DEFAULT_FORBIDDEN_TRANSITIONS.flat())] } },
+    select: { id: true, code: true },
+  });
+  const idOf = new Map(schedules.map((s) => [s.code, s.id]));
+
+  let count = 0;
+  for (const [from, to] of DEFAULT_FORBIDDEN_TRANSITIONS) {
+    const fromScheduleId = idOf.get(from);
+    const toScheduleId = idOf.get(to);
+    if (!fromScheduleId || !toScheduleId) continue;
+    await prisma.shiftTransitionRule.upsert({
+      where: { fromScheduleId_toScheduleId: { fromScheduleId, toScheduleId } },
+      update: {},
+      create: { fromScheduleId, toScheduleId },
+    });
+    count += 1;
+  }
+  console.log(`  換班銜接限制：${count} 組預設禁止組合就緒`);
+}
+
 async function seedLeaveTypes() {
   for (const type of SYSTEM_LEAVE_TYPES) {
     await prisma.leaveType.upsert({
@@ -329,6 +364,7 @@ async function seedAdmin(workScheduleId: string) {
 async function main() {
   console.log('[seed] 建立初始資料...');
   const schedule = await seedWorkSchedules();
+  await seedShiftTransitionRules();
   await seedLeaveTypes();
   await seedAnnualLeaveTiers();
   await seedApprovalRules();

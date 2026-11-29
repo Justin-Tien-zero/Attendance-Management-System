@@ -1,4 +1,3 @@
-import type { WorkingDayInfo } from '@ams/shared';
 import { datesBetween, toBusinessDate } from '../../lib/datetime';
 import { scheduledWindow } from '../attendance/status';
 import { breakWindowOn, type ScheduleSpec } from '../calendar/workday';
@@ -47,12 +46,14 @@ export function leaveMinutesOnDay(
  * 計算整段請假的實際分鐘數與逐日明細。
  *
  * workingDays 由行事曆服務提供，只有 isWorkingDay 為 true 的日期才計入。
+ * scheduleOn 回傳該日適用的班表：調班日的班次與其他日子不同，
+ * 每一天都必須以自己的班表取交集，不能以單一班表代表整段期間。
  */
 export function computeLeaveDuration(
   startAt: Date,
   endAt: Date,
-  schedule: ScheduleSpec,
-  workingDays: Map<string, WorkingDayInfo>,
+  scheduleOn: (date: string) => ScheduleSpec,
+  workingDays: Map<string, { isWorkingDay: boolean }>,
 ): { totalMinutes: number; breakdown: DurationBreakdown[] } {
   // 跨日班的下班落在隔日，因此往前多看一天以免漏掉前一日班次的尾段
   const firstDate = toBusinessDate(new Date(startAt.getTime() - 24 * 60 * 60_000));
@@ -63,7 +64,7 @@ export function computeLeaveDuration(
 
   for (const date of datesBetween(firstDate, lastDate)) {
     if (!workingDays.get(date)?.isWorkingDay) continue;
-    const minutes = leaveMinutesOnDay(date, startAt, endAt, schedule);
+    const minutes = leaveMinutesOnDay(date, startAt, endAt, scheduleOn(date));
     if (minutes <= 0) continue;
     breakdown.push({ date, minutes });
     total += minutes;

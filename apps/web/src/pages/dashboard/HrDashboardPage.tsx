@@ -310,6 +310,8 @@ export function HrDashboardPage() {
 
         <section>
           <Heading>{t('dashboard:attendance.byShift')}</Heading>
+          {/* 分組單位是「人 × 日」：不寫明的話，人數加總大於總人數看起來像算錯 */}
+          <Text type="secondary">{t('dashboard:attendance.byShiftHint')}</Text>
           <ThresholdNote show={overall !== null} />
           <AttendanceRegister
             groups={attendance.data?.byShift}

@@ -23,6 +23,7 @@ import { createMailRouter } from '../modules/mail/mail.routes';
 import { createOvertimeRouter } from '../modules/overtime/overtime.routes';
 import { createReportRouter } from '../modules/report/report.routes';
 import { createSettingsRouter } from '../modules/settings/settings.routes';
+import { createShiftRouter } from '../modules/shift/shift.routes';
 import { createUserRouter } from '../modules/users/user.routes';
 
 export interface RouterDeps {
@@ -51,6 +52,7 @@ export function createApiRouter(deps: RouterDeps): Router {
   router.use('/work-schedules', createScheduleRouter(deps));
   router.use('/dashboard', createDashboardRouter(deps));
   router.use('/holidays', createHolidayRouter(deps));
+  router.use('/shifts', createShiftRouter(deps));
   router.use('/attendance', createAttendanceRouter(deps));
   router.use('/missing-punches', createMissingPunchRouter(deps));
   router.use('/leave-types', createLeaveTypeRouter(deps));

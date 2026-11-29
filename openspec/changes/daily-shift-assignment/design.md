@@ -110,8 +110,11 @@ canAssignShift(actor, target) =
 
 - `GET /api/holidays/working-days`（既有）：`WorkingDayInfo` 新增 `scheduleCode`、`scheduleName`、`isAdjusted`，改走逐日解析；他人資料的檢查改用 `canViewShiftsOf`。「我的班表」月曆直接使用這支端點，不另開。
 - `GET /api/shifts/roster?departmentId&from&to`：排班表，區間上限 62 天（沿用 `DATE_RANGE_TOO_LONG`）。回傳成員清單、每格的班別／是否調班／是否工作日／`locked` 原因（`past`、`clocked_in`、`has_request`、`non_working_day`）。以固定查詢數撈齊（成員、班表、行事曆、調班、今日打卡、區間內的請假／加班／補卡），不逐人呼叫 `getWorkingDays`。
-- `GET/PUT /api/users/:id/shift-editor-departments`（管理者）：讀取與整組取代授權部門。
-- `GET/POST/DELETE /api/schedules/transition-rules`（管理者）。
+- `GET /api/shifts/editable-departments`：目前使用者可排班的部門（管理者為所有啟用部門），供排班表的部門選單。
+- `GET/PUT /api/shifts/editor-departments/:userId`（管理者）：讀取與整組取代授權部門。
+- `GET/POST/DELETE /api/shifts/transition-rules`（管理者）。
+
+調班相關的端點全部收在 `/api/shifts` 底下而非分散到 `/api/users` 與 `/api/work-schedules`：後者已有 `/:id` 路由，`transition-rules` 會先被當成班表 id 驗證失敗；集中在一個模組也讓權限檢查只有一個出處。
 
 ### 決策九：儀表板多一次查詢，依班別改為逐日分組
 

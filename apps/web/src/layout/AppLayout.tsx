@@ -41,6 +41,7 @@ export function AppLayout() {
     const main: NavItem[] = [
       { to: '/', icon: 'watch', label: t('nav.dashboard') },
       { to: '/attendance', icon: 'ledger', label: t('nav.attendance') },
+      { to: '/my-shifts', icon: 'leave', label: t('nav.myShifts') },
       { to: '/missing-punches', icon: 'punch', label: t('nav.missingPunches') },
       { to: '/leaves', icon: 'leave', label: t('nav.leaves') },
       { to: '/overtimes', icon: 'overtime', label: t('nav.overtimes') },
@@ -53,6 +54,10 @@ export function AppLayout() {
     // 「主管」不是角色而是由下屬關係推導，因此看 isManager 而非 role
     if (user?.role === Role.ADMIN || user?.isManager) {
       main.push({ to: '/hr-dashboard', icon: 'gauge', label: t('nav.hrDashboard') });
+    }
+    // 調班權限由管理者依部門授予，與主管身分無關
+    if (user?.role === Role.ADMIN || user?.canAssignShifts) {
+      main.push({ to: '/shift-roster', icon: 'ledger', label: t('nav.shiftRoster') });
     }
 
     const admin: NavItem[] =
@@ -71,7 +76,7 @@ export function AppLayout() {
         : [];
 
     return { main, admin };
-  }, [t, user?.role, user?.isManager, pendingCount.data]);
+  }, [t, user?.role, user?.isManager, user?.canAssignShifts, pendingCount.data]);
 
   const current = '/' + location.pathname.split('/').filter(Boolean).slice(0, 2).join('/');
 

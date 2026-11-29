@@ -36,6 +36,20 @@ export function RequireAdminOrManager({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * 管理者或擁有調班權限者。
+ *
+ * 調班權限不是角色，由管理者依部門授予，因此看 canAssignShifts。
+ * 這只決定能否進入頁面；每一筆調班仍由伺服端逐一檢查。
+ */
+export function RequireShiftScheduler({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user || (user.role !== Role.ADMIN && !user.canAssignShifts)) {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+}
+
 /** 已登入者不應再看到登入頁。 */
 export function RedirectIfAuthenticated() {
   const { user, loading } = useAuth();

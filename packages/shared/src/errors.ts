@@ -78,7 +78,10 @@ export const ErrorCode = {
   // --- 班表與行事曆 -------------------------------------------------------
   /** 預設班表不可刪除 */
   DEFAULT_SCHEDULE_PROTECTED: 'default_schedule_protected',
-  /** 班表仍有使用者指派，不可刪除 */
+  /**
+   * 班表仍被使用，不可刪除。params 含 assignedUserCount（以其為基本班表的人數）、
+   * assignmentCount（引用它的調班筆數）與 ruleCount（引用它的換班禁止組合數）
+   */
   SCHEDULE_IN_USE: 'schedule_in_use',
   /** 休息時段未完整落在班次的上下班區間內 */
   BREAK_WINDOW_OUTSIDE_SHIFT: 'break_window_outside_shift',
@@ -86,6 +89,20 @@ export const ErrorCode = {
   /** 班表代碼已被其他班表使用，params.code 為該代碼 */
   SCHEDULE_CODE_DUPLICATED: 'schedule_code_duplicated',
   HOLIDAY_DATE_DUPLICATE: 'holiday_date_duplicate',
+
+  // --- 調班 ---------------------------------------------------------------
+  /** 擁有調班權限者不可調整自己的班別 */
+  SHIFT_ASSIGN_SELF: 'shift_assign_self',
+  /** 該日班別已鎖定（過去的日期，或今天已上班打卡）。params 含 userId、date、lockedReason */
+  SHIFT_DATE_LOCKED: 'shift_date_locked',
+  /** 該日依基本班表與行事曆為非工作日，不可調班。params 含 userId、date */
+  SHIFT_DATE_NOT_WORKING_DAY: 'shift_date_not_working_day',
+  /** 該日已有待簽或已核准的單據。params 含 userId、date、requestType、requestId */
+  SHIFT_DATE_HAS_REQUEST: 'shift_date_has_request',
+  /** 調班後相鄰兩個工作日構成禁止組合。params 含 userId、date（隔日）、fromCode、toCode */
+  SHIFT_TRANSITION_FORBIDDEN: 'shift_transition_forbidden',
+  /** 換班禁止組合已存在 */
+  SHIFT_TRANSITION_RULE_DUPLICATE: 'shift_transition_rule_duplicate',
 
   // --- 打卡 ---------------------------------------------------------------
   /** 當日已有上班打卡紀錄 */

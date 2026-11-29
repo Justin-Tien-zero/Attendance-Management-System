@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { schedulesApi } from '../../api/admin';
 import { describeError, fieldErrorMap } from '../../lib/errors';
 import { fmtMinutes } from '../../lib/format';
+import { ShiftTransitionRules } from './ShiftTransitionRules';
 
 interface Values {
   name: string;
@@ -204,6 +205,7 @@ export function SchedulesPage() {
           scroll={{ x: 1100 }}
         />
       </Card>
+      <ShiftTransitionRules schedules={q.data ?? []} />
 
       <Modal
         open={open}

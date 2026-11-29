@@ -9,6 +9,7 @@ import { closeTestPrisma, resetDatabase } from './db';
 import {
   createAttendanceRecord,
   createDepartment,
+  createShiftAssignment,
   createUser,
   createWorkSchedule,
 } from './factories';
@@ -686,7 +687,165 @@ describe('查詢次數', () => {
     await loadDashboardData(large.client as unknown as typeof prisma, actor, period);
 
     expect(large.reads()).toBe(baseline);
-    // 使用者、班表、行事曆、出勤紀錄、假單各一次
-    expect(baseline).toBe(5);
+    // 使用者、班表、行事曆、出勤紀錄、假單、調班各一次
+    expect(baseline).toBe(6);
+  });
+});
+
+describe('依實際班別統計（調班）', () => {
+  async function org() {
+    const g = await createWorkSchedule(prisma, { isDefault: true, code: 'G', name: 'G班' });
+    const c = await createWorkSchedule(prisma, {
+      code: 'C',
+      name: 'C班',
+      startMinute: 22 * 60,
+      endMinute: 6 * 60,
+      breakStartMinute: 0,
+      breakEndMinute: 0,
+    });
+    const admin = await makeUser({
+      role: 'admin',
+      workScheduleId: g.id,
+      hireDate: new Date('2024-01-01'),
+    });
+    const employee = await createUser(prisma, {
+      workScheduleId: g.id,
+      hireDate: new Date('2024-01-01'),
+    });
+    return { g, c, admin, employee, cookies: await login(admin.email) };
+  }
+
+  it('調班日歸入調班的班別，分母加總等於整體、人數加總可大於整體', async () => {
+    const { c, employee, cookies } = await org();
+    // 基本班表為 G 班的員工，三天被調為 C 班
+    for (const d of ['2026-03-03', '2026-03-04', '2026-03-05']) {
+      await createShiftAssignment(prisma, employee.id, d, c.id);
+    }
+
+    const res = await request(app)
+      .get('/api/dashboard/attendance')
+      .query({ from: FROM, to: TO })
+      .set('Cookie', cookies);
+
+    type Group = { key: string; expectedDays: number; absentDays: number; headcount: number };
+    const byShift = res.body.byShift as Group[];
+    const gGroup = byShift.find((g) => g.key === 'G')!;
+    const cGroup = byShift.find((g) => g.key === 'C')!;
+
+    // admin 五日 + 員工未調班的兩日
+    expect(gGroup.expectedDays).toBe(WORKDAYS + 2);
+    expect(cGroup.expectedDays).toBe(3);
+    expect(gGroup.expectedDays + cGroup.expectedDays).toBe(res.body.overall.expectedDays);
+    expect(gGroup.absentDays + cGroup.absentDays).toBe(res.body.overall.absentDays);
+
+    // 員工同時計入 G 班與 C 班
+    expect(gGroup.headcount).toBe(2);
+    expect(cGroup.headcount).toBe(1);
+    expect(gGroup.headcount + cGroup.headcount).toBeGreaterThan(res.body.overall.headcount);
+  });
+
+  it('指定單一班別的每日明細只統計當日上該班的人', async () => {
+    const { c, employee, cookies } = await org();
+    await createShiftAssignment(prisma, employee.id, '2026-03-03', c.id);
+
+    const rowsOf = async (scheduleCode: string) => {
+      const res = await request(app)
+        .get('/api/dashboard/attendance/daily')
+        .query({ from: FROM, to: TO, dimension: 'shift', scheduleCode })
+        .set('Cookie', cookies);
+      return new Map(
+        (res.body.rows as { date: string; expectedHeadcount: number }[]).map((r) => [
+          r.date,
+          r.expectedHeadcount,
+        ]),
+      );
+    };
+
+    const cRows = await rowsOf('C');
+    expect(cRows.get('2026-03-03')).toBe(1);
+    expect(cRows.get('2026-03-02') ?? 0).toBe(0);
+
+    const gRows = await rowsOf('G');
+    expect(gRows.get('2026-03-03')).toBe(1);
+    expect(gRows.get('2026-03-02')).toBe(2);
+  });
+
+  it('月報與儀表板對調班日的曠職判定一致', async () => {
+    const { c, cookies } = await org();
+    const dept = await createDepartment(prisma, { name: '生產一課' });
+    const g = await prisma.workSchedule.findFirstOrThrow({ where: { code: 'G' } });
+    const worker = await createUser(prisma, {
+      workScheduleId: g.id,
+      departmentId: dept.id,
+      hireDate: new Date('2024-01-01'),
+    });
+    // 03-04 被調為 C 班且未打卡；其餘工作日皆正常打卡
+    await createShiftAssignment(prisma, worker.id, '2026-03-04', c.id);
+    for (const d of ['2026-03-02', '2026-03-03', '2026-03-05', '2026-03-06']) {
+      await createAttendanceRecord(prisma, worker.id, d, { clockInAt: new Date(d + 'T01:00:00Z') });
+    }
+
+    const [dash, report] = await Promise.all([
+      request(app)
+        .get('/api/dashboard/attendance/daily')
+        .query({ from: FROM, to: TO, dimension: 'department', departmentId: dept.id })
+        .set('Cookie', cookies),
+      request(app)
+        .get('/api/reports/monthly')
+        .query({ userId: worker.id, year: 2026, month: 3 })
+        .set('Cookie', cookies),
+    ]);
+
+    const reportDays = (report.body.days as { date: string; status: string }[]).filter(
+      (d) => d.date >= FROM && d.date <= TO,
+    );
+    const reportAbsent = reportDays.filter((d) => d.status === 'absent').map((d) => d.date);
+    expect(reportAbsent).toEqual(['2026-03-04']);
+    expect(dash.body.totals.absentDays).toBe(reportAbsent.length);
+    expect(dash.body.totals.expectedDays).toBe(WORKDAYS);
+  });
+
+  it('今天調班後重新查詢，今天的應出勤日立即移到新班別', async () => {
+    // 一週七天都上班，讓測試不受今天是星期幾影響
+    const everyDay = [0, 1, 2, 3, 4, 5, 6];
+    const g = await createWorkSchedule(prisma, { isDefault: true, code: 'G', workdays: everyDay });
+    const b = await createWorkSchedule(prisma, {
+      code: 'B',
+      startMinute: 14 * 60,
+      endMinute: 22 * 60,
+      breakStartMinute: 0,
+      breakEndMinute: 0,
+      workdays: everyDay,
+    });
+    const admin = await makeUser({ role: 'admin', workScheduleId: g.id });
+    const employee = await createUser(prisma, { workScheduleId: g.id });
+    const cookies = await login(admin.email);
+    const today = toBusinessDate(new Date());
+
+    const query = async () => {
+      const res = await request(app)
+        .get('/api/dashboard/attendance')
+        .query({ from: today, to: today })
+        .set('Cookie', cookies);
+      return res.body as {
+        overall: { expectedDays: number; rate: number | null };
+        byShift: { key: string; expectedDays: number }[];
+      };
+    };
+
+    const before = await query();
+    expect(before.byShift.find((s) => s.key === 'G')?.expectedDays).toBe(2);
+
+    const assign = await request(app)
+      .put('/api/shifts/assignments')
+      .set('Cookie', cookies)
+      .send({ items: [{ userId: employee.id, date: today, workScheduleId: b.id }] });
+    expect(assign.status).toBe(200);
+
+    const after = await query();
+    expect(after.byShift.find((s) => s.key === 'G')?.expectedDays).toBe(1);
+    expect(after.byShift.find((s) => s.key === 'B')?.expectedDays).toBe(1);
+    expect(after.overall.expectedDays).toBe(before.overall.expectedDays);
+    expect(after.overall.rate).toBe(before.overall.rate);
   });
 });

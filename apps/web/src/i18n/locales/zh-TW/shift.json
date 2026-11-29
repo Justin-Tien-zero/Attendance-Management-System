@@ -1,0 +1,55 @@
+{
+  "myShifts": {
+    "title": "我的班表",
+    "subtitle": "每天適用的班別。標示「調班」的日子由排班人員調整過，其餘依您的基本班別。",
+    "adjusted": "調班",
+    "dayOff": "休",
+    "baseShift": "基本班別：{{code}}"
+  },
+  "roster": {
+    "title": "排班表",
+    "subtitle": "選取格子後指定班別，或回到基本班別。同一次套用的調整一起檢核，任一格不符規則時整批都不會生效。",
+    "department": "部門",
+    "month": "月份",
+    "member": "成員",
+    "baseShift": "基本",
+    "noDepartments": "您沒有任何部門的調班權限，請洽管理者。",
+    "empty": "此部門沒有在職成員",
+    "hint": "點選格子以選取，按住 Shift 可選取一段範圍；點選成員姓名可選取該列所有可調整的格子。",
+    "selected": "已選取 {{count}} 格",
+    "clearSelection": "清除選取",
+    "assignTo": "指定班別",
+    "revert": "回到基本班別",
+    "reason": "原因（選填）",
+    "apply": "套用",
+    "saved": "已調整 {{count}} 格",
+    "unchanged": "選取的格子班別沒有改變",
+    "adjusted": "調班",
+    "dayOff": "休",
+    "warningTitle": "以下調整違反換班銜接限制，送出後將被拒絕",
+    "existingWarningTitle": "目前的排班中有違反換班銜接限制的地方",
+    "violation": "{{name}} {{date}}：{{from}} 班隔天不能接 {{to}} 班",
+    "locked": {
+      "past": "過去的日期不能調整",
+      "clocked_in": "今天已上班打卡，不能調整",
+      "has_request": "這天已有待簽或已核准的請假、加班或補卡單",
+      "non_working_day": "非工作日",
+      "self": "不能調整自己的班別"
+    }
+  },
+  "rules": {
+    "title": "換班銜接限制",
+    "hint": "前一個工作日為「前一日班別」時，隔天的工作日不得排「隔日班別」。中間隔著休息日的不受限制。",
+    "from": "前一日班別",
+    "to": "隔日班別",
+    "add": "新增限制",
+    "empty": "尚未設定任何換班銜接限制",
+    "confirmDelete": "刪除這組限制？",
+    "pair": "{{from}} 班 → {{to}} 班"
+  },
+  "editor": {
+    "label": "調班權限：可管理的部門",
+    "hint": "被授權者可調整這些部門直屬成員的班別，不含下層部門，也不能調整自己。留空表示沒有調班權限。",
+    "baseChangeWarning": "此使用者有 {{count}} 天的調班，變更基本班別不會移除它們，也不會重新檢查換班銜接限制。變更後請至排班表確認。"
+  }
+}

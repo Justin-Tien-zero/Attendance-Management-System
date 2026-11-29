@@ -28,6 +28,7 @@
     "overallHint": "已核准的請假視為出席",
     "byDepartment": "各部門出勤率",
     "byShift": "各班別出勤率",
+    "byShiftHint": "依每天實際上的班別（含調班）統計；同一人上過多種班會分別計入，因此各班別人數加總可能大於總人數",
     "expectedDays": "應出勤日",
     "absentDays": "缺勤日",
     "headcount": "人數",

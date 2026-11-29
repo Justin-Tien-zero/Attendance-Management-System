@@ -121,3 +121,27 @@ export async function createAttendanceRecord(
     },
   });
 }
+
+/** 建立逐日調班。workDate 以 YYYY-MM-DD 字串指定。 */
+export async function createShiftAssignment(
+  prisma: PrismaClient,
+  userId: string,
+  workDate: string,
+  workScheduleId: string,
+  assignedById: string | null = null,
+) {
+  return prisma.dailyShiftAssignment.create({
+    data: { userId, workDate: new Date(workDate + 'T00:00:00Z'), workScheduleId, assignedById },
+  });
+}
+
+/** 授予某使用者若干部門的調班權限。 */
+export async function grantShiftEditor(
+  prisma: PrismaClient,
+  userId: string,
+  departmentIds: string[],
+) {
+  await prisma.shiftEditorDepartment.createMany({
+    data: departmentIds.map((departmentId) => ({ userId, departmentId })),
+  });
+}

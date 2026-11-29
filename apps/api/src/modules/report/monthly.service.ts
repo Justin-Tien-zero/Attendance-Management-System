@@ -10,7 +10,7 @@ import { datesInMonth, fromBusinessDate, toBusinessDate } from '../../lib/dateti
 import { isAbsentDay } from '../attendance/absence';
 import { scheduledWindow } from '../attendance/status';
 import { effectiveWindow } from '../attendance/status';
-import { getHolidayMap, getUserSchedule } from '../calendar/calendar.service';
+import { getHolidayMap, getScheduleResolver } from '../calendar/calendar.service';
 import { lateMinutes, earlyLeaveMinutes, resolveWorkingDay } from '../calendar/workday';
 import { minuteOfDay } from '../../lib/datetime';
 
@@ -36,12 +36,12 @@ export async function buildMonthlyReport(
   const { dates, from, to } = monthRange(year, month);
   const today = toBusinessDate(now);
 
-  const [user, schedule, holidays, records, leaves, overtimes] = await Promise.all([
+  const [user, scheduleOn, holidays, records, leaves, overtimes] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
       include: { department: { select: { name: true } } },
     }),
-    getUserSchedule(prisma, userId),
+    getScheduleResolver(prisma, userId, from, to),
     getHolidayMap(prisma, from, to),
     prisma.attendanceRecord.findMany({
       where: { userId, workDate: { gte: fromBusinessDate(from), lte: fromBusinessDate(to) } },
@@ -92,6 +92,8 @@ export async function buildMonthlyReport(
   const days: DailyAttendanceRow[] = [];
 
   for (const date of dates) {
+    // 每一天以該日適用的班表（含調班）判定，不以基本班表代表整個月
+    const schedule = scheduleOn(date);
     const info = resolveWorkingDay(date, schedule, holidays.get(date) ?? null);
     const record = recordByDate.get(date);
     const window = scheduledWindow(date, schedule);

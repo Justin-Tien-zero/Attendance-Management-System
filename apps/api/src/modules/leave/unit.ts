@@ -49,10 +49,11 @@ function halfDayBoundary(workDate: string, schedule: ScheduleSpec): { amEnd: Dat
  *
  * 整天可跨多日：起點取首日的上班時刻、終點取末日的下班時刻，
  * 中間的非工作日由時數換算逐日過濾，這裡不需要特別處理。
+ * 首日與末日各取自己當日適用的班表——兩天可能因調班而不同班。
  */
 export function resolveLeaveWindow(
   request: LeavePeriodRequest,
-  schedule: ScheduleSpec,
+  scheduleOn: (date: string) => ScheduleSpec,
 ): { startAt: Date; endAt: Date } {
   const { unit, startDate } = request;
   const endDate = request.endDate ?? startDate;
@@ -67,11 +68,12 @@ export function resolveLeaveWindow(
   }
 
   if (unit === LeaveUnit.FULL_DAY) {
-    const first = scheduledWindow(startDate, schedule);
-    const last = scheduledWindow(endDate, schedule);
+    const first = scheduledWindow(startDate, scheduleOn(startDate));
+    const last = scheduledWindow(endDate, scheduleOn(endDate));
     return { startAt: first.start, endAt: last.end };
   }
 
+  const schedule = scheduleOn(startDate);
   const window = scheduledWindow(startDate, schedule);
   const { amEnd, pmStart } = halfDayBoundary(startDate, schedule);
   return unit === LeaveUnit.HALF_DAY_AM

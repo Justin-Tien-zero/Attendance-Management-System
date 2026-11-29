@@ -211,9 +211,19 @@ export function createScheduleRouter({ prisma, env }: ScheduleRouterDeps): Route
       if (!existing) throw new AppError(ErrorCode.NOT_FOUND);
       if (existing.isDefault) throw new AppError(ErrorCode.DEFAULT_SCHEDULE_PROTECTED);
 
-      const assignedUserCount = await prisma.user.count({ where: { workScheduleId: id } });
-      if (assignedUserCount > 0) {
-        throw new AppError(ErrorCode.SCHEDULE_IN_USE, { params: { assignedUserCount } });
+      // 被調班（不論過去或未來）或換班禁止組合引用的班表也不可刪除：
+      // 過去的調班仍是出勤重算的依據，刪掉班表會讓那些日子無從判定
+      const [assignedUserCount, assignmentCount, ruleCount] = await Promise.all([
+        prisma.user.count({ where: { workScheduleId: id } }),
+        prisma.dailyShiftAssignment.count({ where: { workScheduleId: id } }),
+        prisma.shiftTransitionRule.count({
+          where: { OR: [{ fromScheduleId: id }, { toScheduleId: id }] },
+        }),
+      ]);
+      if (assignedUserCount + assignmentCount + ruleCount > 0) {
+        throw new AppError(ErrorCode.SCHEDULE_IN_USE, {
+          params: { assignedUserCount, assignmentCount, ruleCount },
+        });
       }
 
       await prisma.workSchedule.delete({ where: { id } });

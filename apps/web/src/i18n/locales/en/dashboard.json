@@ -28,6 +28,7 @@
     "overallHint": "Approved leave counts as present",
     "byDepartment": "Attendance Rate by Department",
     "byShift": "Attendance Rate by Shift",
+    "byShiftHint": "Counted by the shift actually worked each day (including shift changes). Someone who worked several shifts is counted in each, so headcounts across shifts can exceed the total",
     "expectedDays": "Expected days",
     "absentDays": "Absent days",
     "headcount": "Headcount",

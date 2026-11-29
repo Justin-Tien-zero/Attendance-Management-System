@@ -7,12 +7,14 @@ import {
   type UserDetail,
 } from '@ams/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { App, DatePicker, Form, Input, Modal, Select } from 'antd';
+import { Alert, App, DatePicker, Form, Input, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { schedulesApi } from '../../api/admin';
+import { calendarApi } from '../../api/calendar';
 import { departmentsApi, flattenDepartments } from '../../api/departments';
+import { shiftsApi } from '../../api/shifts';
 import { usersApi } from '../../api/users';
 import { UserSelect } from '../../components/UserSelect';
 import { describeError, fieldErrorMap } from '../../lib/errors';
@@ -28,7 +30,12 @@ interface Values {
   role: Role;
   locale?: Locale;
   gender: Gender;
+  /** 調班權限：可管理的部門。另走調班權限端點儲存，不屬於使用者本身的欄位 */
+  shiftEditorDepartmentIds?: string[];
 }
+
+/** 檢查基本班別變更影響的範圍：與排班表的查詢上限相同 */
+const ADJUSTMENT_LOOKAHEAD_DAYS = 62;
 
 /** 新增／編輯使用者。新增成功後依寄信結果顯示不同提示。 */
 export function UserFormModal({
@@ -40,7 +47,7 @@ export function UserFormModal({
   onClose: () => void;
   editing: UserDetail | null;
 }) {
-  const { t } = useTranslation(['admin', 'common']);
+  const { t } = useTranslation(['admin', 'common', 'shift']);
   const { message, notification } = App.useApp();
   const qc = useQueryClient();
   const [form] = Form.useForm<Values>();
@@ -56,6 +63,35 @@ export function UserFormModal({
     queryFn: schedulesApi.list,
     enabled: open,
   });
+  const editorDepartments = useQuery({
+    queryKey: ['shift-editor-departments', editing?.id],
+    queryFn: () => shiftsApi.editorDepartments(editing!.id),
+    enabled: open && !!editing,
+  });
+  // 今天起的調班天數：變更基本班別不會移除它們，也不會重新檢查換班銜接限制
+  const today = dayjs().format('YYYY-MM-DD');
+  const upcoming = useQuery({
+    queryKey: ['working-days', editing?.id, today, 'upcoming'],
+    queryFn: () =>
+      calendarApi.workingDays(
+        today,
+        dayjs()
+          .add(ADJUSTMENT_LOOKAHEAD_DAYS - 1, 'day')
+          .format('YYYY-MM-DD'),
+        editing!.id,
+      ),
+    enabled: open && !!editing,
+  });
+  const upcomingAdjustments = (upcoming.data ?? []).filter((d) => d.isAdjusted).length;
+  const selectedSchedule = Form.useWatch('workScheduleId', form);
+  const baseChanged =
+    !!editing && !!selectedSchedule && selectedSchedule !== editing.workScheduleId;
+
+  useEffect(() => {
+    if (open && editing && editorDepartments.data) {
+      form.setFieldValue('shiftEditorDepartmentIds', editorDepartments.data);
+    }
+  }, [open, editing, editorDepartments.data, form]);
 
   useEffect(() => {
     if (!open) return;
@@ -93,8 +129,14 @@ export function UserFormModal({
         locale: v.locale,
         gender: v.gender,
       };
-      if (editing) return { user: await usersApi.update(editing.id, input), emailDelivery: null };
-      return usersApi.create(input);
+      const result = editing
+        ? { user: await usersApi.update(editing.id, input), emailDelivery: null }
+        : await usersApi.create(input);
+      // 編輯時欄位尚未載入就送出會被當成「移除全部授權」，因此只在值確實存在時寫入
+      if (v.shiftEditorDepartmentIds !== undefined) {
+        await shiftsApi.setEditorDepartments(result.user.id, v.shiftEditorDepartmentIds);
+      }
+      return result;
     },
     onSuccess: (res) => {
       if (res.emailDelivery) {
@@ -108,6 +150,7 @@ export function UserFormModal({
         message.success(t('common:message.saved'));
       }
       void qc.invalidateQueries({ queryKey: ['users'] });
+      void qc.invalidateQueries({ queryKey: ['shift-editor-departments'] });
       onClose();
     },
     onError: (err) => {
@@ -179,6 +222,26 @@ export function UserFormModal({
             allowClear
             loading={schedules.isLoading}
             options={(schedules.data ?? []).map((s) => ({ value: s.id, label: s.name }))}
+          />
+        </Form.Item>
+        {baseChanged && upcomingAdjustments > 0 && (
+          <Alert
+            type="info"
+            style={{ marginBlockEnd: 16 }}
+            message={t('shift:editor.baseChangeWarning', { count: upcomingAdjustments })}
+          />
+        )}
+        <Form.Item
+          name="shiftEditorDepartmentIds"
+          label={t('shift:editor.label')}
+          extra={t('shift:editor.hint')}
+        >
+          <Select
+            mode="multiple"
+            allowClear
+            optionFilterProp="label"
+            loading={departments.isLoading || editorDepartments.isLoading}
+            options={flattenDepartments(departments.data ?? [])}
           />
         </Form.Item>
         <Form.Item

@@ -189,4 +189,10 @@ export interface WorkingDayInfo {
   /** 非工作日的原因：班表非工作日或行事曆假日 */
   reason: 'schedule' | 'holiday' | null;
   holidayName: string | null;
+  /** 該日適用的班表。有調班時為調班所指定者，否則為基本班表 */
+  scheduleId: string;
+  scheduleCode: string | null;
+  scheduleName: string;
+  /** 該日班別來自調班 */
+  isAdjusted: boolean;
 }

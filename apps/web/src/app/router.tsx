@@ -29,11 +29,14 @@ import { ApprovalRulesPage } from '../pages/admin/ApprovalRulesPage';
 import { BalancesPage } from '../pages/admin/BalancesPage';
 import { SettingsPage } from '../pages/admin/SettingsPage';
 import { EmailLogsPage } from '../pages/admin/EmailLogsPage';
+import { MyShiftsPage } from '../pages/shift/MyShiftsPage';
+import { ShiftRosterPage } from '../pages/shift/ShiftRosterPage';
 import {
   RedirectIfAuthenticated,
   RequireAdmin,
   RequireAdminOrManager,
   RequireAuth,
+  RequireShiftScheduler,
 } from './guards';
 
 const admin = (el: React.ReactNode) => <RequireAdmin>{el}</RequireAdmin>;
@@ -68,6 +71,15 @@ export const router = createBrowserRouter([
           { path: '/', element: <DashboardPage /> },
           { path: '/profile', element: <ProfilePage /> },
           { path: '/attendance', element: <AttendancePage /> },
+          { path: '/my-shifts', element: <MyShiftsPage /> },
+          {
+            path: '/shift-roster',
+            element: (
+              <RequireShiftScheduler>
+                <ShiftRosterPage />
+              </RequireShiftScheduler>
+            ),
+          },
           { path: '/missing-punches', element: <MissingPunchListPage /> },
           { path: '/missing-punches/new', element: <MissingPunchFormPage /> },
           { path: '/missing-punches/:id', element: <MissingPunchDetailPage /> },

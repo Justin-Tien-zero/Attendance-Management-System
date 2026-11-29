@@ -30,6 +30,71 @@ export interface ScheduleSpec {
   workdays: number[];
 }
 
+/** 班表的識別資訊。代碼可為空：既有班表不保證推得出代碼。 */
+export interface ScheduleIdentity {
+  id: string;
+  code: string | null;
+  name: string;
+}
+
+/**
+ * 某使用者某一日「適用的班表」。
+ *
+ * 有調班時取被指定班表的時刻、休息與緩衝；工作日設定一律沿用基本班表，
+ * 因為調班只換「當天上哪一班」，不改變當天要不要上班。
+ */
+export interface EffectiveSchedule extends ScheduleSpec, ScheduleIdentity {
+  /** 該日班別來自調班 */
+  isAdjusted: boolean;
+}
+
+/**
+ * 合併基本班表與調班指定的班表。
+ *
+ * 調班指定的班表即為基本班表時視同未調班，讓「isAdjusted 為真」恆等於「班別確實不同」。
+ */
+export function effectiveScheduleOf(
+  base: ScheduleSpec & ScheduleIdentity,
+  assigned: (ScheduleSpec & ScheduleIdentity) | null,
+): EffectiveSchedule {
+  if (!assigned || assigned.id === base.id) {
+    return {
+      ...pickSchedule(base),
+      id: base.id,
+      code: base.code,
+      name: base.name,
+      isAdjusted: false,
+    };
+  }
+  return {
+    ...pickSchedule(assigned),
+    workdays: base.workdays,
+    id: assigned.id,
+    code: assigned.code,
+    name: assigned.name,
+    isAdjusted: true,
+  };
+}
+
+/** 只取 ScheduleSpec 的欄位，避免把資料列的其他欄位（例如 isDefault）帶進判定。 */
+export function pickSchedule(s: ScheduleSpec): ScheduleSpec {
+  return {
+    startMinute: s.startMinute,
+    endMinute: s.endMinute,
+    breakStartMinute: s.breakStartMinute,
+    breakEndMinute: s.breakEndMinute,
+    lateGraceMinutes: s.lateGraceMinutes,
+    earlyLeaveGraceMinutes: s.earlyLeaveGraceMinutes,
+    workdays: s.workdays,
+  };
+}
+
+/** 工作日判定的核心結果，不含班表識別。識別資訊由呼叫端依該日適用的班表補上。 */
+export type WorkingDayCore = Omit<
+  WorkingDayInfo,
+  'scheduleId' | 'scheduleCode' | 'scheduleName' | 'isAdjusted'
+>;
+
 /** 行事曆對某一日的覆寫。 */
 export interface HolidaySpec {
   type: string;
@@ -77,7 +142,7 @@ export function resolveWorkingDay(
   date: string,
   schedule: ScheduleSpec,
   holiday?: HolidaySpec | null,
-): WorkingDayInfo {
+): WorkingDayCore {
   const expectedWorkMinutes = dailyWorkMinutes(schedule);
   // 班次與休息的時刻不受工作日判定影響，前端據此顯示班表與推導請假單位
   const times = {

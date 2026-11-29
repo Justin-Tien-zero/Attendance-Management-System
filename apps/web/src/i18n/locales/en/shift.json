@@ -1,0 +1,55 @@
+{
+  "myShifts": {
+    "title": "My Shifts",
+    "subtitle": "The shift that applies each day. Days marked \"Changed\" were adjusted by a scheduler; all others follow your base shift.",
+    "adjusted": "Changed",
+    "dayOff": "Off",
+    "baseShift": "Base shift: {{code}}"
+  },
+  "roster": {
+    "title": "Shift Roster",
+    "subtitle": "Select cells, then assign a shift or revert to the base shift. Changes applied together are checked together: if any cell breaks a rule, none of them take effect.",
+    "department": "Department",
+    "month": "Month",
+    "member": "Member",
+    "baseShift": "Base",
+    "noDepartments": "You do not have shift scheduling permission for any department. Please contact an administrator.",
+    "empty": "This department has no active members",
+    "hint": "Click a cell to select it, hold Shift to select a range, or click a member's name to select every editable cell in that row.",
+    "selected": "{{count}} cells selected",
+    "clearSelection": "Clear selection",
+    "assignTo": "Assign shift",
+    "revert": "Revert to base shift",
+    "reason": "Reason (optional)",
+    "apply": "Apply",
+    "saved": "{{count}} cells updated",
+    "unchanged": "None of the selected cells changed",
+    "adjusted": "Changed",
+    "dayOff": "Off",
+    "warningTitle": "These changes break a shift transition rule and will be rejected",
+    "existingWarningTitle": "The current roster has shift transition rule violations",
+    "violation": "{{name}} on {{date}}: a {{from}} shift cannot be followed by a {{to}} shift",
+    "locked": {
+      "past": "Past dates cannot be changed",
+      "clocked_in": "Already clocked in today",
+      "has_request": "There is a pending or approved leave, overtime, or missing-punch request on this day",
+      "non_working_day": "Non-working day",
+      "self": "You cannot change your own shift"
+    }
+  },
+  "rules": {
+    "title": "Shift Transition Rules",
+    "hint": "When the previous working day is the \"previous shift\", the next working day cannot be the \"next shift\". Rules do not apply across rest days.",
+    "from": "Previous shift",
+    "to": "Next shift",
+    "add": "Add rule",
+    "empty": "No shift transition rules yet",
+    "confirmDelete": "Delete this rule?",
+    "pair": "{{from}} → {{to}}"
+  },
+  "editor": {
+    "label": "Shift scheduling: departments",
+    "hint": "This user can change the shifts of direct members of these departments (not sub-departments, and not their own). Leave empty for no permission.",
+    "baseChangeWarning": "This user has shift changes on {{count}} days. Changing the base shift will not remove them or re-check transition rules. Review the roster afterwards."
+  }
+}

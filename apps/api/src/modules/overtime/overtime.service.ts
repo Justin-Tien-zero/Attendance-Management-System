@@ -6,14 +6,14 @@ import type { PrismaTransaction } from '../../lib/prisma';
 import { getSettings } from '../../lib/settings';
 import { expandApprovalSteps, invalidatePendingSteps } from '../approval/expand.service';
 import { scheduledWindow } from '../attendance/status';
-import { getUserSchedule, isWorkingDay } from '../calendar/calendar.service';
+import { getScheduleOn, isWorkingDay } from '../calendar/calendar.service';
 
 type Db = PrismaClient | PrismaTransaction;
 
 const overlaps = (aStart: Date, aEnd: Date, bStart: Date, bEnd: Date) =>
   aStart < bEnd && aEnd > bStart;
 
-/** 加班時段不得與該日正常班表重疊。假日整日皆可加班。 */
+/** 加班時段不得與該日適用的班表（含調班）重疊。假日整日皆可加班。 */
 async function assertNotOverlappingSchedule(
   db: Db,
   userId: string,
@@ -23,7 +23,7 @@ async function assertNotOverlappingSchedule(
 ) {
   const day = await isWorkingDay(db as PrismaClient, userId, workDate);
   if (!day.isWorkingDay) return;
-  const schedule = await getUserSchedule(db as PrismaClient, userId);
+  const schedule = await getScheduleOn(db, userId, workDate);
   const window = scheduledWindow(workDate, schedule);
   if (overlaps(startAt, endAt, window.start, window.end)) {
     throw new AppError(ErrorCode.OVERTIME_OVERLAPS_SCHEDULE);

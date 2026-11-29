@@ -10,13 +10,14 @@ import {
 } from '@ams/shared';
 import type { LeaveRequest, PrismaClient } from '@prisma/client';
 import { AppError } from '../../lib/app-error';
-import { diffDays, toBusinessDate } from '../../lib/datetime';
+import { datesBetween, diffDays, toBusinessDate } from '../../lib/datetime';
 import type { PrismaTransaction } from '../../lib/prisma';
 import { getSettings } from '../../lib/settings';
 import { expandApprovalSteps, invalidatePendingSteps } from '../approval/expand.service';
 import { recalculateStatus } from '../attendance/attendance.service';
 import { refundDeductions, totalAvailableMinutes } from '../balance/balance.service';
-import { getUserSchedule, getWorkingDays } from '../calendar/calendar.service';
+import { getHolidayMap, getScheduleResolver } from '../calendar/calendar.service';
+import { resolveWorkingDay } from '../calendar/workday';
 import { computeLeaveDuration } from './duration';
 import { resolveLeaveWindow, type LeavePeriodRequest } from './unit';
 
@@ -26,11 +27,17 @@ type Db = PrismaClient | PrismaTransaction;
 export async function calculateDuration(db: Db, userId: string, startAt: Date, endAt: Date) {
   const from = toBusinessDate(new Date(startAt.getTime() - 24 * 60 * 60_000));
   const to = toBusinessDate(endAt);
-  const [schedule, days] = await Promise.all([
-    getUserSchedule(db as PrismaClient, userId),
-    getWorkingDays(db as PrismaClient, userId, from, to),
+  const [scheduleOn, holidays] = await Promise.all([
+    getScheduleResolver(db, userId, from, to),
+    getHolidayMap(db, from, to),
   ]);
-  return computeLeaveDuration(startAt, endAt, schedule, new Map(days.map((d) => [d.date, d])));
+  const days = new Map(
+    datesBetween(from, to).map((date) => [
+      date,
+      resolveWorkingDay(date, scheduleOn(date), holidays.get(date) ?? null),
+    ]),
+  );
+  return computeLeaveDuration(startAt, endAt, scheduleOn, days);
 }
 
 /** 其他待簽核假單已佔用的時數，避免同一額度被多張待簽假單重複超領。 */
@@ -63,8 +70,13 @@ export async function resolvePeriod(
   userId: string,
   request: LeavePeriodRequest,
 ): Promise<{ startAt: Date; endAt: Date }> {
-  const schedule = await getUserSchedule(db as PrismaClient, userId);
-  return resolveLeaveWindow(request, schedule);
+  const scheduleOn = await getScheduleResolver(
+    db,
+    userId,
+    request.startDate,
+    request.endDate ?? request.startDate,
+  );
+  return resolveLeaveWindow(request, scheduleOn);
 }
 
 /** 檢核請假單位是否在該假別的允許清單內。 */

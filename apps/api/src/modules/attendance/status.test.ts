@@ -1,6 +1,6 @@
-import { AttendanceStatus, type WorkingDayInfo } from '@ams/shared';
+import { AttendanceStatus } from '@ams/shared';
 import { describe, expect, it } from 'vitest';
-import type { ScheduleSpec } from '../calendar/workday';
+import type { ScheduleSpec, WorkingDayCore } from '../calendar/workday';
 import { determineStatus, effectiveWindow, scheduledWindow } from './status';
 
 const standard: ScheduleSpec = {
@@ -14,7 +14,7 @@ const standard: ScheduleSpec = {
 };
 
 const DATE = '2026-03-02'; // 週一
-const workingDay: WorkingDayInfo = {
+const workingDay: WorkingDayCore = {
   date: DATE,
   isWorkingDay: true,
   expectedWorkMinutes: 480,
@@ -25,7 +25,7 @@ const workingDay: WorkingDayInfo = {
   reason: null,
   holidayName: null,
 };
-const holiday: WorkingDayInfo = {
+const holiday: WorkingDayCore = {
   ...workingDay,
   isWorkingDay: false,
   expectedWorkMinutes: 0,

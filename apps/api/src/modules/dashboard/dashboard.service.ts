@@ -22,7 +22,13 @@ import { businessDateToString, datesBetween, diffDays, toBusinessDate } from '..
 import { isAbsentDay } from '../attendance/absence';
 import { effectiveWindow, scheduledWindow } from '../attendance/status';
 import { getHolidayMap } from '../calendar/calendar.service';
-import { resolveWorkingDay, type HolidaySpec, type ScheduleSpec } from '../calendar/workday';
+import {
+  effectiveScheduleOf,
+  resolveWorkingDay,
+  type HolidaySpec,
+  type ScheduleIdentity,
+  type ScheduleSpec,
+} from '../calendar/workday';
 import { getVisibleUserIds, type Actor } from '../users/visibility.service';
 import {
   attritionRate,
@@ -43,12 +49,17 @@ import {
  *      逐使用者呼叫 getWorkingDays() 會造成 N+1，數百人的組織就跑不動。
  *   2. 缺勤判定共用 attendance/absence.ts 的純函式。月報與這裡必須對得上帳，
  *      各自複製一份遲早會分岔。
+ *
+ * 每一天都以「該日適用的班表」（含調班）判定，依班別分組也依當日的實際班別：
+ * 分組單位是「人 × 日」，同一人上過兩種班就同時計入兩個班別。
  */
 
 /** 儀表板的資料載入結果。一次撈齊，之後全部在記憶體處理。 */
 interface DashboardData {
   users: DashboardUser[];
-  schedules: Map<string, ScheduleSpec & { id: string; name: string; code: string | null }>;
+  schedules: Map<string, ScheduleSpec & ScheduleIdentity>;
+  /** userId -> 業務日期 -> 調班指定的班表 id。沒有調班的日子不在其中 */
+  assignments: Map<string, Map<string, string>>;
   holidays: Map<string, HolidaySpec>;
   /** userId -> 有打卡紀錄的業務日期 */
   recordDates: Map<string, Set<string>>;
@@ -116,8 +127,8 @@ export async function loadDashboardData(
 ): Promise<DashboardData> {
   const visibleIds = await getVisibleUserIds(prisma, actor);
 
-  // 固定五次查詢，與使用者數和天數無關
-  const [users, schedules, holidays, records, leaves] = await Promise.all([
+  // 固定六次查詢，與使用者數和天數無關
+  const [users, schedules, holidays, records, leaves, assignments] = await Promise.all([
     prisma.user.findMany({
       where: visibleIds === null ? {} : { id: { in: visibleIds } },
       select: {
@@ -151,7 +162,24 @@ export async function loadDashboardData(
       },
       select: { userId: true, startAt: true, endAt: true },
     }),
+    prisma.dailyShiftAssignment.findMany({
+      where: {
+        ...(visibleIds === null ? {} : { userId: { in: visibleIds } }),
+        workDate: {
+          gte: new Date(period.from + 'T00:00:00.000Z'),
+          lte: new Date(period.to + 'T00:00:00.000Z'),
+        },
+      },
+      select: { userId: true, workDate: true, workScheduleId: true },
+    }),
   ]);
+
+  const assignmentMap = new Map<string, Map<string, string>>();
+  for (const a of assignments) {
+    const byDate = assignmentMap.get(a.userId) ?? new Map<string, string>();
+    byDate.set(businessDateToString(a.workDate), a.workScheduleId);
+    assignmentMap.set(a.userId, byDate);
+  }
 
   const recordDates = new Map<string, Set<string>>();
   for (const r of records) {
@@ -182,6 +210,7 @@ export async function loadDashboardData(
       gender: u.gender,
     })),
     schedules: new Map(schedules.map((s) => [s.id, s])),
+    assignments: assignmentMap,
     holidays,
     recordDates,
     leaves: leaveMap,
@@ -365,12 +394,13 @@ export function buildAttendance(
   const byDepartment = new Map<string, Bucket>();
   const byShift = new Map<string, Bucket>();
 
-  walkAttendance(data, period, today, (user, _date, isAbsent) => {
+  walkAttendance(data, period, today, (user, _date, isAbsent, shiftCode) => {
     const deptKey = user.departmentId ?? UNASSIGNED_GROUP_KEY;
     const deptLabel = user.departmentId
       ? (data.departments.get(user.departmentId) ?? UNASSIGNED_GROUP_KEY)
       : UNASSIGNED_GROUP_KEY;
-    const shiftKey = data.schedules.get(user.workScheduleId)?.code ?? UNASSIGNED_GROUP_KEY;
+    // 依當日實際適用的班別分組，調班日歸入被指定的班別
+    const shiftKey = shiftCode ?? UNASSIGNED_GROUP_KEY;
 
     for (const [map, key, label] of [
       [byDepartment, deptKey, deptLabel],
@@ -408,8 +438,8 @@ export function buildDailyAttendance(
   const today = toBusinessDate(now);
   const perDate = new Map<string, { expected: number; absent: number }>();
 
-  walkAttendance(data, period, today, (user, date, isAbsent) => {
-    if (groupKey !== null && keyOf(data, user, dimension) !== groupKey) return;
+  walkAttendance(data, period, today, (user, date, isAbsent, shiftCode) => {
+    if (groupKey !== null && keyOf(user, dimension, shiftCode) !== groupKey) return;
     const cell = perDate.get(date) ?? { expected: 0, absent: 0 };
     cell.expected += 1;
     if (isAbsent) cell.absent += 1;
@@ -442,15 +472,20 @@ export function buildDailyAttendance(
   };
 }
 
-function keyOf(data: DashboardData, user: DashboardUser, dimension: DashboardDimension): string {
+/** 某一格（人 × 日）在指定維度下的分組鍵。班別維度取當日實際適用的班別。 */
+function keyOf(
+  user: DashboardUser,
+  dimension: DashboardDimension,
+  shiftCode: string | null,
+): string {
   if (dimension === DashboardDimension.DEPARTMENT) {
     return user.departmentId ?? UNASSIGNED_GROUP_KEY;
   }
-  return data.schedules.get(user.workScheduleId)?.code ?? UNASSIGNED_GROUP_KEY;
+  return shiftCode ?? UNASSIGNED_GROUP_KEY;
 }
 
 /**
- * 逐使用者 × 逐日走訪應出勤的日子，對每一格呼叫一次 visit。
+ * 逐使用者 × 逐日走訪應出勤的日子，對每一格呼叫一次 visit，並帶出該日實際適用的班別代碼。
  *
  * 只走到 attendanceThrough 為止，且只計入使用者在職的日子：
  * 到職前與離職後的日期不屬於該人的應出勤日。
@@ -459,13 +494,14 @@ function walkAttendance(
   data: DashboardData,
   period: DashboardPeriod,
   today: string,
-  visit: (user: DashboardUser, date: string, isAbsent: boolean) => void,
+  visit: (user: DashboardUser, date: string, isAbsent: boolean, shiftCode: string | null) => void,
 ): void {
   const dates = datesBetween(period.from, period.attendanceThrough);
 
   for (const user of data.users) {
-    const schedule = data.schedules.get(user.workScheduleId);
-    if (!schedule) continue;
+    const base = data.schedules.get(user.workScheduleId);
+    if (!base) continue;
+    const userAssignments = data.assignments.get(user.id);
 
     const span = spanOf(user);
     const userRecords = data.recordDates.get(user.id);
@@ -474,6 +510,11 @@ function walkAttendance(
     for (const date of dates) {
       if (!isEmployedOn(span, date)) continue;
 
+      const assignedId = userAssignments?.get(date);
+      const schedule = effectiveScheduleOf(
+        base,
+        assignedId ? (data.schedules.get(assignedId) ?? null) : null,
+      );
       const info = resolveWorkingDay(date, schedule, data.holidays.get(date) ?? null);
       if (!info.isWorkingDay) continue;
 
@@ -482,7 +523,12 @@ function walkAttendance(
       const dayLeaves = userLeaves.filter((l) => l.startAt < window.end && l.endAt > window.start);
       const { fullyOnLeave } = effectiveWindow(window, dayLeaves);
 
-      visit(user, date, isAbsentDay({ date, today, isWorkingDay: true, hasRecord, fullyOnLeave }));
+      visit(
+        user,
+        date,
+        isAbsentDay({ date, today, isWorkingDay: true, hasRecord, fullyOnLeave }),
+        schedule.code,
+      );
     }
   }
 }

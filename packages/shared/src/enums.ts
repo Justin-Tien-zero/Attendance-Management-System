@@ -312,8 +312,25 @@ export const AuditAction = {
   APPROVER_REASSIGNED: 'approver_reassigned',
   DEPUTY_CHANGED_BY_ADMIN: 'deputy_changed_by_admin',
   SETTINGS_UPDATED: 'settings_updated',
+  SHIFT_ASSIGNED: 'shift_assigned',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
+
+/**
+ * 排班表中某格不可調整的原因。
+ *
+ *   - past：過去的日期
+ *   - clocked_in：今天已上班打卡
+ *   - has_request：該日已有待簽或已核准的請假、加班或補卡單
+ *   - non_working_day：依基本班表與行事曆為非工作日
+ */
+export const ShiftLockReason = {
+  PAST: 'past',
+  CLOCKED_IN: 'clocked_in',
+  HAS_REQUEST: 'has_request',
+  NON_WORKING_DAY: 'non_working_day',
+} as const;
+export type ShiftLockReason = (typeof ShiftLockReason)[keyof typeof ShiftLockReason];
 
 /** 一週的工作日以 0（週日）至 6（週六）表示，與 JavaScript 的 getDay() 一致。 */
 export const Weekday = {

@@ -8,7 +8,7 @@ import {
   toBusinessDate,
 } from '../../lib/datetime';
 import type { PrismaTransaction } from '../../lib/prisma';
-import { getHolidayMap, getUserSchedule } from '../calendar/calendar.service';
+import { getHolidayMap, getScheduleOn } from '../calendar/calendar.service';
 import { resolveWorkingDay, workedMinutes } from '../calendar/workday';
 import { determineStatus, scheduledWindow, type LeaveInterval } from './status';
 
@@ -27,7 +27,7 @@ async function approvedLeavesOn(
   userId: string,
   workDate: string,
 ): Promise<LeaveInterval[]> {
-  const schedule = await getUserSchedule(db as PrismaClient, userId);
+  const schedule = await getScheduleOn(db, userId, workDate);
   const window = scheduledWindow(workDate, schedule);
 
   return db.leaveRequest.findMany({
@@ -59,8 +59,8 @@ export async function recalculateStatus(
   if (!record) return null;
 
   const [schedule, holidays, leaves] = await Promise.all([
-    getUserSchedule(db as PrismaClient, userId),
-    getHolidayMap(db as PrismaClient, workDate, workDate),
+    getScheduleOn(db, userId, workDate),
+    getHolidayMap(db, workDate, workDate),
     approvedLeavesOn(db, userId, workDate),
   ]);
   const workingDay = resolveWorkingDay(workDate, schedule, holidays.get(workDate) ?? null);
@@ -185,7 +185,7 @@ export async function todayState(
     prisma.attendanceRecord.findUnique({
       where: { userId_workDate: { userId, workDate: fromBusinessDate(workDate) } },
     }),
-    getUserSchedule(prisma, userId),
+    getScheduleOn(prisma, userId, workDate),
     getHolidayMap(prisma, workDate, workDate),
   ]);
   const workingDay = resolveWorkingDay(workDate, schedule, holidays.get(workDate) ?? null);

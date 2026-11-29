@@ -20,7 +20,7 @@ import {
 import type { PrismaTransaction } from '../../lib/prisma';
 import { getSettings } from '../../lib/settings';
 import { expandApprovalSteps, invalidatePendingSteps } from '../approval/expand.service';
-import { getUserSchedule, isWorkingDay } from '../calendar/calendar.service';
+import { getScheduleOn, isWorkingDay } from '../calendar/calendar.service';
 import { scheduledWindow } from './status';
 import { applyAttendanceAdjustment } from './attendance.service';
 
@@ -74,14 +74,14 @@ export async function usedCountInMonth(
   });
 }
 
-/** 依班表取得該日該側別的預設時刻。 */
+/** 依該日適用的班表（含調班）取得該側別的預設時刻。 */
 async function scheduledPunchAt(
   db: Db,
   userId: string,
   workDate: string,
   side: MissingPunchSide,
 ): Promise<Date> {
-  const schedule = await getUserSchedule(db as PrismaClient, userId);
+  const schedule = await getScheduleOn(db, userId, workDate);
   const window = scheduledWindow(workDate, schedule);
   return side === MissingPunchSide.CLOCK_IN ? window.start : window.end;
 }
@@ -238,7 +238,7 @@ async function resolvePunchAt(
   }
 
   const punchAt = atMinuteOfDay(input.workDate, timeToMinutes(input.punchTime));
-  const schedule = await getUserSchedule(prisma, input.userId);
+  const schedule = await getScheduleOn(prisma, input.userId, input.workDate);
   const window = scheduledWindow(input.workDate, schedule);
   if (punchAt < window.start || punchAt > window.end) {
     throw new AppError(ErrorCode.MISSING_PUNCH_TIME_OUTSIDE_SHIFT, {

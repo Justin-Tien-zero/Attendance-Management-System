@@ -10,6 +10,8 @@
     "dashboard": "首頁",
     "hrDashboard": "人力儀表板",
     "attendance": "出勤紀錄",
+    "myShifts": "我的班表",
+    "shiftRoster": "排班表",
     "leaves": "請假",
     "overtimes": "加班",
     "approvals": "待簽核",

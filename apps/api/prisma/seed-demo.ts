@@ -15,6 +15,7 @@ import { grantStatutoryAnnualLeave } from '../src/modules/balance/grant.service'
 import { createMissingPunchRequest } from '../src/modules/attendance/missing-punch.service';
 import { createLeaveRequest } from '../src/modules/leave/leave.service';
 import { createOvertimeRequest } from '../src/modules/overtime/overtime.service';
+import { assignShifts } from '../src/modules/shift/shift.service';
 
 /**
  * 示範組織：多個部門、依簽核權限排成多層的管理鏈，以及幾張待簽單據。
@@ -104,6 +105,8 @@ const CORE_USERS: UserSpec[] = [
   { key: 'line1mgr', name: '示範-產線一課長', department: '產線一課', manager: 'mfgmgr', hireDate: '2022-09-01', shift: 'A', gender: 'female' }, // prettier-ignore
   { key: 'line2mgr', name: '示範-產線二課長', department: '產線二課', manager: 'mfgmgr', hireDate: '2023-02-01', shift: 'B', gender: 'male' }, // prettier-ignore
   { key: 'eqmgr', name: '示範-設備課長', department: '設備課', manager: 'mfgmgr', hireDate: '2023-04-01', shift: 'C', gender: 'male' }, // prettier-ignore
+  // 排班助理：由管理者授予產線一課與產線二課的調班權限（見 seedShiftScheduling）
+  { key: 'mfgasst', name: '示範-製造處助理', department: '製造處', manager: 'mfgmgr', hireDate: '2024-02-01', shift: 'G', gender: 'female' }, // prettier-ignore
 ];
 
 /**
@@ -525,6 +528,56 @@ async function seedPendingRequests(userIds: Map<string, string>) {
 }
 
 /** 對齊寬度時把中文字算作兩格，讓終端機輸出的表格不會歪掉。 */
+/**
+ * 調班示範：授予製造處助理兩個產線課的調班權限，並排幾筆未來的調班。
+ *
+ * 調班走正式的 assignShifts（以總經理身分），規則與排班表上的操作相同。
+ * 重複執行時指定的班別已經生效，assignShifts 視為沒有變更，不會產生重複資料。
+ */
+async function seedShiftScheduling(userIds: Map<string, string>) {
+  const assistantId = userIds.get('mfgasst')!;
+  const ceoId = userIds.get('ceo')!;
+  const departments = await prisma.department.findMany({
+    where: { name: { in: ['產線一課', '產線二課'] } },
+    select: { id: true, name: true },
+  });
+  await prisma.shiftEditorDepartment.createMany({
+    data: departments.map((d) => ({ userId: assistantId, departmentId: d.id, grantedById: ceoId })),
+    skipDuplicates: true,
+  });
+
+  // 產線二課（基本 B 班）兩位在職人員，接下來三個工作日支援 A 班。B→A、A→B 都不在禁止組合內
+  const a = await prisma.workSchedule.findUnique({ where: { code: 'A' } });
+  const line2 = departments.find((d) => d.name === '產線二課');
+  if (!a || !line2) return;
+  const members = await prisma.user.findMany({
+    where: { departmentId: line2.id, status: 'active', managerId: userIds.get('line2mgr') },
+    orderBy: { employeeNo: 'asc' },
+    take: 2,
+    select: { id: true },
+  });
+
+  const items: { userId: string; date: string; workScheduleId: string }[] = [];
+  for (const m of members) {
+    for (const offset of [1, 2, 3]) {
+      items.push({ userId: m.id, date: await nthWorkday(m.id, offset), workScheduleId: a.id });
+    }
+  }
+  try {
+    const result = await assignShifts(
+      prisma,
+      { userId: ceoId, role: 'admin' },
+      {
+        items,
+        reason: '示範：支援早班',
+      },
+    );
+    console.log(`  調班：助理已授權 ${departments.length} 個部門，新增 ${result.changed} 筆調班`);
+  } catch (e) {
+    console.log(`  調班：略過（${(e as Error).message}）`);
+  }
+}
+
 function pad(text: string, width: number): string {
   // eslint-disable-next-line no-control-regex
   const visual = text.length + (text.match(/[^\x00-\xff]/g)?.length ?? 0);
@@ -541,6 +594,7 @@ async function main() {
   const userIds = await seedUsers(deptIds);
   await seedAttendanceHistory();
   await seedPendingRequests(userIds);
+  await seedShiftScheduling(userIds);
 
   console.log(`\n登入密碼一律為 ${DEMO_PASSWORD}\n`);
   console.log(

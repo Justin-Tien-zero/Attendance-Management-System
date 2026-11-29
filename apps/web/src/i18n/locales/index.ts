@@ -10,6 +10,7 @@ import enHandbook from './en/handbook.json';
 import enLeave from './en/leave.json';
 import enOvertime from './en/overtime.json';
 import enReport from './en/report.json';
+import enShift from './en/shift.json';
 import zhAdmin from './zh-TW/admin.json';
 import zhApproval from './zh-TW/approval.json';
 import zhAttendance from './zh-TW/attendance.json';
@@ -22,6 +23,7 @@ import zhHandbook from './zh-TW/handbook.json';
 import zhLeave from './zh-TW/leave.json';
 import zhOvertime from './zh-TW/overtime.json';
 import zhReport from './zh-TW/report.json';
+import zhShift from './zh-TW/shift.json';
 
 /** 所有語系的字典。兩種語系的鍵集合必須完全相同，由測試保證。 */
 export const resources = {
@@ -36,6 +38,7 @@ export const resources = {
     report: zhReport,
     admin: zhAdmin,
     handbook: zhHandbook,
+    shift: zhShift,
     // 此頁暫時只有英文：兩份字典的值相同，鍵集合仍一致，日後補翻譯只需改這裡的值
     dashboard: zhDashboard,
     errors: zhErrors,
@@ -51,6 +54,7 @@ export const resources = {
     report: enReport,
     admin: enAdmin,
     handbook: enHandbook,
+    shift: enShift,
     dashboard: enDashboard,
     errors: enErrors,
   },

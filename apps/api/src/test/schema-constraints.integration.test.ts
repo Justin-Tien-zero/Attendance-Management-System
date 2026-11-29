@@ -1,6 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeTestPrisma, getTestPrisma, resetDatabase } from './db';
-import { createDepartment, createUser, createWorkSchedule } from './factories';
+import {
+  createDepartment,
+  createShiftAssignment,
+  createUser,
+  createWorkSchedule,
+  grantShiftEditor,
+} from './factories';
 
 const prisma = getTestPrisma();
 
@@ -263,5 +269,59 @@ describe('系統設定的不變量', () => {
 
     const settings = await prisma.systemSettings.create({ data: {} });
     expect(settings.id).toBe('singleton');
+  });
+});
+
+describe('逐日調班與換班規則的資料庫保護', () => {
+  it('同一使用者同一日期只能有一筆調班', async () => {
+    const schedule = await createWorkSchedule(prisma);
+    const user = await createUser(prisma);
+    await createShiftAssignment(prisma, user.id, '2026-12-01', schedule.id);
+    await expect(
+      createShiftAssignment(prisma, user.id, '2026-12-01', schedule.id),
+    ).rejects.toThrow();
+    // 不同日期不受影響
+    await expect(
+      createShiftAssignment(prisma, user.id, '2026-12-02', schedule.id),
+    ).resolves.toBeTruthy();
+  });
+
+  it('被調班引用的班表在資料庫層無法刪除', async () => {
+    const schedule = await createWorkSchedule(prisma);
+    const user = await createUser(prisma);
+    await createShiftAssignment(prisma, user.id, '2026-11-01', schedule.id);
+    await expect(prisma.workSchedule.delete({ where: { id: schedule.id } })).rejects.toThrow();
+  });
+
+  it('被換班禁止組合引用的班表在資料庫層無法刪除', async () => {
+    const c = await createWorkSchedule(prisma, { code: 'C' });
+    const a = await createWorkSchedule(prisma, { code: 'A' });
+    await prisma.shiftTransitionRule.create({
+      data: { fromScheduleId: c.id, toScheduleId: a.id },
+    });
+    await expect(prisma.workSchedule.delete({ where: { id: c.id } })).rejects.toThrow();
+    await expect(prisma.workSchedule.delete({ where: { id: a.id } })).rejects.toThrow();
+  });
+
+  it('同一組換班禁止組合不可重複', async () => {
+    const c = await createWorkSchedule(prisma, { code: 'C' });
+    const a = await createWorkSchedule(prisma, { code: 'A' });
+    await prisma.shiftTransitionRule.create({ data: { fromScheduleId: c.id, toScheduleId: a.id } });
+    await expect(
+      prisma.shiftTransitionRule.create({ data: { fromScheduleId: c.id, toScheduleId: a.id } }),
+    ).rejects.toThrow();
+  });
+
+  it('刪除使用者時一併刪除其調班與調班授權', async () => {
+    const schedule = await createWorkSchedule(prisma);
+    const dept = await createDepartment(prisma);
+    const user = await createUser(prisma, { workScheduleId: schedule.id });
+    await createShiftAssignment(prisma, user.id, '2026-12-01', schedule.id);
+    await grantShiftEditor(prisma, user.id, [dept.id]);
+
+    await prisma.user.delete({ where: { id: user.id } });
+
+    expect(await prisma.dailyShiftAssignment.count()).toBe(0);
+    expect(await prisma.shiftEditorDepartment.count()).toBe(0);
   });
 });

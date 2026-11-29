@@ -12,6 +12,10 @@ import {
 import { Gender } from '../enums';
 import {
   approvalFlowRuleSchema,
+  assignShiftsSchema,
+  setShiftEditorDepartmentsSchema,
+  SHIFT_ASSIGNMENT_BATCH_MAX,
+  shiftRosterQuerySchema,
   approveSchema,
   booleanQuerySchema,
   detectQuestionLanguage,
@@ -776,5 +780,77 @@ describe('handbookAskSchema', () => {
 
   it('空白問句被擋下', () => {
     expect(handbookAskSchema.safeParse({ question: '   ' }).success).toBe(false);
+  });
+});
+
+describe('assignShiftsSchema', () => {
+  const USER = '6f1c2b8e-4f3a-4b8e-9c1d-2a3b4c5d6e7f';
+  const SCHEDULE = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+
+  it('workScheduleId 為 null 表示清除調班', () => {
+    const r = assignShiftsSchema.safeParse({
+      items: [{ userId: USER, date: '2026-12-01', workScheduleId: null }],
+    });
+    expect(r.success).toBe(true);
+    expect(r.success && r.data.items[0]!.workScheduleId).toBeNull();
+  });
+
+  it('日期格式不符被拒絕', () => {
+    expect(
+      assignShiftsSchema.safeParse({
+        items: [{ userId: USER, date: '2026/12/01', workScheduleId: SCHEDULE }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('同一人同一日重複被拒絕', () => {
+    const item = { userId: USER, date: '2026-12-01', workScheduleId: SCHEDULE };
+    expect(assignShiftsSchema.safeParse({ items: [item, item] }).success).toBe(false);
+  });
+
+  it('空批次與超過上限皆被拒絕，上限本身可用', () => {
+    expect(assignShiftsSchema.safeParse({ items: [] }).success).toBe(false);
+    const make = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        userId: USER,
+        date: new Date(Date.UTC(2027, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
+        workScheduleId: SCHEDULE,
+      }));
+    expect(assignShiftsSchema.safeParse({ items: make(SHIFT_ASSIGNMENT_BATCH_MAX) }).success).toBe(
+      true,
+    );
+    expect(
+      assignShiftsSchema.safeParse({ items: make(SHIFT_ASSIGNMENT_BATCH_MAX + 1) }).success,
+    ).toBe(false);
+  });
+
+  it('空白原因視為未填', () => {
+    const r = assignShiftsSchema.safeParse({
+      items: [{ userId: USER, date: '2026-12-01', workScheduleId: SCHEDULE }],
+      reason: '   ',
+    });
+    expect(r.success && r.data.reason).toBeUndefined();
+  });
+});
+
+describe('shiftRosterQuerySchema', () => {
+  it('結束日早於起始日被拒絕', () => {
+    expect(
+      shiftRosterQuerySchema.safeParse({
+        departmentId: '6f1c2b8e-4f3a-4b8e-9c1d-2a3b4c5d6e7f',
+        from: '2026-12-31',
+        to: '2026-12-01',
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('setShiftEditorDepartmentsSchema', () => {
+  it('空陣列表示移除權限，重複部門被拒絕', () => {
+    const id = '6f1c2b8e-4f3a-4b8e-9c1d-2a3b4c5d6e7f';
+    expect(setShiftEditorDepartmentsSchema.safeParse({ departmentIds: [] }).success).toBe(true);
+    expect(setShiftEditorDepartmentsSchema.safeParse({ departmentIds: [id, id] }).success).toBe(
+      false,
+    );
   });
 });

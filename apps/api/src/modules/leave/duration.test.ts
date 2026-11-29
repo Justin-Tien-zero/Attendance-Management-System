@@ -1,6 +1,5 @@
-import type { WorkingDayInfo } from '@ams/shared';
 import { describe, expect, it } from 'vitest';
-import type { ScheduleSpec } from '../calendar/workday';
+import type { ScheduleSpec, WorkingDayCore } from '../calendar/workday';
 import { breakWindow, computeLeaveDuration, leaveMinutesOnDay } from './duration';
 
 const standard: ScheduleSpec = {
@@ -15,8 +14,8 @@ const standard: ScheduleSpec = {
 const taipei = (date: string, hhmm: string) => new Date(`${date}T${hhmm}:00+08:00`);
 
 /** 2026-03-02（週一）起一週，週六日非工作日。 */
-function week(overrides: Record<string, boolean> = {}): Map<string, WorkingDayInfo> {
-  const map = new Map<string, WorkingDayInfo>();
+function week(overrides: Record<string, boolean> = {}): Map<string, WorkingDayCore> {
+  const map = new Map<string, WorkingDayCore>();
   const dates = [
     '2026-02-27',
     '2026-02-28',
@@ -188,7 +187,7 @@ describe('整段請假', () => {
     const r = computeLeaveDuration(
       taipei('2026-03-06', '09:00'),
       taipei('2026-03-09', '18:00'),
-      standard,
+      () => standard,
       week(),
     );
     expect(r.totalMinutes).toBe(960);
@@ -199,7 +198,7 @@ describe('整段請假', () => {
     const r = computeLeaveDuration(
       taipei('2026-03-02', '09:00'),
       taipei('2026-03-06', '18:00'),
-      standard,
+      () => standard,
       week(),
     );
     expect(r.totalMinutes).toBe(2400);
@@ -210,7 +209,7 @@ describe('整段請假', () => {
     const r = computeLeaveDuration(
       taipei('2026-03-07', '09:00'),
       taipei('2026-03-08', '18:00'),
-      standard,
+      () => standard,
       week(),
     );
     expect(r.totalMinutes).toBe(0);
@@ -221,7 +220,7 @@ describe('整段請假', () => {
     const r = computeLeaveDuration(
       taipei('2026-03-02', '09:00'),
       taipei('2026-03-04', '18:00'),
-      standard,
+      () => standard,
       week({ '2026-03-03': false }),
     );
     expect(r.totalMinutes).toBe(960);
@@ -231,7 +230,7 @@ describe('整段請假', () => {
     const r = computeLeaveDuration(
       taipei('2026-03-07', '09:00'),
       taipei('2026-03-07', '18:00'),
-      standard,
+      () => standard,
       week({ '2026-03-07': true }),
     );
     expect(r.totalMinutes).toBe(480);
@@ -250,9 +249,47 @@ describe('整段請假', () => {
     const r = computeLeaveDuration(
       taipei('2026-03-02', '22:00'),
       taipei('2026-03-03', '06:00'),
-      night,
+      () => night,
       week(),
     );
     expect(r.breakdown).toEqual([{ date: '2026-03-02', minutes: 420 }]);
+  });
+});
+
+describe('逐日班表（調班）', () => {
+  // C 班 22:00 至隔日 06:00、無休息
+  const cShift: ScheduleSpec = {
+    ...standard,
+    startMinute: 22 * 60,
+    endMinute: 6 * 60,
+    breakStartMinute: 0,
+    breakEndMinute: 0,
+  };
+
+  it('多日整天假中間一天為 C 班時，該日以 C 班的時段計入', () => {
+    const scheduleOn = (date: string) => (date === '2026-03-03' ? cShift : standard);
+    const r = computeLeaveDuration(
+      taipei('2026-03-02', '09:00'),
+      taipei('2026-03-04', '18:00'),
+      scheduleOn,
+      week(),
+    );
+    expect(r.breakdown).toEqual([
+      { date: '2026-03-02', minutes: 480 },
+      { date: '2026-03-03', minutes: 480 },
+      { date: '2026-03-04', minutes: 480 },
+    ]);
+  });
+
+  it('跨日班往前一天時取前一天自己的班表', () => {
+    // 週一為 C 班、週二為一般班；請週二 00:00–06:00，應歸入週一的 C 班
+    const scheduleOn = (date: string) => (date === '2026-03-02' ? cShift : standard);
+    const r = computeLeaveDuration(
+      taipei('2026-03-03', '00:00'),
+      taipei('2026-03-03', '06:00'),
+      scheduleOn,
+      week(),
+    );
+    expect(r.breakdown).toEqual([{ date: '2026-03-02', minutes: 360 }]);
   });
 });

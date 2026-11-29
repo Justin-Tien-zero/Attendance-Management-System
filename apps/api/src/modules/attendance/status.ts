@@ -1,6 +1,6 @@
-import { AttendanceStatus, type WorkingDayInfo } from '@ams/shared';
+import { AttendanceStatus } from '@ams/shared';
 import { atMinuteOfDay } from '../../lib/datetime';
-import { isOvernightSchedule, type ScheduleSpec } from '../calendar/workday';
+import { isOvernightSchedule, type ScheduleSpec, type WorkingDayCore } from '../calendar/workday';
 
 /**
  * 出勤狀態判定的純函式。
@@ -18,7 +18,7 @@ export interface LeaveInterval {
 export interface StatusInput {
   workDate: string;
   schedule: ScheduleSpec;
-  workingDay: WorkingDayInfo;
+  workingDay: WorkingDayCore;
   clockInAt: Date | null;
   clockOutAt: Date | null;
   /** 與該工作日重疊的已核准假單 */

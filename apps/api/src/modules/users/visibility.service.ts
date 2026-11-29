@@ -1,6 +1,8 @@
 import { ErrorCode, Role } from '@ams/shared';
 import type { PrismaClient } from '@prisma/client';
 import { AppError } from '../../lib/app-error';
+// shift/permission 只以型別引用本模組的 Actor，執行期沒有循環相依
+import { canAssignShiftOf } from '../shift/permission';
 
 /**
  * 資料可視範圍。
@@ -58,6 +60,22 @@ export async function canAccessUser(
   if (actor.role === Role.ADMIN) return true;
   if (actor.userId === targetUserId) return true;
   return isInManagementChain(prisma, actor.userId, targetUserId);
+}
+
+/**
+ * 判斷 actor 是否可檢視指定使用者的班表。
+ *
+ * 在既有的可視範圍之外，擁有目標所屬部門調班權限者也可檢視其班別。
+ * 這個放寬只適用於班表查詢：出勤、假單與加班的存取點仍只用 canAccessUser，
+ * 調班權限不因此擴及那些資料。
+ */
+export async function canViewShiftsOf(
+  prisma: PrismaClient,
+  actor: Actor,
+  targetUserId: string,
+): Promise<boolean> {
+  if (await canAccessUser(prisma, actor, targetUserId)) return true;
+  return canAssignShiftOf(prisma, actor, targetUserId);
 }
 
 /** 可存取時通過，否則拋出權限不足。 */

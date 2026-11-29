@@ -3,7 +3,7 @@ import type { LeaveBalance, PrismaClient } from '@prisma/client';
 import { AppError } from '../../lib/app-error';
 import { businessDateToString, fromBusinessDate, toBusinessDate } from '../../lib/datetime';
 import type { PrismaTransaction } from '../../lib/prisma';
-import { getUserSchedule } from '../calendar/calendar.service';
+import { getBaseSchedule } from '../calendar/calendar.service';
 import { dailyWorkMinutes } from '../calendar/workday';
 
 type Db = PrismaClient | PrismaTransaction;
@@ -207,7 +207,7 @@ export async function getBalanceSummary(
 ): Promise<LeaveBalanceSummary[]> {
   const today = fromBusinessDate(toBusinessDate(asOf));
   const [schedule, balances] = await Promise.all([
-    getUserSchedule(db as PrismaClient, userId),
+    getBaseSchedule(db, userId),
     db.leaveBalance.findMany({
       where: { userId, isForfeited: false, expiresAt: { gte: today } },
       include: { leaveType: { select: { code: true } } },

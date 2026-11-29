@@ -10,3 +10,4 @@ export * from './report';
 export * from './settings';
 export * from './dashboard';
 export * from './handbook';
+export * from './shift';

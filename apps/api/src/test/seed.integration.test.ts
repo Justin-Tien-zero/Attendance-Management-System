@@ -38,6 +38,7 @@ function runSeed(): string {
 async function counts() {
   return {
     schedules: await prisma.workSchedule.count(),
+    transitionRules: await prisma.shiftTransitionRule.count(),
     leaveTypes: await prisma.leaveType.count(),
     tiers: await prisma.annualLeaveTier.count(),
     rules: await prisma.approvalFlowRule.count(),
@@ -84,6 +85,17 @@ describe('初始資料', () => {
     expect(c?.startMinute).toBe(1320);
     expect(c?.endMinute).toBe(360);
     expect(c!.endMinute).toBeLessThan(c!.startMinute);
+  });
+
+  it('建立 C→A、C→G、C→G1 三組換班銜接禁止組合', async () => {
+    const rules = await prisma.shiftTransitionRule.findMany({
+      include: { fromSchedule: true, toSchedule: true },
+    });
+    expect(rules.map((r) => `${r.fromSchedule.code}->${r.toSchedule.code}`).sort()).toEqual([
+      'C->A',
+      'C->G',
+      'C->G1',
+    ]);
   });
 
   it('建立九種內建假別，且皆標記為系統假別', async () => {

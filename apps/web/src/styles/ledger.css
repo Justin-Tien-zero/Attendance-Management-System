@@ -1913,3 +1913,214 @@ textarea.ant-input.ant-input::placeholder {
   margin-block-start: calc(var(--u) * 2);
   font-size: var(--t-record);
 }
+
+/* --- 班表：我的班表月曆與部門排班表 -----------------------------------------
+ * 兩頁共用同一套記號：調班以 2px 墨色底線標出（不是第二種顏色）、休息日退為
+ * ink-soft、選取以整列反白。換班銜接違規不是警示色的五種用途之一，因此不見紅，
+ * 改以 2px 墨色虛線框住——它是「請排班者留意」的註記，不是異常。
+ */
+.wb-shifts {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 5);
+}
+
+/* 月曆格：日期、班別代碼、時刻，一格一行一值 */
+.wb-shift-calendar .ant-picker-cell {
+  vertical-align: top;
+}
+.wb-shift-day {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.5);
+  min-height: 5.5rem;
+  margin: 0 calc(var(--u) * 1);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 2);
+  border-top: 1px solid var(--rule);
+  text-align: start;
+  color: var(--ink);
+}
+.wb-shift-day[data-today='true'] {
+  border-top: 2px solid var(--rule-strong);
+}
+.wb-shift-day[data-outside='true'] {
+  opacity: 0.45;
+}
+.wb-shift-date {
+  font-size: var(--t-record);
+  color: var(--ink-soft);
+}
+.wb-shift-code {
+  font-size: var(--t-head);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.wb-shift-day[data-adjusted='true'] .wb-shift-code {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.wb-shift-time,
+.wb-shift-mark,
+.wb-shift-off {
+  font-size: var(--t-record);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wb-shift-time,
+.wb-shift-off {
+  color: var(--ink-soft);
+}
+/* 列首墨記標籤，與全站的 Tag 同一語彙 */
+.wb-shift-mark {
+  align-self: flex-start;
+  padding-inline-start: calc(var(--u) * 1.5);
+  border-inline-start: 2px solid var(--rule-strong);
+  color: var(--ink);
+}
+
+/* 排班表：成員 × 日期。一個月有 31 欄，橫向溢出無法避免，
+ * 因此照組織剖面的做法讓溢出被看見：捲軸染色並一直顯示，成員欄釘在左緣 */
+.wb-roster-scroll {
+  overflow-x: auto;
+  scrollbar-color: var(--ink-soft) var(--paper-sunk);
+  scrollbar-width: thin;
+  border-top: 2px solid var(--rule-strong);
+}
+.wb-roster {
+  border-collapse: collapse;
+  font-size: var(--t-record);
+  min-width: 100%;
+}
+.wb-roster th,
+.wb-roster td {
+  padding: 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: center;
+  white-space: nowrap;
+}
+.wb-roster thead th {
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 1);
+  border-bottom: 1px solid var(--rule-strong);
+  font-weight: 600;
+  color: var(--ink);
+}
+.wb-roster thead th[data-weekend='true'] {
+  color: var(--ink-soft);
+}
+.wb-roster-dnum,
+.wb-roster-dow {
+  display: block;
+}
+.wb-roster-dow {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+/* 釘住的成員欄以紙色層次差與內容區分，不用垂直線也不用陰影 */
+.wb-roster .wb-roster-member {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-width: 7rem;
+  max-width: 10rem;
+  background: var(--paper-sunk);
+  color: var(--ink);
+  text-align: start;
+}
+.wb-roster-base {
+  padding-inline: calc(var(--u) * 2) !important;
+  color: var(--ink-soft);
+}
+.wb-roster-name {
+  display: block;
+  width: 100%;
+  padding: calc(var(--u) * 2) calc(var(--u) * 3);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.wb-roster-cell {
+  display: block;
+  width: 2.75rem;
+  height: 2.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wb-roster-cell[data-adjusted='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.wb-roster-cell[data-off='true'] {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.wb-roster-cell:disabled {
+  background: var(--paper-sunk);
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+.wb-roster-cell[data-violation='true'] {
+  outline: 2px dashed var(--ink);
+  outline-offset: -4px;
+}
+/* 選取以整列反白：自帶底色，因此自己寫出文字色 */
+.wb-roster-cell[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.wb-roster-cell:not(:disabled):hover {
+  background: var(--paper-sunk);
+}
+.wb-roster-cell[aria-pressed='true']:hover {
+  background: var(--ink);
+}
+
+/* 動作列（連同送出前的銜接提示）釘在視窗底緣：一個月的表格很長，選完格子不必捲回頂端 */
+.wb-roster-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+  padding-block: calc(var(--u) * 3);
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+}
+.wb-roster-dock[data-active='true'] {
+  border-top: 2px solid var(--rule-strong);
+}
+.wb-roster-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+}
+.wb-roster-violations {
+  margin: 0;
+  padding-inline-start: calc(var(--u) * 4);
+}
+.wb-roster-hint {
+  font-size: var(--t-record);
+}
+
+@media (max-width: 1024px) {
+  .wb-roster .wb-roster-member {
+    min-width: 5.5rem;
+  }
+  .wb-roster-base {
+    display: none;
+  }
+}

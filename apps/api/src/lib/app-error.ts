@@ -57,6 +57,7 @@ const STATUS_BY_CODE: Partial<Record<ErrorCode, number>> = {
 
   [ErrorCode.FORBIDDEN]: 403,
   [ErrorCode.PASSWORD_CHANGE_REQUIRED]: 403,
+  [ErrorCode.SHIFT_ASSIGN_SELF]: 403,
 
   [ErrorCode.NOT_FOUND]: 404,
 
@@ -77,6 +78,8 @@ const STATUS_BY_CODE: Partial<Record<ErrorCode, number>> = {
   [ErrorCode.USER_HAS_SUBORDINATES]: 409,
   [ErrorCode.USER_HAS_PENDING_APPROVALS]: 409,
   [ErrorCode.COMP_OFF_ALREADY_USED]: 409,
+  [ErrorCode.SHIFT_TRANSITION_RULE_DUPLICATE]: 409,
+  [ErrorCode.SHIFT_DATE_HAS_REQUEST]: 409,
 
   [ErrorCode.ATTACHMENT_TOO_LARGE]: 413,
 

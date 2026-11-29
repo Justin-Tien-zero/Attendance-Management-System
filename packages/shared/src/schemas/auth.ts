@@ -67,6 +67,8 @@ export interface AuthenticatedUser {
   mustChangePassword: boolean;
   /** 是否為他人的直屬主管。前端據此決定是否顯示部門檢視入口。 */
   isManager: boolean;
+  /** 是否可調整他人班別（管理者，或擁有至少一個有效的調班授權部門）。只影響介面顯示 */
+  canAssignShifts: boolean;
 }
 
 /** 更新自己的語系偏好。 */

@@ -61,7 +61,10 @@ export function createHolidayRouter({ prisma, env }: HolidayRouterDeps): Router 
     }),
   );
 
-  /** 查詢自己在區間內的工作日判定結果，供前端顯示月曆與試算請假時數。 */
+  /**
+   * 查詢區間內每一日的工作日判定與適用班別（含調班），
+   * 供「我的班表」月曆、首頁的今日班次與請假試算使用。
+   */
   router.get(
     '/working-days',
     validate({
@@ -75,10 +78,12 @@ export function createHolidayRouter({ prisma, env }: HolidayRouterDeps): Router 
       const { from, to, userId } = query<{ from: string; to: string; userId?: string }>(req);
       const targetUserId = userId ?? req.auth!.userId;
 
-      // 他人的工作日資訊需經可視範圍檢查
+      // 他人的班表需經可視範圍檢查；擁有對方部門調班權限者也可檢視（僅限班表）
       if (targetUserId !== req.auth!.userId) {
-        const { assertCanAccessUser } = await import('../users/visibility.service');
-        await assertCanAccessUser(prisma, req.auth!, targetUserId);
+        const { canViewShiftsOf } = await import('../users/visibility.service');
+        if (!(await canViewShiftsOf(prisma, req.auth!, targetUserId))) {
+          throw new AppError(ErrorCode.FORBIDDEN);
+        }
       }
 
       res.json({ items: await getWorkingDays(prisma, targetUserId, from, to) });
