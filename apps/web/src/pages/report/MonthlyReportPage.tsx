@@ -1,6 +1,6 @@
 import { Role, type AttendanceSummary, type DailyAttendanceRow } from '@ams/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { App, Button, Card, Col, Row, Space, Statistic, Table, Tag, Typography } from 'antd';
+import { App, Button, Card, Space, Statistic, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useState } from 'react';
@@ -154,16 +154,16 @@ export function MonthlyReportPage() {
             : undefined
         }
       >
-        <Row gutter={[16, 16]}>
+        {/* 欄寬依內容自動排列：固定 6 欄時「0 次 / 0 分鐘」這類複合值會被擠到換行 */}
+        <div className="wb-stat-grid">
           {stats.map(({ key, render }) => (
-            <Col xs={12} sm={8} md={6} lg={4} key={key}>
-              <Statistic
-                title={t('attendance:summary.' + key)}
-                value={s ? render(s[key] as number) : '-'}
-              />
-            </Col>
+            <Statistic
+              key={key}
+              title={t('attendance:summary.' + key)}
+              value={s ? render(s[key] as number) : '-'}
+            />
           ))}
-        </Row>
+        </div>
         {s && Object.keys(s.leaveMinutesByType).length > 0 && (
           <Space wrap style={{ marginTop: 16 }}>
             {Object.entries(s.leaveMinutesByType).map(([code, m]) => (

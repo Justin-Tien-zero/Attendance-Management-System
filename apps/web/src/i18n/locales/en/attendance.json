@@ -39,6 +39,7 @@
     "earlyLeaveCount": "Early leave",
     "missingPunchDays": "Missing punch",
     "absentDays": "Absent",
+    "correctedDays": "Corrections",
     "leaveMinutes": "Leave",
     "overtimeMinutes": "Overtime",
     "times": "{{count}} times"

@@ -740,6 +740,19 @@ body {
   color: var(--alert);
 }
 
+/* 摘要統計：欄寬由內容決定，數值不拆行；標題過長時換行而非溢出到隔壁欄 */
+.wb-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: calc(var(--u) * 4);
+}
+.wb-stat-grid .ant-statistic-title {
+  overflow-wrap: anywhere;
+}
+.wb-stat-grid .ant-statistic-content {
+  white-space: nowrap;
+}
+
 /* 空狀態：帳冊上的一條空白劃線，不是插圖 */
 .wb-page .ant-empty-image {
   display: none;

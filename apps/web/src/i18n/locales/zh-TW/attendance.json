@@ -39,6 +39,7 @@
     "earlyLeaveCount": "早退",
     "missingPunchDays": "缺卡",
     "absentDays": "缺勤",
+    "correctedDays": "補卡",
     "leaveMinutes": "請假",
     "overtimeMinutes": "加班",
     "times": "{{count}} 次"
