@@ -16,3 +16,6 @@ coverage
 *.png
 openspec
 uploads
+# 公司內部文件、RAG 來源與示範影片：不進版控，也不該進映像。
+# 手冊的匯入與評測都在主機上執行，容器內用不到這個目錄。
+private
