@@ -5,6 +5,7 @@ import type { Env } from '../../config/env';
 import { assertNever } from '../../lib/exhaustive';
 import { formatDateTime, formatMinutes } from '../../lib/datetime';
 import type { MailPort } from '../mail/mail-port';
+import { leaveTypeDisplayName } from '../mail/templates/leave-type-names';
 import type { ActResult } from './approval.service';
 
 /**
@@ -18,7 +19,8 @@ interface RequestSummary {
   requesterName: string;
   requesterEmail: string;
   requesterLocale: Locale;
-  leaveTypeCode: string | null;
+  /** 僅請假單有值。名稱要依收件者語系決定，所以這裡只帶代碼與自訂名稱 */
+  leaveType: { code: string; customName: string | null } | null;
   startAt: Date;
   endAt: Date;
   minutes: number;
@@ -35,7 +37,7 @@ async function summarize(
     case RequestType.LEAVE: {
       const r = await prisma.leaveRequest.findUnique({
         where: { id: requestId },
-        include: { user: true, leaveType: { select: { code: true } } },
+        include: { user: true, leaveType: { select: { code: true, customName: true } } },
       });
       if (!r) return null;
       return {
@@ -43,7 +45,7 @@ async function summarize(
         requesterName: r.user.name,
         requesterEmail: r.user.email,
         requesterLocale: r.user.locale as Locale,
-        leaveTypeCode: r.leaveType.code,
+        leaveType: r.leaveType,
         startAt: r.startAt,
         endAt: r.endAt,
         minutes: r.totalMinutes,
@@ -61,7 +63,7 @@ async function summarize(
         requesterName: r.user.name,
         requesterEmail: r.user.email,
         requesterLocale: r.user.locale as Locale,
-        leaveTypeCode: null,
+        leaveType: null,
         startAt: r.startAt,
         endAt: r.endAt,
         minutes: r.approvedMinutes ?? r.requestedMinutes,
@@ -80,7 +82,7 @@ async function summarize(
         requesterName: r.user.name,
         requesterEmail: r.user.email,
         requesterLocale: r.user.locale as Locale,
-        leaveTypeCode: null,
+        leaveType: null,
         startAt: r.punchAt,
         endAt: r.punchAt,
         minutes: 0,
@@ -91,6 +93,10 @@ async function summarize(
       return assertNever(requestType, 'requestType');
   }
 }
+
+/** 假別名稱以收件者的語系呈現；簽核人與申請人的語系可能不同，不能在摘要階段就決定。 */
+const leaveTypeName = (s: RequestSummary, locale: Locale) =>
+  s.leaveType ? leaveTypeDisplayName(s.leaveType.code, s.leaveType.customName, locale) : null;
 
 const period = (s: RequestSummary, locale: string) =>
   formatDateTime(s.startAt, locale) + ' - ' + formatDateTime(s.endAt, locale);
@@ -119,7 +125,7 @@ export async function notifyPendingApprover(
       approverName: approver.name,
       requesterName: summary.requesterName,
       requestKind: requestType,
-      leaveTypeName: summary.leaveTypeCode,
+      leaveTypeName: leaveTypeName(summary, locale),
       period: period(summary, locale),
       duration: formatMinutes(summary.minutes, locale),
       requestUrl: summary.url,
@@ -155,7 +161,7 @@ export async function notifyAfterAction(
   const common = {
     requesterName: summary.requesterName,
     requestKind: result.requestType,
-    leaveTypeName: summary.leaveTypeCode,
+    leaveTypeName: leaveTypeName(summary, locale),
     period: period(summary, locale),
     requestUrl: summary.url,
   };

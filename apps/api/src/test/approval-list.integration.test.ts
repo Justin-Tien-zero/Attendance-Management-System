@@ -18,6 +18,21 @@ afterAll(async () => {
 });
 
 describe('通知', () => {
+  it('信中的假別顯示名稱而非代碼，且依各收件者的語系呈現', async () => {
+    const org = await buildApprovalOrg(t);
+    await prisma.user.update({ where: { id: org.manager.id }, data: { locale: 'ja' } });
+    const id = await org.submitLeave(5);
+    await prisma.leaveRequest.update({ where: { id }, data: { deputyStatus: 'accepted' } });
+
+    const toManager = mailer.lastTo(org.manager.email);
+    expect(toManager?.locale).toBe('ja');
+    expect(toManager?.data).toMatchObject({ leaveTypeName: '年次有給休暇' });
+
+    // 同一張單進到下一關，收件者是繁中語系，名稱跟著換
+    await org.approve((await org.stepOf(id, 1)).id, await org.login(org.manager)).expect(200);
+    expect(mailer.lastTo(org.director.email)?.data).toMatchObject({ leaveTypeName: '特休' });
+  });
+
   it('送單通知第一關、進入下一關通知第二關、核准與駁回通知申請人', async () => {
     const org = await buildApprovalOrg(t);
     const id = await org.submitLeave(5);
