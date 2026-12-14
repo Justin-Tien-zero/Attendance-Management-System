@@ -114,6 +114,7 @@ describe('AnthropicAnswer', () => {
     const prompt = parse.mock.calls[0][0].messages[0].content;
     expect(prompt).toContain('答案必須使用日本語');
     expect(prompt).toContain('不得以日本的勞動法規或制度補充');
+    expect(prompt).toContain('一律稱為「ハンドブック」');
   });
 
   it('schema 驗證失敗時轉為 AnswerError', async () => {

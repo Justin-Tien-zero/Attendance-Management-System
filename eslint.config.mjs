@@ -11,6 +11,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/node_modules/**',
       'apps/api/src/generated/**',
+      // 不進版控的私有素材（手冊原文、示範影片腳本），不屬於專案程式碼
+      'private/**',
     ],
   },
   js.configs.recommended,
