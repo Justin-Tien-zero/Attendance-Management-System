@@ -173,7 +173,7 @@ API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不�
 - 憑證走 httpOnly cookie，`client.ts` 已處理 401 自動續期與重送。
 - 新增任何顯示文字都要同時更新所有支援語系的字典（`SUPPORTED_LOCALES`：zh-TW、en、ja）。
   一致性測試以 zh-TW 為基準逐語系雙向比對鍵集合。日文術語（假別、補卡、簽核等）
-  以 `openspec/changes/add-japanese-locale/design.md` 的 D7 術語表為準（歸檔後見 archive）。
+  以 `openspec/changes/archive/2026-12-14-add-japanese-locale/design.md` 的 D7 術語表為準。
 - 中日文共用漢字碼位但字形不同：字型堆疊依語系切換，`styles/ledger.css` 的
   `:root:lang(ja)` 與 `i18n/fonts.ts` 的 `FONT_STACK` 必須一致（`fonts.test.ts` 守住）。
 
