@@ -122,6 +122,12 @@ const CORE_USERS: UserSpec[] = [
  * 因此依下列規則程式化產生一批人員，涵蓋各班別、各性別與不同年資。
  */
 interface CohortSpec {
+  /**
+   * 帳號代號的前綴，後接兩位流水號（aop01@demo.local）。
+   * 必須逐群組明確指定：曾以班別推導，結果品保部與業務部同為 G 班，
+   * 兩群產生相同代號，後者把前者的帳號整批覆寫掉。
+   */
+  keyPrefix: string;
   department: string;
   manager: string;
   shift: string;
@@ -131,13 +137,13 @@ interface CohortSpec {
 }
 
 const COHORTS: CohortSpec[] = [
-  { department: '產線一課', manager: 'line1mgr', shift: 'A', count: 14, absenceRate: 0.03 },
-  { department: '產線二課', manager: 'line2mgr', shift: 'B', count: 12, absenceRate: 0.06 },
+  { keyPrefix: 'aop', department: '產線一課', manager: 'line1mgr', shift: 'A', count: 14, absenceRate: 0.03 }, // prettier-ignore
+  { keyPrefix: 'bop', department: '產線二課', manager: 'line2mgr', shift: 'B', count: 12, absenceRate: 0.06 }, // prettier-ignore
   // 大夜班的缺勤率刻意最高，讓「依班別的出勤率」一眼看得出問題班別
-  { department: '設備課', manager: 'eqmgr', shift: 'C', count: 10, absenceRate: 0.11 },
-  { department: '研發部', manager: 'rdmgr', shift: 'G1', count: 6, absenceRate: 0.02 },
-  { department: '品保部', manager: 'qamgr', shift: 'G', count: 5, absenceRate: 0.04 },
-  { department: '業務部', manager: 'salesmgr', shift: 'G', count: 5, absenceRate: 0.05 },
+  { keyPrefix: 'cop', department: '設備課', manager: 'eqmgr', shift: 'C', count: 10, absenceRate: 0.11 }, // prettier-ignore
+  { keyPrefix: 'g1op', department: '研發部', manager: 'rdmgr', shift: 'G1', count: 6, absenceRate: 0.02 }, // prettier-ignore
+  { keyPrefix: 'qaop', department: '品保部', manager: 'qamgr', shift: 'G', count: 5, absenceRate: 0.04 }, // prettier-ignore
+  { keyPrefix: 'gop', department: '業務部', manager: 'salesmgr', shift: 'G', count: 5, absenceRate: 0.05 }, // prettier-ignore
 ];
 
 /**
@@ -164,7 +170,7 @@ function buildCohortUsers(): (UserSpec & { absenceRate: number })[] {
 
   for (const cohort of COHORTS) {
     for (let i = 1; i <= cohort.count; i += 1) {
-      const key = cohort.shift.toLowerCase() + 'op' + String(i).padStart(2, '0');
+      const key = cohort.keyPrefix + String(i).padStart(2, '0');
 
       // 到職日散佈於過去 1 至 8 年，讓平均年資與人數趨勢有變化
       const hire = new Date(
@@ -189,7 +195,8 @@ function buildCohortUsers(): (UserSpec & { absenceRate: number })[] {
 
       users.push({
         key,
-        name: `示範-${cohort.shift}班作業員${String(i).padStart(2, '0')}`,
+        // 名稱帶部門：同班別的人分屬不同部門時，名稱才不會重複
+        name: `示範-${cohort.department}${cohort.shift}班作業員${String(i).padStart(2, '0')}`,
         department: cohort.department,
         manager: cohort.manager,
         hireDate: hire.toISOString().slice(0, 10),
@@ -209,6 +216,10 @@ function buildCohortUsers(): (UserSpec & { absenceRate: number })[] {
 
 const COHORT_USERS = buildCohortUsers();
 const USERS: UserSpec[] = [...CORE_USERS, ...COHORT_USERS];
+
+// 代號重複時 upsert 會靜默覆寫前一個人，必須在寫入前擋下
+const duplicateKeys = USERS.map((u) => u.key).filter((k, i, all) => all.indexOf(k) !== i);
+if (duplicateKeys.length > 0) throw new Error('示範帳號代號重複：' + duplicateKeys.join(', '));
 
 const emailOf = (key: string) => `${key}@${DOMAIN}`;
 
