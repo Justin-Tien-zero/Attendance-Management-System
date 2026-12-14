@@ -55,7 +55,8 @@ docker compose --profile dev up -d db pgadmin mailpit   # 只跑相依服務，�
 要測試簽核得有多層主管，`db:seed:demo`（`apps/api/prisma/seed-demo.ts`）建立四層管理鏈與
 請假／加班／補卡各數張待簽單據，帳號為 `<代號>@demo.local`。它直接以 Prisma 寫入並設定已知
 密碼、關閉首次強制改密碼，因此在 `NODE_ENV=production` 下會拒絕執行；待簽單據一律走正式
-service 建立，規則與使用者實際操作相同。
+service 建立，規則與使用者實際操作相同。`jp1@demo.local` 的語系偏好為日文，
+登入即為日文介面、郵件也以日文寄送，用來驗證日文版。
 
 ## 環境變數
 
@@ -89,7 +90,7 @@ Vite 的 `envDir` 指向 repo 根目錄，所以前端與後端共用同一組 `
 API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不回傳顯示文字**。
 前端以 `apps/web/src/lib/errors.ts` 依 `code` 查 `errors` 語系字典翻譯。
 新增錯誤情境時必須：在 `packages/shared/src/errors.ts` 加代碼 →
-在 `apps/web/src/i18n/locales/{zh-TW,en}/errors.json` **兩邊都加**訊息，
+在 `apps/web/src/i18n/locales/{zh-TW,en,ja}/errors.json` **每種語系都加**訊息，
 否則 `apps/web/src/i18n/locales/consistency.test.ts` 會失敗。
 
 同理，資料庫只存代碼（假別、狀態、角色、請假單位），顯示名稱由前端字典產生。
@@ -170,7 +171,11 @@ API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不�
 
 - 所有 API 呼叫集中在 `apps/web/src/api/*.ts`，元件不直接用 axios。
 - 憑證走 httpOnly cookie，`client.ts` 已處理 401 自動續期與重送。
-- 新增任何顯示文字都要同時更新 `zh-TW` 與 `en` 字典。
+- 新增任何顯示文字都要同時更新所有支援語系的字典（`SUPPORTED_LOCALES`：zh-TW、en、ja）。
+  一致性測試以 zh-TW 為基準逐語系雙向比對鍵集合。日文術語（假別、補卡、簽核等）
+  以 `openspec/changes/add-japanese-locale/design.md` 的 D7 術語表為準（歸檔後見 archive）。
+- 中日文共用漢字碼位但字形不同：字型堆疊依語系切換，`styles/ledger.css` 的
+  `:root:lang(ja)` 與 `i18n/fonts.ts` 的 `FONT_STACK` 必須一致（`fonts.test.ts` 守住）。
 
 ## 測試策略
 

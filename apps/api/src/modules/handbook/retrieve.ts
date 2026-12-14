@@ -9,6 +9,9 @@
  * 逐一算餘弦相似度是微秒等級。為此引入向量資料庫是拿維運成本換用不到的能力。
  */
 
+import type { Locale } from '@ams/shared';
+import { assertNever } from '../../lib/exhaustive';
+
 /**
  * 餘弦相似度。
  *
@@ -56,11 +59,36 @@ export function rankByCosine<T>(
   candidates: Candidate<T>[],
   topK: number,
 ): Scored<T>[] {
+  return rankByBestCosine(
+    query,
+    candidates.map((c) => ({ vectors: [c.vector], value: c.value })),
+    topK,
+  );
+}
+
+/** 帶有多個向量表示的候選，例如同一區塊的中文側與英文側。 */
+export interface MultiVectorCandidate<T> {
+  vectors: Float32Array[];
+  value: T;
+}
+
+/**
+ * 以每個候選「最相近的那個向量」排序，取前 N 個。
+ *
+ * 用於問句語言沒有對應語料的情況（例如日文問句比對中英對照的語料）：
+ * 某些主題中文側的用詞較接近，另一些主題只有英文側寫得完整，取兩側較高者
+ * 可以兩者兼顧，而不必先把問句翻譯成語料的語言。
+ */
+export function rankByBestCosine<T>(
+  query: Float32Array,
+  candidates: MultiVectorCandidate<T>[],
+  topK: number,
+): Scored<T>[] {
   if (topK <= 0) return [];
 
   const scored = candidates.map((candidate) => ({
     value: candidate.value,
-    score: cosineSimilarity(query, candidate.vector),
+    score: Math.max(...candidate.vectors.map((v) => cosineSimilarity(query, v))),
   }));
 
   // 分數相同時維持原本順序，讓結果可重現
@@ -69,6 +97,28 @@ export function rankByCosine<T>(
     .sort((a, b) => b.item.score - a.item.score || a.index - b.index)
     .slice(0, topK)
     .map(({ item }) => item);
+}
+
+/** 語料中帶有向量的語言側。 */
+export type CorpusSide = 'zh' | 'en';
+
+/**
+ * 依問句語言決定要比對語料的哪一側向量。
+ *
+ * 中文與英文問句只比對同語言那一側，維持既有行為；日文沒有對應的語料，
+ * 兩側都比對、取較高者（見 rankByBestCosine）。
+ */
+export function corpusSidesFor(locale: Locale): CorpusSide[] {
+  switch (locale) {
+    case 'zh-TW':
+      return ['zh'];
+    case 'en':
+      return ['en'];
+    case 'ja':
+      return ['zh', 'en'];
+    default:
+      return assertNever(locale, 'locale');
+  }
 }
 
 /**

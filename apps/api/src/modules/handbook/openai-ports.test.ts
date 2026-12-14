@@ -137,6 +137,17 @@ describe('OpenAiAnswer', () => {
     expect(body.messages[0].content).toContain('需提供醫療證明。');
   });
 
+  it('日文問句要求以日文作答，且不得以日本法規補充', async () => {
+    const fetchImpl = reply({ grounded: true, answer: 'ok', usedContextIndices: [0] });
+    await new OpenAiAnswer({ env: env(), fetchImpl }).answer({ ...request, locale: 'ja' });
+    const body = JSON.parse(
+      (fetchImpl as unknown as { mock: { calls: [string, { body: string }][] } }).mock.calls[0][1]
+        .body,
+    ) as { messages: { content: string }[] };
+    expect(body.messages[0].content).toContain('答案必須使用日本語');
+    expect(body.messages[0].content).toContain('不得以日本的勞動法規或制度補充');
+  });
+
   it('結構不符預期時轉為 AnswerError', async () => {
     const fetchImpl = reply({ answer: '缺少 grounded 欄位' });
     await expect(

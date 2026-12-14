@@ -40,11 +40,28 @@ export const ALL_GENDERS: readonly Gender[] = Object.values(Gender);
 export const Locale = {
   ZH_TW: 'zh-TW',
   EN: 'en',
+  // 日文沒有需要區分的地區變體，與 en 一樣只用語言碼
+  JA: 'ja',
 } as const;
 export type Locale = (typeof Locale)[keyof typeof Locale];
 
-export const SUPPORTED_LOCALES: readonly Locale[] = [Locale.ZH_TW, Locale.EN];
+export const SUPPORTED_LOCALES: readonly Locale[] = [Locale.ZH_TW, Locale.EN, Locale.JA];
 export const FALLBACK_LOCALE: Locale = Locale.ZH_TW;
+
+/**
+ * 由語言標籤（瀏覽器的 navigator.language 或 Accept-Language）推導語系。
+ *
+ * 以語言前綴比對：zh-* 一律對應繁體中文、ja-* 對應日文，其餘不支援的語言對應英文。
+ * 前端偵測與後端推斷共用這一份，兩邊對「不認得的語言」的處理才不會分歧。
+ * 沒有任何語言資訊時退回系統預設語系。
+ */
+export function localeFromLanguageTag(language: string | null | undefined): Locale {
+  const lower = language?.trim().toLowerCase();
+  if (!lower) return FALLBACK_LOCALE;
+  if (lower.startsWith('zh')) return Locale.ZH_TW;
+  if (lower.startsWith('ja')) return Locale.JA;
+  return Locale.EN;
+}
 
 /** 出勤判定結果。 */
 export const AttendanceStatus = {

@@ -1,5 +1,6 @@
 import { FALLBACK_LOCALE, type EmailTemplate, type Locale } from '@ams/shared';
 import { en } from './en';
+import { ja } from './ja';
 import type { RenderedMail, TemplateData, TemplateRegistry } from './types';
 import { zhTW } from './zh-TW';
 
@@ -12,6 +13,7 @@ import { zhTW } from './zh-TW';
 export const templates: TemplateRegistry = {
   'zh-TW': zhTW,
   en,
+  ja,
 };
 
 /**

@@ -8,6 +8,7 @@ import {
   changeUserStatusSchema,
   createUserSchema,
   listUsersQuerySchema,
+  localeSchema,
   updateMyProfileSchema,
   updateUserSchema,
   type ApprovalPathInput,
@@ -99,7 +100,7 @@ export function createUserRouter({ prisma, env, mailer }: UserRouterDeps): Route
   /** 語系偏好的專用端點，讓前端切換語系時不必送出整份個人資料。 */
   router.patch(
     '/me/locale',
-    validate({ body: z.object({ locale: z.enum(['zh-TW', 'en']) }) }),
+    validate({ body: z.object({ locale: localeSchema }) }),
     asyncHandler(async (req, res) => {
       const { userId } = requireAuth(req);
       const { locale } = body<{ locale: Locale }>(req);

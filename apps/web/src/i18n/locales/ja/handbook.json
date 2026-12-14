@@ -1,0 +1,20 @@
+{
+  "title": "ハンドブック検索",
+  "lede": "ご自身の言語で質問してください。回答はすべて社員ハンドブックに基づきます。",
+  "questionLabel": "質問",
+  "placeholder": "例：病気休暇が3日以上続く場合、どんな証明書が必要ですか？",
+  "ask": "検索",
+  "asking": "検索中",
+  "answerLabel": "回答",
+  "sourcesLabel": "根拠",
+  "notCovered": "ハンドブックに記載なし",
+  "notCoveredHint": "この規定はハンドブックに見つかりませんでした。必要な場合は人事部にお問い合わせください。",
+  "corpus": "{{importedAt}} にインポートした {{count}} 件のハンドブック内容に基づきます",
+  "notReady": "ハンドブックの内容がまだインポートされていないため、現在は検索できません。",
+  "empty": "まだ質問がありません。",
+  "lengthHint": "{{current}} / {{max}} 文字",
+  "notReadyReason": {
+    "provider_not_configured": "質問応答サービスのプロバイダーが設定されていません。デプロイ環境に HANDBOOK_PROVIDER と対応するキーを設定してください。",
+    "corpus_not_imported": "プロバイダーは設定済みですが、データベースにコーパスがありません。インポートコマンドを実行してください。"
+  }
+}

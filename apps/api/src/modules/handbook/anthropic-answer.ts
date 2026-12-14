@@ -8,6 +8,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
  */
 import { z } from 'zod/v4';
 import type { Env } from '../../config/env';
+import { answerLanguageRule } from './answer-language';
 import { AnswerError, type AnswerPort, type AnswerRequest, type AnswerResult } from './ports';
 
 /**
@@ -41,7 +42,6 @@ export interface AnthropicAnswerDeps {
 }
 
 function buildPrompt(request: AnswerRequest): string {
-  const language = request.locale === 'zh-TW' ? '繁體中文' : 'English';
   const blocks = request.context
     .map((c, i) =>
       [
@@ -64,7 +64,7 @@ function buildPrompt(request: AnswerRequest): string {
     '作答規則：',
     '1. 只能依據上述段落作答。段落中沒有提到的事情，一律視為手冊未涵蓋。',
     '2. 不要用你自己的知識補充手冊沒有寫的內容。這份手冊載有特定地區的稅務與法定給付規定，以通則或他地規定作答會產生看似合理但實際錯誤的答案。',
-    `3. 答案必須使用${language}。`,
+    `3. ${answerLanguageRule(request.locale)}`,
     '4. 段落中找不到依據時，grounded 設為 false，answer 說明手冊中查不到此項規定並建議洽詢人資。',
     '5. 數字、金額、天數、年資條件必須與段落完全一致，不得換算或概括。',
   ].join('\n');

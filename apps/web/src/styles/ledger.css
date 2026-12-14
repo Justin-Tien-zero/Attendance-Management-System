@@ -79,6 +79,12 @@
   --radius: 0;
 }
 
+/* 日文介面改用 Noto Sans JP：同一個漢字（直、骨、角…）中日字形不同，
+   不能讓日文畫面借用繁中字形。必須與 i18n/fonts.ts 的 FONT_STACK 一致 */
+:root:lang(ja) {
+  --face: 'Archivo', 'Noto Sans JP', sans-serif;
+}
+
 /* --- 瀏覽器自帶的表面也屬於這個世界 -------------------------------------- */
 ::selection {
   background: var(--ink);
@@ -383,6 +389,8 @@ body {
   padding: calc(var(--u) * 3) calc(var(--u) * 5) 0;
 }
 .wb-spine-logout {
+  flex-shrink: 0;
+  white-space: nowrap;
   appearance: none;
   border: 0;
   background: none;

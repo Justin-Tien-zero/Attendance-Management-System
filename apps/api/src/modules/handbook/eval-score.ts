@@ -9,7 +9,7 @@
 /** 章節的分隔符號，與評估集中 expectedSection 的寫法一致。 */
 export const SECTION_SEPARATOR = ' › ';
 
-export type EvalLang = 'zh' | 'en';
+export type EvalLang = 'zh' | 'en' | 'ja';
 export type EvalCategory = 'table' | 'narrative' | 'absent';
 
 export interface EvalQuestion {
@@ -69,6 +69,13 @@ export function cjkRatio(text: string): number {
   return (letters.match(/[一-鿿㐀-䶿]/g) ?? []).length / letters.length;
 }
 
+/** 日文假名（平假名、片假名、半形片假名）在實字中的佔比。標點、數字與空白不計入。 */
+export function kanaRatio(text: string): number {
+  const letters = text.replace(/[\s\d\p{P}\p{S}]/gu, '');
+  if (letters.length === 0) return 0;
+  return (letters.match(/[぀-ゟ゠-ヿｦ-ﾟ]/g) ?? []).length / letters.length;
+}
+
 /**
  * 答案是否寫成了問句的語言。
  *
@@ -77,10 +84,21 @@ export function cjkRatio(text: string): number {
  *
  * 門檻不對稱：中文答案夾雜英文術語（ESIC、PF、Rs.）是正常的，
  * 英文答案出現成句中文不是。
+ *
+ * 日文以假名判定：日文與中文共用漢字，只看漢字分不出兩者。一般日文文句的
+ * 假名佔比遠高於門檻，即使法規用語多以漢字書寫；反過來，中文答案不該出現假名。
  */
 export function answerLanguageOk(answer: string, lang: EvalLang): boolean {
-  const ratio = cjkRatio(answer);
-  return lang === 'zh' ? ratio > 0.3 : ratio < 0.1;
+  const cjk = cjkRatio(answer);
+  const kana = kanaRatio(answer);
+  switch (lang) {
+    case 'zh':
+      return cjk > 0.3 && kana < 0.05;
+    case 'en':
+      return cjk + kana < 0.1;
+    case 'ja':
+      return kana > 0.15;
+  }
 }
 
 /**

@@ -1,0 +1,69 @@
+{
+  "clock": {
+    "title": "本日の打刻",
+    "clockIn": "出勤打刻",
+    "clockOut": "退勤打刻",
+    "done": "本日の打刻は完了しています",
+    "nonWorkingDay": "本日は勤務日ではありません",
+    "clockedInAt": "出勤時刻 {{time}}",
+    "clockedOutAt": "退勤時刻 {{time}}",
+    "success": "打刻しました",
+    "workMinutes": "労働時間"
+  },
+  "status": {
+    "normal": "正常",
+    "late": "遅刻",
+    "early_leave": "早退",
+    "late_and_early_leave": "遅刻・早退",
+    "missing_punch": "打刻漏れ",
+    "non_working_day": "非勤務日",
+    "absent": "欠勤"
+  },
+  "list": {
+    "title": "勤怠記録",
+    "my": "自分の勤怠",
+    "department": "部署の勤怠",
+    "adjusted": "手動調整",
+    "ip": "送信元 IP"
+  },
+  "adjust": {
+    "title": "打刻の追加・修正",
+    "hint": "追加・修正後はステータスを再判定し、監査記録を残します。",
+    "reasonRequired": "修正理由を入力してください"
+  },
+  "summary": {
+    "expectedDays": "所定出勤日数",
+    "attendedDays": "実出勤",
+    "workMinutes": "総労働時間",
+    "lateCount": "遅刻",
+    "earlyLeaveCount": "早退",
+    "missingPunchDays": "打刻漏れ",
+    "absentDays": "欠勤",
+    "correctedDays": "打刻修正",
+    "leaveMinutes": "休暇",
+    "overtimeMinutes": "残業",
+    "times": "{{count}} 回"
+  },
+  "missingPunch": {
+    "title": "打刻修正申請",
+    "new": "打刻修正を申請",
+    "my": "自分の打刻修正申請",
+    "detail": "打刻修正申請の詳細",
+    "side": {
+      "label": "修正する打刻",
+      "clock_in": "出勤打刻",
+      "clock_out": "退勤打刻"
+    },
+    "punchTime": "修正後の時刻",
+    "workDate": "修正対象日",
+    "corrected": "打刻修正済み",
+    "quotaUsed": "今月の使用回数 {{used}} / {{limit}} 回",
+    "quotaUnlimited": "今月の打刻修正回数に上限はありません",
+    "quotaRemaining": "残り {{remaining}} 回",
+    "deadlineHint": "{{days}} 日以内の記録のみ修正できます",
+    "deadlineUnlimited": "修正対象日に制限はありません",
+    "scheduleHint": "会社の設定により、修正後の時刻はシフトの {{time}} が適用されます",
+    "cancelConfirm": "この打刻修正申請をキャンセルしてもよろしいですか？",
+    "applyFor": "{{date}} の打刻修正を申請"
+  }
+}

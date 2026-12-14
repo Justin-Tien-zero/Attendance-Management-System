@@ -1,10 +1,17 @@
+import { FALLBACK_LOCALE, type Locale } from '@ams/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp, ConfigProvider } from 'antd';
+import type { Locale as AntdLocale } from 'antd/es/locale';
 import enUS from 'antd/locale/en_US';
+import jaJP from 'antd/locale/ja_JP';
 import zhTW from 'antd/locale/zh_TW';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider } from '../auth/AuthContext';
+import { isSupportedLocale } from '../i18n/detect';
+import { FONT_STACK } from '../i18n/fonts';
+
+const ANTD_LOCALE: Record<Locale, AntdLocale> = { 'zh-TW': zhTW, en: enUS, ja: jaJP };
 
 /**
  * 全域 Provider。
@@ -40,9 +47,7 @@ const LEDGER_THEME = {
     colorBorder: '#c3bfb5',
     colorBorderSecondary: '#c3bfb5',
 
-    // 必須與 styles/ledger.css 的 --face 完全一致。留下系統字備援等於讓
-    // 沒改寫的管理後台仍落回平台預設字，那是自有世界不該用的顯示字
-    fontFamily: "'Archivo', 'Noto Sans TC', sans-serif",
+    // fontFamily 不在這裡：它隨語系切換，由 Providers 依 FONT_STACK 注入
     fontSize: 15,
 
     // 這個世界沒有圓角，也沒有陰影
@@ -82,8 +87,19 @@ export function Providers({ children }: { children: ReactNode }) {
       }),
   );
 
+  const locale: Locale = isSupportedLocale(i18n.language) ? i18n.language : FALLBACK_LOCALE;
+  // 字型堆疊必須與 styles/ledger.css 依 :lang() 選出的 --face 完全一致。
+  // 留下系統字備援等於讓沒改寫的管理後台落回平台預設字，那是自有世界不該用的顯示字
+  const theme = useMemo(
+    () => ({ ...LEDGER_THEME, token: { ...LEDGER_THEME.token, fontFamily: FONT_STACK[locale] } }),
+    [locale],
+  );
+
+  // 兩個漢字的按鈕自動插入空白（「確 定」）是中文排版慣例，日文不這樣排（「送信」而非「送 信」）
+  const button = useMemo(() => ({ autoInsertSpace: locale !== 'ja' }), [locale]);
+
   return (
-    <ConfigProvider locale={i18n.language === 'en' ? enUS : zhTW} theme={LEDGER_THEME}>
+    <ConfigProvider locale={ANTD_LOCALE[locale]} theme={theme} button={button}>
       <AntApp>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>{children}</AuthProvider>

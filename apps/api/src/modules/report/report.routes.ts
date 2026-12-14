@@ -2,8 +2,11 @@ import {
   anomalyQuerySchema,
   balanceOverviewQuerySchema,
   departmentReportQuerySchema,
+  localeFromLanguageTag,
+  localeSchema,
   monthlyReportQuerySchema,
   type AnomalyQuery,
+  type Locale,
   type BalanceOverviewQuery,
   type DepartmentReportQuery,
   type MonthlyReportQuery,
@@ -26,13 +29,21 @@ export interface ReportRouterDeps {
   env: Env;
 }
 
-const localeQuery = z.object({ locale: z.enum(['zh-TW', 'en']).optional() });
+const localeQuery = z.object({ locale: localeSchema.optional() });
 
-/** 匯出語系：查詢參數優先，其次 Accept-Language，預設繁中。 */
-function exportLocale(req: Request): string {
-  const q = (req.query as { locale?: string }).locale;
-  if (q === 'en' || q === 'zh-TW') return q;
-  return /^en/i.test(String(req.headers['accept-language'] ?? '')) ? 'en' : 'zh-TW';
+/**
+ * 匯出語系：查詢參數優先，其次 Accept-Language 的首選語言，都沒有時用系統預設。
+ *
+ * Accept-Language 採與前端偵測相同的前綴規則，兩邊對「不認得的語言」才會一致
+ * （一律英文）。只看首選項：使用者把哪個語言排第一，就代表他想讀哪個語言。
+ */
+function exportLocale(req: Request): Locale {
+  const q = (req.query as { locale?: Locale }).locale;
+  if (q) return q;
+  const preferred = String(req.headers['accept-language'] ?? '')
+    .split(',')[0]
+    ?.split(';')[0];
+  return localeFromLanguageTag(preferred);
 }
 
 function sendCsv(res: Response, filename: string, csv: string): void {

@@ -83,9 +83,16 @@ export interface HandbookStatus {
  * 不看使用者的介面語系：同一個人可能以英文詢問法規用語、以中文詢問日常規定，
  * 強制跟隨介面語系會答非所問。
  *
- * 只要出現中日韓表意文字就視為中文——中文問句幾乎不可能完全不含中文字，
- * 而英文問句夾帶中文字的情況（例如引用手冊的中文章節名）本來就該以中文回答。
+ * 判定順序：先看假名、再看漢字。日文與中文共用漢字，只看漢字會把日文問句
+ * 誤判為中文；中文問句不會出現假名，因此假名是日文的決定性特徵。
+ * 已知限制：完全以漢字寫成的日文問句（例如「有給休暇日数」）會被判為中文——
+ * 這類問句少見，誤判後仍依正確內容作答，只是作答語言不符。
+ *
+ * 漢字優先於英文：中文問句幾乎不可能完全不含中文字，而英文問句夾帶中文字的
+ * 情況（例如引用手冊的中文章節名）本來就該以中文回答。
  */
-export function detectQuestionLanguage(question: string): 'zh-TW' | 'en' {
+export function detectQuestionLanguage(question: string): 'zh-TW' | 'en' | 'ja' {
+  // 平假名 U+3040–309F、片假名 U+30A0–30FF（含長音符ー）、半形片假名 U+FF66–FF9F
+  if (/[぀-ゟ゠-ヿｦ-ﾟ]/.test(question)) return 'ja';
   return /[\u4e00-\u9fff\u3400-\u4dbf]/.test(question) ? 'zh-TW' : 'en';
 }

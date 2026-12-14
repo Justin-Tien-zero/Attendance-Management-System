@@ -3,6 +3,7 @@ import {
   CompensationType,
   LeaveTypeCode,
   LeaveUnit,
+  Locale,
   MissingPunchSide,
   RequestStatus,
   minutesToTime,
@@ -75,6 +76,8 @@ interface UserSpec {
   gender?: string;
   /** 離職日。有值者狀態為離職，供離職率與人數趨勢有東西可算 */
   terminationDate?: string;
+  /** 介面語系偏好。未指定時為繁體中文 */
+  locale?: Locale;
 }
 
 /**
@@ -93,6 +96,8 @@ const CORE_USERS: UserSpec[] = [
   { key: 'dev3', name: '示範-資料工程師', department: '研發部', manager: 'rdmgr', hireDate: '2025-03-01', shift: 'G1', gender: 'other' }, // prettier-ignore
   { key: 'qamgr', name: '示範-品保經理', department: '品保部', manager: 'cto', hireDate: '2023-03-01', shift: 'G', gender: 'female' }, // prettier-ignore
   { key: 'qa1', name: '示範-測試工程師', department: '品保部', manager: 'qamgr', hireDate: '2025-06-01', shift: 'G1', gender: 'male' }, // prettier-ignore
+  // 日文介面的示範帳號：登入即為日文，郵件也以日文寄送
+  { key: 'jp1', name: '示範-日籍工程師', department: '研發部', manager: 'rdmgr', hireDate: '2025-04-01', shift: 'G', gender: 'male', locale: Locale.JA }, // prettier-ignore
 
   { key: 'coo', name: '示範-營運總監', department: '營運處', manager: 'ceo', hireDate: '2023-01-01', shift: 'G', gender: 'male' }, // prettier-ignore
   { key: 'salesmgr', name: '示範-業務經理', department: '業務部', manager: 'coo', hireDate: '2023-03-01', shift: 'G', gender: 'female' }, // prettier-ignore
@@ -259,7 +264,7 @@ async function seedUsers(deptIds: Map<string, string>): Promise<Map<string, stri
       passwordHash,
       // 示範帳號要能直接登入，因此不走首次強制改密碼
       mustChangePassword: false,
-      locale: 'zh-TW',
+      locale: spec.locale ?? Locale.ZH_TW,
     };
     const user = await prisma.user.upsert({ where: { email }, update: data, create: { email, ...data } }); // prettier-ignore
     ids.set(spec.key, user.id);

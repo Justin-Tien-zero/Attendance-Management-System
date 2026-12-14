@@ -1,3 +1,4 @@
+import type { Locale } from '@ams/shared';
 import enAdmin from './en/admin.json';
 import enApproval from './en/approval.json';
 import enAttendance from './en/attendance.json';
@@ -11,6 +12,19 @@ import enLeave from './en/leave.json';
 import enOvertime from './en/overtime.json';
 import enReport from './en/report.json';
 import enShift from './en/shift.json';
+import jaAdmin from './ja/admin.json';
+import jaApproval from './ja/approval.json';
+import jaAttendance from './ja/attendance.json';
+import jaAuth from './ja/auth.json';
+import jaCommon from './ja/common.json';
+import jaDashboard from './ja/dashboard.json';
+import jaDeputy from './ja/deputy.json';
+import jaErrors from './ja/errors.json';
+import jaHandbook from './ja/handbook.json';
+import jaLeave from './ja/leave.json';
+import jaOvertime from './ja/overtime.json';
+import jaReport from './ja/report.json';
+import jaShift from './ja/shift.json';
 import zhAdmin from './zh-TW/admin.json';
 import zhApproval from './zh-TW/approval.json';
 import zhAttendance from './zh-TW/attendance.json';
@@ -25,7 +39,15 @@ import zhOvertime from './zh-TW/overtime.json';
 import zhReport from './zh-TW/report.json';
 import zhShift from './zh-TW/shift.json';
 
-/** 所有語系的字典。兩種語系的鍵集合必須完全相同，由測試保證。 */
+/** 鍵集合的基準語系：其餘語系的字典都必須與它的鍵完全相同，由一致性測試保證。 */
+export const REFERENCE_LOCALE = 'zh-TW' satisfies Locale;
+
+/**
+ * 所有語系的字典。
+ *
+ * `satisfies Record<Locale, unknown>` 讓 shared 新增語系而此處漏登記時在型別檢查失敗；
+ * 鍵集合是否一致則交給 consistency.test.ts。
+ */
 export const resources = {
   'zh-TW': {
     common: zhCommon,
@@ -39,7 +61,6 @@ export const resources = {
     admin: zhAdmin,
     handbook: zhHandbook,
     shift: zhShift,
-    // 此頁暫時只有英文：兩份字典的值相同，鍵集合仍一致，日後補翻譯只需改這裡的值
     dashboard: zhDashboard,
     errors: zhErrors,
   },
@@ -58,6 +79,23 @@ export const resources = {
     dashboard: enDashboard,
     errors: enErrors,
   },
-} as const;
+  ja: {
+    common: jaCommon,
+    auth: jaAuth,
+    attendance: jaAttendance,
+    leave: jaLeave,
+    overtime: jaOvertime,
+    approval: jaApproval,
+    deputy: jaDeputy,
+    report: jaReport,
+    admin: jaAdmin,
+    handbook: jaHandbook,
+    shift: jaShift,
+    dashboard: jaDashboard,
+    errors: jaErrors,
+  },
+} as const satisfies Record<Locale, unknown>;
 
-export const NAMESPACES = Object.keys(resources['zh-TW']) as (keyof (typeof resources)['zh-TW'])[];
+export const NAMESPACES = Object.keys(
+  resources[REFERENCE_LOCALE],
+) as (keyof (typeof resources)[typeof REFERENCE_LOCALE])[];

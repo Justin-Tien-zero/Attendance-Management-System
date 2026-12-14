@@ -1,10 +1,16 @@
-import { FALLBACK_LOCALE, Locale, SUPPORTED_LOCALES } from '@ams/shared';
+import {
+  FALLBACK_LOCALE,
+  type Locale,
+  SUPPORTED_LOCALES,
+  localeFromLanguageTag,
+} from '@ams/shared';
 
 /**
  * 語系偵測。
  *
  * 優先順序：伺服端的使用者偏好 → 瀏覽器本機儲存 → 瀏覽器語言 → 系統預設。
- * 瀏覽器語言以前綴比對：zh-* 一律對應繁體中文，其餘不支援者對應英文。
+ * 瀏覽器語言以前綴比對：zh-* 對應繁體中文、ja-* 對應日文，其餘不支援者對應英文。
+ * 前綴規則與後端推斷 Accept-Language 共用 shared 的同一個函式。
  */
 
 export const LOCALE_STORAGE_KEY = 'ams.locale';
@@ -15,10 +21,7 @@ export function isSupportedLocale(value: unknown): value is Locale {
 
 /** 由瀏覽器語言標籤推導語系。 */
 export function localeFromBrowserLanguage(language: string | null | undefined): Locale {
-  if (!language) return FALLBACK_LOCALE;
-  const lower = language.toLowerCase();
-  if (lower.startsWith('zh')) return Locale.ZH_TW;
-  return Locale.EN;
+  return localeFromLanguageTag(language);
 }
 
 export function readStoredLocale(storage: Pick<Storage, 'getItem'> | null): Locale | null {

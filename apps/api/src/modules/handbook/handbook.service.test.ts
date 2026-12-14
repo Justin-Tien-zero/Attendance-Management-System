@@ -140,6 +140,58 @@ describe('HandbookService.ask', () => {
     expect(result.citations).toEqual([{ chapter: '人力資源政策篇', section: 'Leave Policy' }]);
   });
 
+  it('日文問句以日文作答，來源章節名優先用中文原文標題', async () => {
+    const { port, seen } = recordingAnswer({
+      grounded: true,
+      answer: '3日を超える病気休暇には医師の証明書が必要です。',
+      usedContextIndices: [0],
+    });
+    // 含漢字也含假名：只看漢字會誤判為中文
+    const result = await serviceWith({ embedding: embedding(v(1, 0, 0)), answer: port }).ask(
+      '病気休暇にはどんな証明書が必要ですか？',
+    );
+
+    expect(result.locale).toBe('ja');
+    expect(seen[0].locale).toBe('ja');
+    // 日文沒有對應語料，脈絡仍是中英雙語原文
+    expect(seen[0].context[0].contentEn).toContain('medical certificate');
+    expect(seen[0].context[0].contentZh).toContain('醫師證明');
+    expect(result.citations).toEqual([{ chapter: '人力資源政策篇', section: '休假政策' }]);
+  });
+
+  it('日文問句同時比對中英兩側，只在英文側相近的區塊也撈得到', async () => {
+    /*
+     * 問句向量 (1,0,0) 只與第二個區塊的英文側相近。若只比對中文側，兩個區塊
+     * 皆為 0 分、依原順序取到第一個；兩側取較高者才會取到第二個。
+     */
+    const chunks = [
+      { ...CHUNKS[0], embeddingZh: toBuffer(v(0, 1, 0)), embeddingEn: toBuffer(v(0, 1, 0)) },
+      { ...CHUNKS[1], embeddingZh: toBuffer(v(0, 0, 1)), embeddingEn: toBuffer(v(1, 0, 0)) },
+    ];
+    const prisma = {
+      handbookCorpus: {
+        findFirst: async () => ({ id: 'corpus-1', importedAt: new Date(), chunkCount: 2 }),
+      },
+      handbookChunk: { findMany: async () => chunks },
+    } as unknown as PrismaClient;
+    const { port, seen } = recordingAnswer({
+      grounded: true,
+      answer: '…',
+      usedContextIndices: [0],
+    });
+    const service = new HandbookService({
+      prisma,
+      logger: silentLogger,
+      ports: { embedding: embedding(v(1, 0, 0)), answer: port },
+      topK: 1,
+    });
+
+    await service.ask('所得税の税率は？');
+
+    expect(seen[0].context).toHaveLength(1);
+    expect(seen[0].context[0].sectionEn).toBe('Income Tax');
+  });
+
   it('只標註實際被用於作答的區塊', async () => {
     // 檢索回兩個區塊，生成端只用了第二個
     const { port } = recordingAnswer({ grounded: true, answer: '…', usedContextIndices: [1] });

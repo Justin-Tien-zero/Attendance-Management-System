@@ -314,6 +314,39 @@ describe('CSV 匯出', () => {
     expect(byHeader.text).toContain('Date,Working day');
   });
 
+  it('日文：以參數或 Accept-Language 指定時，標題為日文、日期為西曆', async () => {
+    const { user } = await seedMarch();
+    const cookies = await loginAs(user);
+
+    const ja = await request(app)
+      .get('/api/reports/monthly/export')
+      .query({ year: 2026, month: 3, locale: 'ja' })
+      .set('Cookie', cookies);
+    expect(ja.status).toBe(200);
+    expect(ja.text).toContain('日付,勤務日,出勤時刻');
+    expect(ja.text).toContain('2026年03月02日 09:00');
+
+    // 未帶參數時依瀏覽器的首選語言；以首選項為準，不被後面的語言影響
+    const byHeader = await request(app)
+      .get('/api/reports/monthly/export')
+      .query({ year: 2026, month: 3 })
+      .set('Accept-Language', 'ja-JP,ja;q=0.9,en-US;q=0.8')
+      .set('Cookie', cookies);
+    expect(byHeader.text).toContain('日付,勤務日,出勤時刻');
+  });
+
+  it('不支援的 Accept-Language 匯出英文標題，與前端偵測規則一致', async () => {
+    const { user } = await seedMarch();
+    const cookies = await loginAs(user);
+
+    const res = await request(app)
+      .get('/api/reports/monthly/export')
+      .query({ year: 2026, month: 3 })
+      .set('Accept-Language', 'ko-KR')
+      .set('Cookie', cookies);
+    expect(res.text).toContain('Date,Working day');
+  });
+
   it('匯出範圍與篩選一致：異常匯出只含指定類型', async () => {
     const { user, manager } = await seedMarch();
     const res = await request(app)

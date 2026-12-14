@@ -73,7 +73,12 @@ export function minuteOfDay(instant: Date, timezone: string = APP_TIMEZONE): num
   return local.hour() * 60 + local.minute();
 }
 
-/** 以公司時區格式化供人閱讀的日期時間，用於郵件與匯出檔案。 */
+/**
+ * 以公司時區格式化供人閱讀的日期時間，用於郵件與匯出檔案。
+ *
+ * 中文與日文共用「YYYY年MM月DD日」的西曆寫法（日文不使用和曆，見 i18n 規格），
+ * 因此只有英文另走一支。
+ */
 export function formatDateTime(
   instant: Date,
   locale: string,
@@ -96,6 +101,10 @@ export function formatMinutes(minutes: number, locale: string): string {
   if (locale === 'en') {
     if (hours === 0) return `${mins} min`;
     return mins === 0 ? `${hours} hr` : `${hours} hr ${mins} min`;
+  }
+  if (locale === 'ja') {
+    if (hours === 0) return `${mins}分`;
+    return mins === 0 ? `${hours}時間` : `${hours}時間${mins}分`;
   }
   if (hours === 0) return `${mins} 分鐘`;
   return mins === 0 ? `${hours} 小時` : `${hours} 小時 ${mins} 分鐘`;

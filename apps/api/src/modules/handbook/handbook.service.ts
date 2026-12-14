@@ -12,7 +12,8 @@ import { AppError } from '../../lib/app-error';
 import type { Logger } from '../../lib/logger';
 import { AnswerError, EmbeddingError, type AnswerContext } from './ports';
 import type { HandbookPorts } from './create-ports';
-import { rankByCosine, toVector, type Candidate } from './retrieve';
+import { assertNever } from '../../lib/exhaustive';
+import { corpusSidesFor, rankByBestCosine, toVector, type MultiVectorCandidate } from './retrieve';
 
 /**
  * 手冊問答。
@@ -104,7 +105,11 @@ export class HandbookService {
     }
 
     const queryVector = await this.embedQuestion(ports, question);
-    const ranked = rankByCosine(queryVector, candidatesFor(corpus.chunks, locale), this.deps.topK);
+    const ranked = rankByBestCosine(
+      queryVector,
+      candidatesFor(corpus.chunks, locale),
+      this.deps.topK,
+    );
 
     /*
      * 送進生成的脈絡一律是雙語。部分區塊的事實只存在於英文側（切塊時標為 zhThin），
@@ -224,12 +229,32 @@ function notReady(includeReason: boolean, reason: HandbookNotReadyReason): Handb
     : { ready: false, corpus: null };
 }
 
-/** 依問句語言挑選要比對的那一側向量。 */
-function candidatesFor(chunks: LoadedChunk[], locale: Locale): Candidate<LoadedChunk>[] {
+/** 依問句語言挑選要比對的向量：中英文各比對同語言一側，日文兩側都比對。 */
+function candidatesFor(chunks: LoadedChunk[], locale: Locale): MultiVectorCandidate<LoadedChunk>[] {
+  const sides = corpusSidesFor(locale);
   return chunks.map((chunk) => ({
-    vector: locale === 'zh-TW' ? chunk.embeddingZh : chunk.embeddingEn,
+    vectors: sides.map((side) => (side === 'zh' ? chunk.embeddingZh : chunk.embeddingEn)),
     value: chunk,
   }));
+}
+
+/**
+ * 來源的章節名稱以哪種語言呈現。
+ *
+ * 日文沒有對應的語料，優先用中文：中文是手冊的原文，引用原文標題讓使用者
+ * 能回頭對照；漢字標題對日文讀者也多半可讀。英文是譯文，多繞一層翻譯。
+ * 任一側缺漏時退回另一側，不留空白。
+ */
+function sectionTitleFor(chunk: LoadedChunk, locale: Locale): string {
+  switch (locale) {
+    case 'zh-TW':
+    case 'ja':
+      return chunk.sectionZh || chunk.sectionEn;
+    case 'en':
+      return chunk.sectionEn || chunk.sectionZh;
+    default:
+      return assertNever(locale, 'locale');
+  }
 }
 
 /**
@@ -250,9 +275,7 @@ function citationsFor(
     const chunk = ranked[index]?.value;
     if (!chunk) continue;
 
-    // 章節名以作答語言呈現；中文側缺漏時退回英文，不留空白
-    const section =
-      locale === 'zh-TW' ? chunk.sectionZh || chunk.sectionEn : chunk.sectionEn || chunk.sectionZh;
+    const section = sectionTitleFor(chunk, locale);
     const key = `${chunk.chapter}\u0000${section}`;
     // 同一節被切成多個區塊時只列一次
     if (seen.has(key)) continue;

@@ -766,6 +766,23 @@ describe('detectQuestionLanguage', () => {
   it('數字與標點不影響判定', () => {
     expect(detectQuestionLanguage('2,50,001 to 5,00,000?')).toBe('en');
   });
+
+  it('含假名的問句視為日文，即使同時含有漢字', () => {
+    // 日文與中文共用漢字，只看漢字會把這句判成中文
+    expect(detectQuestionLanguage('病気休暇にはどんな証明書が必要ですか？')).toBe('ja');
+    expect(detectQuestionLanguage('ESIC の給付範囲は？')).toBe('ja');
+  });
+
+  it('只有片假名的日文問句視為日文', () => {
+    expect(detectQuestionLanguage('ボーナスのスケジュール')).toBe('ja');
+    // 半形片假名
+    expect(detectQuestionLanguage('ﾎﾞｰﾅｽ')).toBe('ja');
+  });
+
+  it('全漢字的日文問句會被判為中文（已知限制）', () => {
+    // 沒有假名就無從區分中日文；記錄此限制，日後若改變判定方式這條會提醒
+    expect(detectQuestionLanguage('有給休暇日数')).toBe('zh-TW');
+  });
 });
 
 describe('handbookAskSchema', () => {

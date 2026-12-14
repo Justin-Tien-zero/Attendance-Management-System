@@ -1,4 +1,5 @@
 import type { Env } from '../../config/env';
+import { answerLanguageRule } from './answer-language';
 import {
   AnswerError,
   EmbeddingError,
@@ -95,7 +96,6 @@ export class OpenAiEmbedding implements EmbeddingPort {
  * 而不是要靠解析自由文字去猜模型是不是在婉轉地說它不知道。
  */
 function buildPrompt(request: AnswerRequest): string {
-  const language = request.locale === 'zh-TW' ? '繁體中文' : 'English';
   const blocks = request.context
     .map((c, i) => {
       const parts = [
@@ -117,7 +117,7 @@ function buildPrompt(request: AnswerRequest): string {
     '規則：',
     `1. 只能根據上述段落作答。段落中沒有寫到的事情，一律視為手冊未涵蓋。`,
     `2. 絕對不要用你自己的知識補充手冊沒有寫的內容。這份手冊載有特定地區的稅務與法定給付規定，以通則作答會產生看似合理但實際錯誤的答案。`,
-    `3. 回答必須使用${language}。`,
+    `3. ${answerLanguageRule(request.locale)}`,
     `4. 找不到依據時，grounded 設為 false，answer 說明手冊中查不到並建議洽詢人資，usedContextIndices 留空陣列。`,
     '',
     '以 JSON 回覆，格式為：',

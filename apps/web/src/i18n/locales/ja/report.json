@@ -1,0 +1,21 @@
+{
+  "title": "レポート",
+  "monthly": "月次勤怠レポート",
+  "department": "部署別勤怠レポート",
+  "anomalies": "勤怠異常",
+  "balances": "休暇残高一覧",
+  "daily": "日別明細",
+  "workingDay": "勤務日",
+  "holiday": "休日",
+  "exportHint": "出力範囲は現在の絞り込み条件と同じです",
+  "anomalyType": {
+    "late": "遅刻",
+    "early_leave": "早退",
+    "missing_punch": "打刻漏れ",
+    "absent": "欠勤"
+  },
+  "expiringWithin": "{{days}} 日以内に失効",
+  "includeInactive": "在籍者以外を含む",
+  "tooManyRows": "出力件数が上限の {{max}} 件を超えています。検索範囲を絞り込んでください",
+  "correctedDays": "打刻修正回数"
+}

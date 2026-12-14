@@ -1,0 +1,37 @@
+{
+  "title": "承認待ち",
+  "count": "承認待ち {{count}} 件",
+  "empty": "現在、承認待ちの申請はありません",
+  "requestType": {
+    "leave": "休暇申請",
+    "overtime": "残業申請",
+    "missing_punch": "打刻修正申請"
+  },
+  "progress": "第 {{step}} / {{total}} 段階",
+  "delegated": "代行承認",
+  "onBehalfOf": "{{name}} さんの代行で承認",
+  "action": {
+    "approveTitle": "承認",
+    "rejectTitle": "却下",
+    "commentRequired": "却下する場合はコメントを入力してください",
+    "adjustMinutes": "承認時間を調整",
+    "adjustHint": "時間を調整する場合はコメントを入力してください",
+    "batchApprove": "選択した申請を一括承認",
+    "batchResult": "成功 {{ok}} 件、失敗 {{fail}} 件"
+  },
+  "reassign": {
+    "title": "承認者を変更",
+    "hint": "変更後、元の承認者の承認待ち一覧からこの申請は外れ、監査記録が残ります。"
+  },
+  "rules": {
+    "title": "承認ルール",
+    "requiredSteps": "承認段階数",
+    "scope": "適用範囲",
+    "anyLeaveType": "休暇種別を問わない",
+    "anyDepartment": "部署を問わない",
+    "range": "時間数の範囲",
+    "unbounded": "上限なし",
+    "isDefault": "デフォルトルール",
+    "defaultHint": "デフォルトルールはすべてのケースに適用されるため、削除したり適用範囲を狭めたりすることはできません。"
+  }
+}

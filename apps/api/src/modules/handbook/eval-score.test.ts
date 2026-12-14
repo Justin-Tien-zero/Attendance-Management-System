@@ -6,6 +6,7 @@ import {
   countFacts,
   formatRate,
   judge,
+  kanaRatio,
   normalizeExpected,
   normalizeSection,
   summarize,
@@ -88,8 +89,28 @@ describe('作答語言判定', () => {
     expect(answerLanguageOk('病假連續三天以上須檢附醫師證明。', 'en')).toBe(false);
   });
 
+  it('日文答案視為日文，即使法規用語多為漢字', () => {
+    expect(answerLanguageOk('3日を超える病気休暇には、医師の診断書が必要です。', 'ja')).toBe(true);
+  });
+
+  it('日文題卻以中文作答會被抓到', () => {
+    // 全漢字的日文問句被判為中文時（R2），答案會是中文——這條要能量出來
+    expect(answerLanguageOk('病假連續三天以上須檢附醫師證明。', 'ja')).toBe(false);
+  });
+
+  it('中文題卻以日文作答會被抓到', () => {
+    // 只看漢字佔比的話，這句會被誤認為中文
+    expect(answerLanguageOk('病気休暇には医師の証明書が必要です。', 'zh')).toBe(false);
+  });
+
+  it('英文題卻以日文作答會被抓到', () => {
+    // 假名不在漢字範圍內，只看漢字佔比會漏掉
+    expect(answerLanguageOk('ボーナスはありません。', 'en')).toBe(false);
+  });
+
   it('數字與標點不影響判定', () => {
     expect(cjkRatio('2,50,001 — 5,00,000 (20%)')).toBe(0);
+    expect(kanaRatio('2,50,001 — 5,00,000 (20%)')).toBe(0);
   });
 
   it('空字串不會除以零', () => {

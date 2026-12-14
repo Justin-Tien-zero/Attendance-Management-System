@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cosineSimilarity, rankByCosine, toBuffer, toVector } from './retrieve';
+import {
+  corpusSidesFor,
+  cosineSimilarity,
+  rankByBestCosine,
+  rankByCosine,
+  toBuffer,
+  toVector,
+} from './retrieve';
 
 /** 以人工構造的向量測試，不碰資料庫也不碰嵌入服務。 */
 const v = (...values: number[]) => Float32Array.from(values);
@@ -68,6 +75,51 @@ describe('rankByCosine', () => {
 
   it('同時回傳分數', () => {
     expect(rankByCosine(query, candidates, 1)[0].score).toBeCloseTo(1);
+  });
+});
+
+describe('rankByBestCosine', () => {
+  const query = v(1, 0, 0);
+
+  it('以候選中最相近的向量計分', () => {
+    // 'zhClose' 只有第一個向量相近；'enClose' 只有第二個向量相近，且更接近
+    const ranked = rankByBestCosine(
+      query,
+      [
+        { vectors: [v(0.6, 0.8, 0), v(0, 1, 0)], value: 'zhClose' },
+        { vectors: [v(0, 0, 1), v(1, 0, 0)], value: 'enClose' },
+        { vectors: [v(0, 1, 0), v(0, 0, 1)], value: 'neither' },
+      ],
+      3,
+    );
+    expect(ranked.map((r) => r.value)).toEqual(['enClose', 'zhClose', 'neither']);
+    expect(ranked[0].score).toBeCloseTo(1);
+    expect(ranked[1].score).toBeCloseTo(0.6);
+  });
+
+  it('單一向量時與 rankByCosine 結果相同', () => {
+    const single = [
+      { vector: v(0, 1, 0), value: 'a' },
+      { vector: v(1, 0, 0), value: 'b' },
+    ];
+    expect(rankByCosine(query, single, 2)).toEqual(
+      rankByBestCosine(
+        query,
+        single.map((c) => ({ vectors: [c.vector], value: c.value })),
+        2,
+      ),
+    );
+  });
+});
+
+describe('corpusSidesFor', () => {
+  it('中英文問句只比對同語言一側，維持既有行為', () => {
+    expect(corpusSidesFor('zh-TW')).toEqual(['zh']);
+    expect(corpusSidesFor('en')).toEqual(['en']);
+  });
+
+  it('日文沒有對應語料，兩側都比對', () => {
+    expect(corpusSidesFor('ja')).toEqual(['zh', 'en']);
   });
 });
 

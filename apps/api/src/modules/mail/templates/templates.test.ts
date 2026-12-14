@@ -1,4 +1,4 @@
-import { ALL_ERROR_CODES, type EmailTemplate, type Locale } from '@ams/shared';
+import { ALL_ERROR_CODES, SUPPORTED_LOCALES, type EmailTemplate, type Locale } from '@ams/shared';
 import { describe, expect, it } from 'vitest';
 import { renderTemplate, resolveLocale, templates } from './index';
 import type { TemplateData } from './types';
@@ -60,25 +60,42 @@ const samples: { [K in EmailTemplate]: TemplateData[K] } = {
 const allTemplates = Object.keys(samples) as EmailTemplate[];
 
 describe('郵件模板', () => {
-  it('兩種語系都實作了完整的模板集合', () => {
-    for (const locale of ['zh-TW', 'en'] as Locale[]) {
+  it('每種支援語系都實作了完整的模板集合', () => {
+    for (const locale of SUPPORTED_LOCALES) {
       expect(Object.keys(templates[locale]).sort()).toEqual([...allTemplates].sort());
     }
   });
 
-  it.each(allTemplates)('%s 在兩種語系皆產出主旨、純文字與 HTML', (template) => {
-    for (const locale of ['zh-TW', 'en'] as Locale[]) {
+  it.each(allTemplates)('%s 在每種語系皆產出主旨、純文字與 HTML', (template) => {
+    for (const locale of SUPPORTED_LOCALES) {
       const { rendered } = renderTemplate(template, samples[template], locale, 'zh-TW');
       expect(rendered.subject.length).toBeGreaterThan(0);
       expect(rendered.text.length).toBeGreaterThan(0);
       expect(rendered.html.length).toBeGreaterThan(0);
+      // 模板字串若漏寫反引號，${...} 會原樣留在信裡
+      for (const part of [rendered.subject, rendered.text, rendered.html]) {
+        expect(part).not.toContain('${');
+        expect(part).not.toContain('undefined');
+      }
     }
   });
 
-  it.each(allTemplates)('%s 的中英文版本內容確實不同', (template) => {
-    const zh = renderTemplate(template, samples[template], 'zh-TW', 'zh-TW').rendered;
-    const en = renderTemplate(template, samples[template], 'en', 'zh-TW').rendered;
-    expect(zh.subject).not.toBe(en.subject);
+  it.each(allTemplates)('%s 的各語系版本主旨互不相同', (template) => {
+    const subjects = SUPPORTED_LOCALES.map(
+      (locale) => renderTemplate(template, samples[template], locale, 'zh-TW').rendered.subject,
+    );
+    expect(new Set(subjects).size).toBe(SUPPORTED_LOCALES.length);
+  });
+
+  it.each(allTemplates)('%s 的日文版本含有假名（確為日文而非中文）', (template) => {
+    const { rendered } = renderTemplate(template, samples[template], 'ja', 'zh-TW');
+    expect(/[぀-ヿ]/.test(rendered.subject)).toBe(true);
+    expect(/[぀-ヿ]/.test(rendered.text)).toBe(true);
+  });
+
+  it('日文版本的主旨為日文', () => {
+    const { rendered } = renderTemplate('password_reset', samples.password_reset, 'ja', 'zh-TW');
+    expect(rendered.subject).toBe('パスワードの再設定');
   });
 
   it('英文版本不含中文字元（使用者輸入的欄位除外）', () => {
@@ -97,15 +114,17 @@ describe('郵件模板', () => {
   it('依收件者語系選擇模板', () => {
     expect(resolveLocale('en', 'zh-TW')).toBe('en');
     expect(resolveLocale('zh-TW', 'en')).toBe('zh-TW');
+    expect(resolveLocale('ja', 'zh-TW')).toBe('ja');
   });
 
   it('收件者無語系偏好時套用系統預設語系', () => {
     expect(resolveLocale(null, 'en')).toBe('en');
     expect(resolveLocale(null, 'zh-TW')).toBe('zh-TW');
+    expect(resolveLocale(null, 'ja')).toBe('ja');
   });
 
   it('預設語系不受支援時退回繁體中文', () => {
-    expect(resolveLocale(null, 'ja' as Locale)).toBe('zh-TW');
+    expect(resolveLocale(null, 'ko' as Locale)).toBe('zh-TW');
   });
 
   it('使用者輸入的內容在 HTML 版本中被轉義', () => {

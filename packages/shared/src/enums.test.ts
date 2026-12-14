@@ -5,8 +5,10 @@ import {
   BalanceTransactionType,
   CLOSED_REQUEST_STATUSES,
   CompensationType,
+  FALLBACK_LOCALE,
   LeaveTypeCode,
   Locale,
+  localeFromLanguageTag,
   RequestStatus,
   Role,
   SUPPORTED_LOCALES,
@@ -37,8 +39,8 @@ describe('列舉代碼', () => {
     expect(Object.values(Role)).toEqual(['admin', 'employee']);
   });
 
-  it('支援的語系為繁體中文與英文', () => {
-    expect(SUPPORTED_LOCALES).toEqual([Locale.ZH_TW, Locale.EN]);
+  it('支援的語系為繁體中文、英文與日文', () => {
+    expect(SUPPORTED_LOCALES).toEqual([Locale.ZH_TW, Locale.EN, Locale.JA]);
   });
 
   it('內建假別共九種', () => {
@@ -67,5 +69,32 @@ describe('列舉代碼', () => {
 
   it('加班補償方式為轉補休或領加班費', () => {
     expect(Object.values(CompensationType)).toEqual(['comp_off', 'payment']);
+  });
+});
+
+describe('localeFromLanguageTag', () => {
+  it('zh 開頭一律對應繁體中文', () => {
+    expect(localeFromLanguageTag('zh-TW')).toBe('zh-TW');
+    expect(localeFromLanguageTag('zh-CN')).toBe('zh-TW');
+    expect(localeFromLanguageTag('zh-Hant-TW')).toBe('zh-TW');
+  });
+
+  it('ja 開頭對應日文，不論是否帶地區碼', () => {
+    expect(localeFromLanguageTag('ja')).toBe('ja');
+    expect(localeFromLanguageTag('ja-JP')).toBe('ja');
+    expect(localeFromLanguageTag('JA-jp')).toBe('ja');
+  });
+
+  it('其餘不支援的語言對應英文', () => {
+    expect(localeFromLanguageTag('en-US')).toBe('en');
+    expect(localeFromLanguageTag('ko-KR')).toBe('en');
+    expect(localeFromLanguageTag('fr')).toBe('en');
+  });
+
+  it('沒有語言資訊時退回系統預設語系', () => {
+    expect(localeFromLanguageTag('')).toBe(FALLBACK_LOCALE);
+    expect(localeFromLanguageTag('   ')).toBe(FALLBACK_LOCALE);
+    expect(localeFromLanguageTag(null)).toBe(FALLBACK_LOCALE);
+    expect(localeFromLanguageTag(undefined)).toBe(FALLBACK_LOCALE);
   });
 });

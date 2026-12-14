@@ -217,6 +217,37 @@ describe('個人資料維護', () => {
     const me = await request(app).get('/api/users/me').set('Cookie', cookies);
     expect(me.body.user.locale).toBe('en');
   });
+
+  it('語系偏好可設為日文並被讀回', async () => {
+    const schedule = await createWorkSchedule(prisma, { isDefault: true });
+    const user = await withPassword(await createUser(prisma, { workScheduleId: schedule.id }));
+    const cookies = await sessionFor(user);
+
+    await request(app)
+      .patch('/api/users/me/locale')
+      .set('Cookie', cookies)
+      .send({ locale: 'ja' })
+      .expect(200);
+
+    const me = await request(app).get('/api/users/me').set('Cookie', cookies);
+    expect(me.body.user.locale).toBe('ja');
+  });
+
+  it('不支援的語系被拒絕，既有偏好不變', async () => {
+    const schedule = await createWorkSchedule(prisma, { isDefault: true });
+    const user = await withPassword(await createUser(prisma, { workScheduleId: schedule.id }));
+    const cookies = await sessionFor(user);
+
+    const res = await request(app)
+      .patch('/api/users/me/locale')
+      .set('Cookie', cookies)
+      .send({ locale: 'ko' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('validation_failed');
+    const reloaded = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(reloaded.locale).toBe(user.locale);
+  });
 });
 
 describe('寄信失敗不回滾業務操作', () => {

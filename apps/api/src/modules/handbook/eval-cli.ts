@@ -16,10 +16,11 @@ import {
   normalizeSection,
   summarize,
   type EvalCategory,
+  type EvalLang,
   type EvalQuestion,
 } from './eval-score';
 import { HandbookService } from './handbook.service';
-import { rankByCosine, toVector } from './retrieve';
+import { corpusSidesFor, rankByBestCosine, toVector } from './retrieve';
 
 /**
  * 評估集執行工具。
@@ -44,7 +45,7 @@ const DEFAULT_CHUNKS = 'private/handbook/parsed/chunks.json';
 
 interface QuestionResult {
   id: string;
-  lang: 'zh' | 'en';
+  lang: EvalLang;
   category: EvalCategory;
   question: string;
   retrieved: boolean | null;
@@ -106,6 +107,7 @@ function report(results: QuestionResult[], meta: RunMeta): void {
   const absent = results.filter((r) => r.category === 'absent');
   const zh = results.filter((r) => r.lang === 'zh');
   const en = results.filter((r) => r.lang === 'en');
+  const ja = results.filter((r) => r.lang === 'ja');
   const times = results.map((r) => r.ms).sort((a, b) => a - b);
   const passed = (rows: QuestionResult[]) => rows.filter((r) => r.pass).length;
 
@@ -132,6 +134,7 @@ function report(results: QuestionResult[], meta: RunMeta): void {
   console.log('');
   console.log('  中文題通過    ' + formatRate(passed(zh), zh.length));
   console.log('  英文題通過    ' + formatRate(passed(en), en.length));
+  console.log('  日文題通過    ' + formatRate(passed(ja), ja.length));
   for (const category of ['table', 'narrative', 'absent'] as const) {
     const group = results.filter((r) => r.category === category);
     console.log('  ' + category.padEnd(12) + '  ' + formatRate(passed(group), group.length));
@@ -354,10 +357,11 @@ async function main(): Promise<void> {
        */
       const lang = detectQuestionLanguage(q.question);
       const [queryVector] = await ports.embedding.embed([q.question], 'query');
-      const ranked = rankByCosine(
+      const sides = corpusSidesFor(lang);
+      const ranked = rankByBestCosine(
         queryVector,
         chunks.map((c) => ({
-          vector: toVector(lang === 'zh-TW' ? c.embeddingZh : c.embeddingEn),
+          vectors: sides.map((side) => toVector(side === 'zh' ? c.embeddingZh : c.embeddingEn)),
           value: c,
         })),
         env.HANDBOOK_TOP_K,

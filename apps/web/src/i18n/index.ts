@@ -1,6 +1,7 @@
 import { FALLBACK_LOCALE, type Locale } from '@ams/shared';
 import dayjs from 'dayjs';
 import 'dayjs/locale/en';
+import 'dayjs/locale/ja';
 import 'dayjs/locale/zh-tw';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
@@ -17,7 +18,7 @@ export const APP_TIMEZONE = 'Asia/Taipei';
 dayjs.tz.setDefault(APP_TIMEZONE);
 
 /** dayjs 的語系代碼與 i18next 不同，需對照。 */
-const DAYJS_LOCALE: Record<Locale, string> = { 'zh-TW': 'zh-tw', en: 'en' };
+const DAYJS_LOCALE: Record<Locale, string> = { 'zh-TW': 'zh-tw', en: 'en', ja: 'ja' };
 
 const initialLocale = detectLocale({
   userPreference: null,

@@ -1,0 +1,85 @@
+{
+  "title": "人員ダッシュボード",
+  "subtitle": "今期、出勤率が基準を下回っている箇所とその幅",
+  "period": {
+    "label": "期間",
+    "thisMonth": "今月",
+    "lastMonth": "先月",
+    "last90Days": "直近 90 日",
+    "thisYear": "今年",
+    "attendanceThrough": "出勤指標は {{date}} までを集計"
+  },
+  "workforce": {
+    "heading": "人員",
+    "totalEmployees": "在籍者数",
+    "totalEmployeesHint": "期末時点の在籍者数",
+    "employeesLeft": "退職者数",
+    "employeesLeftHint": "期間内の退職",
+    "attritionRate": "離職率",
+    "attritionRateHint": "退職者数 ÷ 平均在籍者数",
+    "avgTenure": "平均勤続年数",
+    "avgTenureHint": "在籍者のみ集計",
+    "years": "{{count}} 年",
+    "months": "{{count}} か月"
+  },
+  "attendance": {
+    "heading": "出勤",
+    "overall": "全体の出勤率",
+    "overallHint": "承認済みの休暇は出勤とみなします",
+    "byDepartment": "部署別の出勤率",
+    "byShift": "シフト別の出勤率",
+    "byShiftHint": "各日に実際に適用されたシフト（シフト変更を含む）で集計します。同じ人が複数のシフトに入った場合はそれぞれに計上されるため、シフト別人数の合計が総人数を上回ることがあります",
+    "expectedDays": "所定出勤日",
+    "absentDays": "欠勤日",
+    "headcount": "人数",
+    "drillDownHint": "棒をクリックすると日別明細を表示します",
+    "composition": "所定出勤 {{expected}} 日、欠勤 {{absent}} 日"
+  },
+  "daily": {
+    "heading": "日別出勤",
+    "dimension": "グループ分け",
+    "department": "部署",
+    "shift": "シフト",
+    "allDepartments": "すべての部署",
+    "allShifts": "すべてのシフト",
+    "date": "日付",
+    "expectedHeadcount": "所定出勤",
+    "attendedHeadcount": "出勤",
+    "absentHeadcount": "欠勤",
+    "rate": "出勤率",
+    "total": "合計",
+    "close": "閉じる"
+  },
+  "growth": {
+    "heading": "人数の推移",
+    "byMonth": "月別",
+    "byYear": "年別",
+    "headcount": "人数",
+    "single": "{{label}} は {{count}} 人 · 期間内にデータがあるのが 1 期間のみのため、折れ線グラフは表示できません",
+    "spanMonths": "直近 {{count}} か月 · 上の期間指定とは連動しません",
+    "spanYears": "直近 {{count}} 年 · 上の期間指定とは連動しません"
+  },
+  "composition": {
+    "gender": "性別構成",
+    "department": "部署別人数",
+    "people": "{{count}} 人"
+  },
+  "gender": {
+    "male": "男性",
+    "female": "女性",
+    "other": "その他",
+    "undisclosed": "回答しない"
+  },
+  "unassigned": "未割り当て",
+  "notApplicable": "対象外",
+  "empty": "選択した期間のデータはありません",
+  "exceptions": {
+    "heading": "要対応",
+    "none": "全体の出勤率を {{points}} ポイント以上下回っているグループはありません。",
+    "below": "{{gap}} ポイント低い",
+    "detail": "{{dimension}} · 欠勤 {{absent}} 日 · {{headcount}} 人",
+    "threshold": "全体の出勤率 {{overall}}% を {{points}} ポイント以上下回っているグループ",
+    "drill": "日別明細",
+    "thresholdShort": "全体を {{points}} ポイント以上下回るものに警告マークを表示"
+  }
+}

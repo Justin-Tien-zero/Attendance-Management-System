@@ -102,6 +102,20 @@ describe('AnthropicAnswer', () => {
     expect(parse.mock.calls[0][0].messages[0].content).toContain('English');
   });
 
+  it('日文問句要求以日文作答，且不得以日本法規補充', async () => {
+    const client = fakeClient({
+      stop_reason: 'end_turn',
+      parsed_output: { grounded: true, answer: 'ok', usedContextIndices: [0] },
+    });
+    await new AnthropicAnswer({ env: env(), client }).answer({ ...request, locale: 'ja' });
+    const parse = client.messages.parse as unknown as {
+      mock: { calls: [{ messages: { content: string }[] }][] };
+    };
+    const prompt = parse.mock.calls[0][0].messages[0].content;
+    expect(prompt).toContain('答案必須使用日本語');
+    expect(prompt).toContain('不得以日本的勞動法規或制度補充');
+  });
+
   it('schema 驗證失敗時轉為 AnswerError', async () => {
     // 手刻 JSON 解析會在這裡丟出難解的錯誤，而那發生在使用者面前
     const client = fakeClient({ stop_reason: 'end_turn', parsed_output: null });

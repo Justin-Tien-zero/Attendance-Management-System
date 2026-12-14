@@ -22,10 +22,25 @@ describe('語系偵測', () => {
     expect(localeFromBrowserLanguage('zh-Hant-TW')).toBe('zh-TW');
   });
 
-  it('不支援的瀏覽器語言為英文', () => {
+  it('日文瀏覽器（ja 或 ja-JP）首次造訪為日文', () => {
     expect(
       detectLocale({ userPreference: null, storage: storageWith(null), browserLanguage: 'ja-JP' }),
+    ).toBe('ja');
+    expect(
+      detectLocale({ userPreference: null, storage: storageWith(null), browserLanguage: 'ja' }),
+    ).toBe('ja');
+  });
+
+  it('不支援的瀏覽器語言為英文', () => {
+    expect(
+      detectLocale({ userPreference: null, storage: storageWith(null), browserLanguage: 'ko-KR' }),
     ).toBe('en');
+  });
+
+  it('日文偏好的使用者在英文瀏覽器登入後為日文', () => {
+    expect(
+      detectLocale({ userPreference: 'ja', storage: storageWith(null), browserLanguage: 'en-US' }),
+    ).toBe('ja');
   });
 
   it('本機儲存優先於瀏覽器語言', () => {

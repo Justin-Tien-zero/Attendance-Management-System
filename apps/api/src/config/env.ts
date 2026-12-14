@@ -1,3 +1,4 @@
+import { localeSchema } from '@ams/shared';
 import { z } from 'zod';
 
 /**
@@ -33,7 +34,8 @@ export const envSchema = z
     // 執行環境
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     APP_TIMEZONE: nonEmpty('APP_TIMEZONE').default('Asia/Taipei'),
-    DEFAULT_LOCALE: z.enum(['zh-TW', 'en']).default('zh-TW'),
+    // 允許值取自共用的語系清單，新增語系時不必回頭改這裡
+    DEFAULT_LOCALE: localeSchema.default('zh-TW'),
 
     // 資料庫
     DATABASE_URL: nonEmpty('DATABASE_URL').refine(

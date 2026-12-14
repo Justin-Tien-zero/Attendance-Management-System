@@ -31,13 +31,14 @@ context: |
   Conventions（這些會直接影響 requirement 的寫法）:
   - 全專案 TypeScript 嚴格模式；程式碼註解與 OpenSpec artifact 一律繁體中文
   - API 錯誤回應為 { error: { code, params?, fields? } }，伺服端 MUST NOT 回傳顯示文字。
-    新增錯誤情境＝在 shared 新增錯誤代碼 ＋ 在 zh-TW 與 en 兩份 errors.json 都加訊息
+    新增錯誤情境＝在 shared 新增錯誤代碼 ＋ 在所有支援語系（zh-TW / en / ja）的 errors.json 都加訊息
   - 資料庫只存代碼形式的列舉值（假別、單據狀態、出勤狀態、角色、請假單位），
     MUST NOT 存顯示名稱；顯示文字一律由前端語系字典產生
   - 使用者輸入的內容（事由、簽核意見、駁回原因）原樣儲存與顯示，不翻譯
   - 時間點一律以 UTC timestamptz 儲存；「業務日期」是該時間點在 Asia/Taipei 下
     所屬的日期字串。兩者語意不同，混用會讓跨日班歸戶到錯誤的日子
-  - 介面雙語 zh-TW / en，兩份字典的鍵集合必須完全相同（有自動化一致性檢查）
+  - 介面支援 zh-TW / en / ja（清單來自 shared 的 SUPPORTED_LOCALES），各語系字典的鍵集合
+    必須完全相同（有自動化一致性檢查）；日文術語以 add-japanese-locale design 的 D7 術語表為準
   - Ant Design 以 ConfigProvider locale 連動語系
 
   Domain rules:
@@ -74,4 +75,4 @@ rules:
   tasks:
     - 依「共用型別 → 資料庫與遷移 → 後端領域功能 → 前端 → 端對端驗證」順序排列
     - 每項任務都要寫明如何驗證完成（測試、指令或可觀察的行為）
-    - 新增顯示文字或錯誤代碼的任務，必須同時涵蓋 zh-TW 與 en 兩份字典
+    - 新增顯示文字或錯誤代碼的任務，必須同時涵蓋所有支援語系的字典
