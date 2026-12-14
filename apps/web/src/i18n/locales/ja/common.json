@@ -64,6 +64,7 @@
   },
   "field": {
     "name": "氏名",
+    "entityName": "名称",
     "email": "メールアドレス",
     "employeeNo": "社員番号",
     "department": "部署",
@@ -98,6 +99,8 @@
   "status": {
     "active": "在籍",
     "suspended": "利用停止",
+    "enabled": "有効",
+    "disabled": "無効",
     "resigned": "退職",
     "pending": "承認待ち",
     "approved": "承認済み",

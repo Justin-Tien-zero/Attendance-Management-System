@@ -64,6 +64,7 @@
   },
   "field": {
     "name": "Name",
+    "entityName": "Name",
     "email": "Email",
     "employeeNo": "Employee No.",
     "department": "Department",
@@ -98,6 +99,8 @@
   "status": {
     "active": "Active",
     "suspended": "Suspended",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
     "resigned": "Resigned",
     "pending": "Pending",
     "approved": "Approved",

@@ -55,7 +55,7 @@ export function DepartmentsPage() {
           <Space size={6}>
             <span style={{ color: n.isActive ? undefined : 'var(--ink-soft)' }}>{n.name}</span>
             <Tag>{t('admin:departments.members', { count: n.memberCount })}</Tag>
-            {!n.isActive && <Tag color="default">{t('common:status.suspended')}</Tag>}
+            {!n.isActive && <Tag color="default">{t('common:status.disabled')}</Tag>}
             <Button
               type="link"
               size="small"
@@ -174,7 +174,7 @@ export function DepartmentsPage() {
         <Form form={form} layout="vertical" onFinish={(v) => save.mutate(v)}>
           <Form.Item
             name="name"
-            label={t('common:field.name')}
+            label={t('common:field.entityName')}
             rules={[{ required: true }]}
             {...err('name')}
           >
@@ -192,8 +192,8 @@ export function DepartmentsPage() {
           {editing && (
             <Form.Item name="isActive" label={t('common:field.status')} valuePropName="checked">
               <Switch
-                checkedChildren={t('common:status.active')}
-                unCheckedChildren={t('common:status.suspended')}
+                checkedChildren={t('common:status.enabled')}
+                unCheckedChildren={t('common:status.disabled')}
               />
             </Form.Item>
           )}

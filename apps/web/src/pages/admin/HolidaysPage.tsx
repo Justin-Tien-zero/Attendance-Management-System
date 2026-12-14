@@ -197,7 +197,7 @@ export function HolidaysPage() {
           </Form.Item>
           <Form.Item
             name="name"
-            label={t('common:field.name')}
+            label={t('common:field.entityName')}
             rules={[{ required: true }]}
             {...err('name')}
           >

@@ -64,6 +64,7 @@
   },
   "field": {
     "name": "姓名",
+    "entityName": "名稱",
     "email": "電子郵件",
     "employeeNo": "員工編號",
     "department": "部門",
@@ -98,6 +99,8 @@
   "status": {
     "active": "在職",
     "suspended": "停用",
+    "enabled": "啟用",
+    "disabled": "停用",
     "resigned": "離職",
     "pending": "待簽核",
     "approved": "已核准",

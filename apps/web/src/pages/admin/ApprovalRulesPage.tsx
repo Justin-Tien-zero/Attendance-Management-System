@@ -97,7 +97,7 @@ export function ApprovalRulesPage() {
 
   const columns: ColumnsType<ApprovalFlowRuleDetail> = [
     {
-      title: t('common:field.name'),
+      title: t('common:field.entityName'),
       render: (_, r) => (
         <Space size={4}>
           {r.name}
@@ -196,7 +196,7 @@ export function ApprovalRulesPage() {
         <Form form={form} layout="vertical" onFinish={(v) => save.mutate(v)}>
           <Form.Item
             name="name"
-            label={t('common:field.name')}
+            label={t('common:field.entityName')}
             rules={[{ required: true }]}
             {...err('name')}
           >

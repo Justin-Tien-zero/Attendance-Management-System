@@ -117,7 +117,7 @@ export function SchedulesPage() {
 
   const columns: ColumnsType<WorkScheduleDetail> = [
     {
-      title: t('common:field.name'),
+      title: t('common:field.entityName'),
       render: (_, s) => (
         <Space size={4}>
           {s.name}
@@ -218,7 +218,7 @@ export function SchedulesPage() {
         <Form form={form} layout="vertical" onFinish={(v) => save.mutate(v)}>
           <Form.Item
             name="name"
-            label={t('common:field.name')}
+            label={t('common:field.entityName')}
             rules={[{ required: true }]}
             {...err('name')}
           >

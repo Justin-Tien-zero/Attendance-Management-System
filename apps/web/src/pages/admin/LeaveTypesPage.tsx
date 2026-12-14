@@ -111,7 +111,10 @@ export function LeaveTypesPage() {
         </Space>
       ),
     },
-    { title: t('common:field.name'), render: (_, lt) => leaveTypeLabel(t, lt.code, lt.customName) },
+    {
+      title: t('common:field.entityName'),
+      render: (_, lt) => leaveTypeLabel(t, lt.code, lt.customName),
+    },
     { title: t('admin:leaveTypes.deductsBalance'), dataIndex: 'deductsBalance', render: yesNo },
     {
       title: t('admin:leaveTypes.requiresAttachment'),
@@ -136,7 +139,7 @@ export function LeaveTypesPage() {
       dataIndex: 'isActive',
       render: (v: boolean) => (
         <Tag color={v ? 'green' : 'default'}>
-          {v ? t('common:status.active') : t('common:status.suspended')}
+          {v ? t('common:status.enabled') : t('common:status.disabled')}
         </Tag>
       ),
     },
