@@ -14,8 +14,8 @@
     "missing_punch": "打刻漏れ",
     "absent": "欠勤"
   },
-  "expiringWithin": "{{days}} 日以内に失効",
+  "expiringWithin": "{{days}}日以内に失効",
   "includeInactive": "在籍者以外を含む",
-  "tooManyRows": "出力件数が上限の {{max}} 件を超えています。検索範囲を絞り込んでください",
+  "tooManyRows": "出力件数が上限の{{max}}件を超えています。検索範囲を絞り込んでください。",
   "correctedDays": "打刻修正回数"
 }

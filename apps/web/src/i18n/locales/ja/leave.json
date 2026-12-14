@@ -12,7 +12,7 @@
     "bereavement": "忌引休暇",
     "maternity": "出産休暇",
     "paternity": "配偶者出産休暇",
-    "official": "公務休暇"
+    "official": "公用休暇"
   },
   "form": {
     "preview": "時間数を試算",
@@ -22,22 +22,22 @@
     "insufficient": "利用可能残高が不足しています",
     "sufficient": "残高は足りています",
     "attachmentRequired": "この休暇種別は証明書類のアップロードが必要です",
-    "deputyHint": "{{hours}} 時間を超える休暇は代行者の指定が必要です",
+    "deputyHint": "{{hours}}時間を超える休暇は代行者の指定が必要です",
     "deputyOptional": "代行者（任意）",
     "breakdown": "日別明細",
     "noWorkingDay": "選択した期間に勤務日がありません"
   },
   "cancel": {
-    "title": "休暇申請を取り消す",
-    "confirm": "この休暇申請を取り消してもよろしいですか？",
-    "refundHint": "承認済みの休暇申請を取り消すと、控除済みの残高は全額戻されます。",
-    "adminOnly": "休暇がすでに始まっています。管理者に連絡してください",
-    "reasonRequired": "取り消し理由を入力してください"
+    "title": "休暇申請をキャンセル",
+    "confirm": "この休暇申請をキャンセルしてもよろしいですか？",
+    "refundHint": "承認済みの休暇申請をキャンセルすると、控除済みの残高は全額戻されます",
+    "adminOnly": "休暇はすでに開始しています。管理者にお問い合わせください。",
+    "reasonRequired": "キャンセル理由を入力してください"
   },
   "history": {
     "title": "承認履歴",
-    "step": "第 {{n}} 段階",
-    "actedBy": "{{name}} さんが代行で承認",
+    "step": "第{{n}}段階",
+    "actedBy": "{{name}}さんが代行で承認",
     "pendingSince": "承認待ち"
   },
   "balance": {
@@ -46,7 +46,7 @@
     "used": "使用済み",
     "available": "利用可能",
     "expiresAt": "失効日",
-    "nextExpiry": "直近の失効：{{date}} に {{minutes}}",
+    "nextExpiry": "直近の失効：{{date}}に{{minutes}}",
     "history": "変動履歴",
     "source": {
       "statutory": "法定付与",
@@ -67,7 +67,7 @@
   },
   "attachment": {
     "upload": "添付ファイルをアップロード",
-    "hint": "JPG、PNG、WebP、PDF に対応、上限 {{mb}} MB"
+    "hint": "JPG、PNG、WebP、PDFに対応、上限{{mb}}MB"
   },
   "unit": {
     "label": "取得単位",
@@ -75,9 +75,9 @@
     "half_day_am": "午前半休",
     "half_day_pm": "午後半休",
     "hourly": "時間単位",
-    "derivedPeriod": "シフトから自動設定：{{start}} ~ {{end}}",
-    "derivedHint": "全日・半休の時間帯はシフトによって決まるため、時刻を選ぶ必要はありません。",
-    "singleDateOnly": "この単位では 1 日のみ申請できます",
+    "derivedPeriod": "シフトから自動設定：{{start}}～{{end}}",
+    "derivedHint": "全日・半休の時間帯はシフトによって決まるため、時刻を選ぶ必要はありません",
+    "singleDateOnly": "この単位では1日のみ申請できます",
     "noneAllowed": "この休暇種別で利用できる取得単位はありません"
   }
 }

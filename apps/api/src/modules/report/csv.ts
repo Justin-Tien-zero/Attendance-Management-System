@@ -130,7 +130,7 @@ export const CSV_HEADERS: Record<Locale, Record<CsvHeaderKey, string>> = {
     missingPunchDays: '打刻漏れ日数',
     absentDays: '欠勤日数',
     correctedDays: '打刻修正回数',
-    overtimeCompOffMinutes: '残業振替休暇へ振替（分）',
+    overtimeCompOffMinutes: '残業振替休暇として付与（分）',
     overtimePaymentMinutes: '残業代支給（分）',
     anomalyType: '異常種別',
     deviationMinutes: '乖離時間（分）',

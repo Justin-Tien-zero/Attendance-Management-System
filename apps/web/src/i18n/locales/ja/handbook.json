@@ -9,12 +9,12 @@
   "sourcesLabel": "根拠",
   "notCovered": "ハンドブックに記載なし",
   "notCoveredHint": "この規定はハンドブックに見つかりませんでした。必要な場合は人事部にお問い合わせください。",
-  "corpus": "{{importedAt}} にインポートした {{count}} 件のハンドブック内容に基づきます",
-  "notReady": "ハンドブックの内容がまだインポートされていないため、現在は検索できません。",
-  "empty": "まだ質問がありません。",
-  "lengthHint": "{{current}} / {{max}} 文字",
+  "corpus": "{{importedAt}}にインポートした{{count}}件のハンドブック項目に基づきます",
+  "notReady": "ハンドブックの内容がまだインポートされていないため、現在は検索できません",
+  "empty": "まだ質問がありません",
+  "lengthHint": "{{current}} / {{max}}文字",
   "notReadyReason": {
-    "provider_not_configured": "質問応答サービスのプロバイダーが設定されていません。デプロイ環境に HANDBOOK_PROVIDER と対応するキーを設定してください。",
+    "provider_not_configured": "質問応答サービスのプロバイダーが設定されていません。デプロイ環境にHANDBOOK_PROVIDERと対応するキーを設定してください。",
     "corpus_not_imported": "プロバイダーは設定済みですが、データベースにコーパスがありません。インポートコマンドを実行してください。"
   }
 }

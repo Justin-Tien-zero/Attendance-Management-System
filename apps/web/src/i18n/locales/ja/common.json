@@ -41,7 +41,7 @@
     "create": "新規作成",
     "search": "検索",
     "reset": "リセット",
-    "export": "CSV 出力",
+    "export": "CSV出力",
     "confirm": "確認",
     "back": "戻る",
     "close": "閉じる",
@@ -58,7 +58,7 @@
     "refresh": "更新",
     "deactivate": "利用停止",
     "activate": "利用再開",
-    "revoke": "取り消し",
+    "revoke": "撤回",
     "change": "変更",
     "run": "実行"
   },
@@ -102,12 +102,12 @@
     "pending": "承認待ち",
     "approved": "承認済み",
     "rejected": "却下",
-    "cancelled": "取消済み",
+    "cancelled": "キャンセル済み",
     "revoked": "撤回済み",
     "waiting": "待機中",
     "invalidated": "無効",
     "deputyPending": "回答待ち",
-    "deputyAccepted": "引き受け済み",
+    "deputyAccepted": "承諾済み",
     "deputyRejected": "辞退",
     "sent": "送信済み",
     "failed": "失敗"
@@ -122,10 +122,10 @@
     "ja": "日本語"
   },
   "unit": {
-    "hours": "{{count}} 時間",
-    "minutes": "{{count}} 分",
-    "days": "{{count}} 日",
-    "hoursMinutes": "{{hours}} 時間 {{minutes}} 分"
+    "hours": "{{count}}時間",
+    "minutes": "{{count}}分",
+    "days": "{{count}}日",
+    "hoursMinutes": "{{hours}}時間{{minutes}}分"
   },
   "weekday": {
     "0": "日曜",
@@ -145,10 +145,10 @@
     "empty": "データがありません",
     "confirmDelete": "削除してもよろしいですか？この操作は元に戻せません。",
     "unsavedChanges": "保存されていない変更があります",
-    "total": "全 {{count}} 件",
+    "total": "全{{count}}件",
     "required": "必須",
-    "networkError": "サーバーに接続できません。しばらくしてから再度お試しください",
-    "sessionExpired": "ログインの有効期限が切れました。再度ログインしてください"
+    "networkError": "サーバーに接続できません。しばらくしてから再度お試しください。",
+    "sessionExpired": "ログインの有効期限が切れました。再度ログインしてください。"
   },
   "gender": {
     "male": "男性",

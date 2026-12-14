@@ -5,8 +5,8 @@
     "clockOut": "退勤打刻",
     "done": "本日の打刻は完了しています",
     "nonWorkingDay": "本日は勤務日ではありません",
-    "clockedInAt": "出勤時刻 {{time}}",
-    "clockedOutAt": "退勤時刻 {{time}}",
+    "clockedInAt": "出勤時刻：{{time}}",
+    "clockedOutAt": "退勤時刻：{{time}}",
     "success": "打刻しました",
     "workMinutes": "労働時間"
   },
@@ -24,11 +24,11 @@
     "my": "自分の勤怠",
     "department": "部署の勤怠",
     "adjusted": "手動調整",
-    "ip": "送信元 IP"
+    "ip": "送信元IP"
   },
   "adjust": {
     "title": "打刻の追加・修正",
-    "hint": "追加・修正後はステータスを再判定し、監査記録を残します。",
+    "hint": "追加・修正後はステータスを再判定し、監査記録を残します",
     "reasonRequired": "修正理由を入力してください"
   },
   "summary": {
@@ -42,7 +42,7 @@
     "correctedDays": "打刻修正",
     "leaveMinutes": "休暇",
     "overtimeMinutes": "残業",
-    "times": "{{count}} 回"
+    "times": "{{count}}回"
   },
   "missingPunch": {
     "title": "打刻修正申請",
@@ -57,13 +57,13 @@
     "punchTime": "修正後の時刻",
     "workDate": "修正対象日",
     "corrected": "打刻修正済み",
-    "quotaUsed": "今月の使用回数 {{used}} / {{limit}} 回",
+    "quotaUsed": "今月の使用回数：{{used}} / {{limit}}回",
     "quotaUnlimited": "今月の打刻修正回数に上限はありません",
-    "quotaRemaining": "残り {{remaining}} 回",
-    "deadlineHint": "{{days}} 日以内の記録のみ修正できます",
+    "quotaRemaining": "残り{{remaining}}回",
+    "deadlineHint": "{{days}}日以内の記録のみ修正できます",
     "deadlineUnlimited": "修正対象日に制限はありません",
-    "scheduleHint": "会社の設定により、修正後の時刻はシフトの {{time}} が適用されます",
+    "scheduleHint": "会社の設定により、修正後の時刻はシフトの{{time}}が適用されます",
     "cancelConfirm": "この打刻修正申請をキャンセルしてもよろしいですか？",
-    "applyFor": "{{date}} の打刻修正を申請"
+    "applyFor": "{{date}}の打刻修正を申請"
   }
 }

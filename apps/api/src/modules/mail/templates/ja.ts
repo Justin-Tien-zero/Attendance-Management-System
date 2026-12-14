@@ -4,7 +4,8 @@ import { escapeHtml, link, wrapHtml, type TemplateSet } from './types';
  * 日本語メールテンプレート。
  *
  * 用語は add-japanese-locale の design.md にある術語表に従う：
- * 簽核＝承認、代理人＝代行者。台湾の制度を日本の制度と誤認させる語は使わない。
+ * 簽核＝承認、代理人＝代行者、接受代理＝承諾。全形字與半形英數之間不留空白
+ * （收件人行的「氏名 様」除外，那是日文書信的慣例）。台湾の制度を日本の制度と誤認させる語は使わない。
  */
 export const ja: TemplateSet = {
   account_credentials: (d) => {
@@ -37,7 +38,7 @@ export const ja: TemplateSet = {
       `${d.name} 様`,
       'パスワード再設定のリクエストを受け付けました。以下のリンクから新しいパスワードを設定してください。',
       d.resetUrl,
-      `このリンクの有効期限は ${d.expiresInHours} 時間で、一度のみ使用できます。`,
+      `このリンクの有効期限は${d.expiresInHours}時間で、一度のみ使用できます。`,
       'このリクエストに心当たりがない場合は、本メールを破棄してください。パスワードは変更されません。',
     ];
     return {
@@ -47,7 +48,7 @@ export const ja: TemplateSet = {
         escapeHtml(`${d.name} 様`),
         'パスワード再設定のリクエストを受け付けました。以下のリンクから新しいパスワードを設定してください。',
         link(d.resetUrl, 'パスワードを再設定する'),
-        escapeHtml(`このリンクの有効期限は ${d.expiresInHours} 時間で、一度のみ使用できます。`),
+        escapeHtml(`このリンクの有効期限は${d.expiresInHours}時間で、一度のみ使用できます。`),
         'このリクエストに心当たりがない場合は、本メールを破棄してください。パスワードは変更されません。',
       ]),
     };
@@ -55,11 +56,11 @@ export const ja: TemplateSet = {
 
   approval_pending: (d) => {
     const kind = d.requestKind === 'leave' ? '休暇申請' : '残業申請';
-    const subject = `[承認待ち] ${d.requesterName} さんの${kind}`;
+    const subject = `[承認待ち] ${d.requesterName}さんの${kind}`;
     const detail = d.leaveTypeName ? `休暇種別：${d.leaveTypeName}` : '';
     const lines = [
       `${d.approverName} 様`,
-      `${d.requesterName} さんから${kind}が提出され、あなたの承認を待っています。`,
+      `${d.requesterName}さんから${kind}が提出され、あなたの承認を待っています。`,
       detail,
       `期間：${d.period}`,
       `時間数：${d.duration}`,
@@ -70,7 +71,7 @@ export const ja: TemplateSet = {
       text: lines.join('\n\n'),
       html: wrapHtml(subject, [
         escapeHtml(`${d.approverName} 様`),
-        escapeHtml(`${d.requesterName} さんから${kind}が提出され、あなたの承認を待っています。`),
+        escapeHtml(`${d.requesterName}さんから${kind}が提出され、あなたの承認を待っています。`),
         ...(detail ? [escapeHtml(detail)] : []),
         escapeHtml(`期間：${d.period}`),
         escapeHtml(`時間数：${d.duration}`),
@@ -111,7 +112,7 @@ export const ja: TemplateSet = {
     const detail = d.leaveTypeName ? `休暇種別：${d.leaveTypeName}` : '';
     const lines = [
       `${d.requesterName} 様`,
-      `あなたの${kind}は ${d.approverName} さんにより却下されました。`,
+      `あなたの${kind}は${d.approverName}さんにより却下されました。`,
       detail,
       `期間：${d.period}`,
       `却下理由：${d.comment}`,
@@ -122,7 +123,7 @@ export const ja: TemplateSet = {
       text: lines.join('\n\n'),
       html: wrapHtml(subject, [
         escapeHtml(`${d.requesterName} 様`),
-        escapeHtml(`あなたの${kind}は ${d.approverName} さんにより却下されました。`),
+        escapeHtml(`あなたの${kind}は${d.approverName}さんにより却下されました。`),
         ...(detail ? [escapeHtml(detail)] : []),
         escapeHtml(`期間：${d.period}`),
         `却下理由：${escapeHtml(d.comment)}`,
@@ -132,12 +133,12 @@ export const ja: TemplateSet = {
   },
 
   deputy_invitation: (d) => {
-    const subject = `[代行依頼] ${d.requesterName} さんがあなたを代行者に指定しました`;
+    const subject = `[代行依頼] ${d.requesterName}さんがあなたを代行者に指定しました`;
     const lines = [
       `${d.deputyName} 様`,
-      `${d.requesterName} さんが休暇期間中の業務代行者としてあなたを指定しました。`,
+      `${d.requesterName}さんが休暇期間中の業務代行者としてあなたを指定しました。`,
       `代行期間：${d.period}`,
-      'システムで代行を引き受けるかどうか回答してください：',
+      'システムで代行を承諾するかどうか回答してください：',
       d.respondUrl,
       'あなたが回答するまで、この休暇申請は最終承認を完了できません。',
     ];
@@ -146,7 +147,7 @@ export const ja: TemplateSet = {
       text: lines.join('\n\n'),
       html: wrapHtml(subject, [
         escapeHtml(`${d.deputyName} 様`),
-        escapeHtml(`${d.requesterName} さんが休暇期間中の業務代行者としてあなたを指定しました。`),
+        escapeHtml(`${d.requesterName}さんが休暇期間中の業務代行者としてあなたを指定しました。`),
         escapeHtml(`代行期間：${d.period}`),
         link(d.respondUrl, '回答する'),
         'あなたが回答するまで、この休暇申請は最終承認を完了できません。',
@@ -155,11 +156,12 @@ export const ja: TemplateSet = {
   },
 
   deputy_response: (d) => {
-    const result = d.accepted ? '引き受け' : '辞退';
-    const subject = `[代行回答] ${d.deputyName} さんが代行を${result}ました`;
+    // 「し」要放在這裡：「承諾＋ました」「辞退＋ました」都不合文法
+    const result = d.accepted ? '承諾し' : '辞退し';
+    const subject = `[代行回答] ${d.deputyName}さんが代行を${result}ました`;
     const lines = [
       `${d.requesterName} 様`,
-      `指定した代行者の ${d.deputyName} さんが今回の代行を${result}ました。`,
+      `指定した代行者の${d.deputyName}さんが今回の代行を${result}ました。`,
       d.accepted ? '' : `辞退理由：${d.reason ?? ''}`,
       d.accepted
         ? ''
@@ -171,7 +173,7 @@ export const ja: TemplateSet = {
       text: lines.join('\n\n'),
       html: wrapHtml(subject, [
         escapeHtml(`${d.requesterName} 様`),
-        escapeHtml(`指定した代行者の ${d.deputyName} さんが今回の代行を${result}ました。`),
+        escapeHtml(`指定した代行者の${d.deputyName}さんが今回の代行を${result}ました。`),
         ...(d.accepted ? [] : [`辞退理由：${escapeHtml(d.reason ?? '')}`]),
         ...(d.accepted
           ? []

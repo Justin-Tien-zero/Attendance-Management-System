@@ -10,7 +10,7 @@
     "suspendTitle": "ユーザーの利用停止",
     "blockersHint": "このユーザーには以下の関連があります。引き継ぎ先を指定してください：",
     "subordinates": "直属の部下",
-    "pendingApprovals": "承認待ちの段階",
+    "pendingApprovals": "承認待ちの申請",
     "transferSubordinates": "部下の引き継ぎ先",
     "transferApprovals": "承認待ち申請の引き継ぎ先",
     "mustChangePassword": "初回のパスワード変更が未完了",
@@ -22,7 +22,7 @@
     "title": "部署管理",
     "create": "部署を追加",
     "parent": "上位部署",
-    "members": "{{count}} 人",
+    "members": "{{count}}人",
     "root": "（上位なし）"
   },
   "schedules": {
@@ -35,8 +35,8 @@
     "earlyLeaveGrace": "早退の猶予（分）",
     "workdays": "勤務日",
     "isDefault": "デフォルトのシフトパターン",
-    "dailyWorkMinutes": "1 日の所定労働時間",
-    "assigned": "{{count}} 人が使用中",
+    "dailyWorkMinutes": "1日の所定労働時間",
+    "assigned": "{{count}}人が使用中",
     "overnightHint": "終業時刻が始業時刻より早い場合は日をまたぐシフトになります",
     "breakStart": "休憩開始",
     "breakEnd": "休憩終了",
@@ -44,7 +44,7 @@
     "noBreak": "休憩なし",
     "breakHint": "休憩時間帯は始業・終業時刻の範囲内に設定してください。開始と終了が同じ場合は休憩なしとみなします。半休はこの時間帯を境に分かれます。",
     "code": "シフトコード",
-    "codeHint": "レポートとダッシュボードはコード（例：A、B、C、G、G1）でグループ分けします。空欄の場合は未割り当てに分類されます"
+    "codeHint": "レポートとダッシュボードはコード（例：A、B、C、G、G1）でグループ分けします。空欄の場合は未割り当てに分類されます。"
   },
   "holidays": {
     "title": "カレンダー管理",
@@ -54,8 +54,8 @@
       "makeup_workday": "振替出勤日"
     },
     "import": "年間一括インポート",
-    "importHint": "1 行に 1 件：日付,名称,種別（holiday または makeup_workday）",
-    "importResult": "{{created}} 件を追加、重複する日付 {{skipped}} 件をスキップしました"
+    "importHint": "1行に1件：日付,名称,種別（holidayまたはmakeup_workday）",
+    "importResult": "{{created}}件を追加、重複する日付{{skipped}}件をスキップしました"
   },
   "leaveTypes": {
     "title": "休暇種別管理",
@@ -70,10 +70,10 @@
     "system": "組み込み",
     "inUseHint": "使用実績のある休暇種別は無効化のみ可能です",
     "minimumLeave": "最低取得時間（分）",
-    "minimumLeaveHint": "1 回の申請はこの時間を下回ることはできず、最小単位の倍数である必要があります。",
+    "minimumLeaveHint": "1回の申請はこの時間を下回ることはできず、最小単位の倍数である必要があります",
     "allowedUnits": "利用できる取得単位",
-    "allowedUnitsHint": "チェックしていない単位は申請画面に表示されません。",
-    "minimumUnitHint": "時間単位の休暇の時刻選択はこの間隔になります。"
+    "allowedUnitsHint": "チェックしていない単位は申請画面に表示されません",
+    "minimumUnitHint": "時間単位の休暇の時刻選択はこの間隔になります"
   },
   "balances": {
     "title": "休暇残高管理",
@@ -81,26 +81,26 @@
     "deltaMinutes": "調整時間（分、正の値で加算・負の値で減算）",
     "expiresAt": "失効日（任意）",
     "maintenance": "残高メンテナンスを実行",
-    "maintenanceResult": "付与 {{granted}} 件、繰越 {{deferred}} 件、失効 {{forfeited}} 件"
+    "maintenanceResult": "付与{{granted}}件、繰越{{deferred}}件、失効{{forfeited}}件"
   },
   "settings": {
     "title": "システム設定",
     "annualLeaveExpiryMode": "年次有給休暇の期限到来時の扱い",
-    "defer": "1 年繰り越す",
-    "forfeit": "失効させて金銭で精算",
+    "defer": "1年繰り越す",
+    "forfeit": "失効分を買い上げる",
     "compOffValidMonths": "残業振替休暇の有効月数",
-    "overtimeDailyLimit": "1 日の残業上限（分）",
-    "overtimeMonthlyLimit": "1 か月の残業上限（分）",
+    "overtimeDailyLimit": "1日の残業上限（分）",
+    "overtimeMonthlyLimit": "1か月の残業上限（分）",
     "overtimeMaxFutureDays": "残業の事前申請可能日数",
     "deputyRequired": "代行者の指定を必須にする",
     "deputyThreshold": "必須となる基準（分）",
     "updatedBy": "最終更新：{{name}}（{{time}}）",
     "mail": "メール設定",
-    "mailHint": "SMTP 接続は環境変数で設定します。ここでは閲覧のみ可能です。",
+    "mailHint": "SMTP接続は環境変数で設定します。ここでは閲覧のみ可能です。",
     "missingPunchDeadline": "打刻修正の期限（日）",
-    "missingPunchDeadlineHint": "0 は期限なしを意味します。管理者による直接の追加登録はこの制限を受けません。",
-    "missingPunchLimit": "1 か月の打刻修正回数の上限",
-    "missingPunchLimitHint": "0 は回数無制限を意味します。承認待ちの申請も回数に含まれます。",
+    "missingPunchDeadlineHint": "0は期限なしを意味します。管理者による直接の追加登録はこの制限を受けません。",
+    "missingPunchLimit": "1か月の打刻修正回数の上限",
+    "missingPunchLimitHint": "0は回数無制限を意味します。承認待ちの申請も回数に含まれます。",
     "missingPunchTimeSource": "打刻修正時刻の入力方法",
     "timeSource": {
       "manual": "社員が入力",
@@ -136,16 +136,16 @@
     "setManagerFor": "「{{name}}」の責任者を設定",
     "setPath": "承認ルート",
     "setPathFor": "「{{name}}」の承認ルート",
-    "pathSteps": "{{count}} 段階",
-    "pathHint": "部署を順に選択してください。N 番目が第 N 段階となり、その時点の部署責任者が承認します。",
+    "pathSteps": "{{count}}段階",
+    "pathHint": "部署を順に選択してください。N番目が第N段階となり、その時点の部署責任者が承認します。",
     "pathEmpty": "ルートは未設定です",
     "stepUnusable": "「{{name}}」には現在承認できる責任者がいないため、この段階は展開時にスキップされます",
-    "referencedWarning": "{{count}} 件の承認ルートがこの部署を参照しています。責任者を変更するとそれらにも影響します。",
-    "actualSteps": "現在の承認ルールでは、実際に展開されるのは {{count}} 段階です。それを超える段階は使用されません。",
-    "actualStepsRange": "現在の承認ルールでは、実際に展開されるのは {{min}}～{{max}} 段階です。それを超える段階は使用されません。",
-    "pathFallbackChain": "空にすると、申請者の上長をたどる管理系統に戻ります。",
-    "pathFallbackDepartment": "空にすると、所属部署の承認ルートが適用されます。",
-    "level": "第 {{n}} 階層",
+    "referencedWarning": "{{count}}件の承認ルートがこの部署を参照しています。責任者を変更するとそれらにも影響します。",
+    "actualSteps": "現在の承認ルールでは、実際に展開されるのは{{count}}段階です。それを超える段階は使用されません。",
+    "actualStepsRange": "現在の承認ルールでは、実際に展開されるのは{{min}}～{{max}}段階です。それを超える段階は使用されません。",
+    "pathFallbackChain": "空にすると、申請者の上長をたどる管理系統に戻ります",
+    "pathFallbackDepartment": "空にすると、所属部署の承認ルートが適用されます",
+    "level": "第{{n}}階層",
     "vacant": "責任者欠員"
   }
 }

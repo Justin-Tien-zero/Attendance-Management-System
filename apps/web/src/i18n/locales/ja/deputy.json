@@ -2,11 +2,11 @@
   "title": "代行",
   "assignedToMe": "自分が代行者に指定された申請",
   "assignedByMe": "自分が指定した代行者",
-  "invitation": "{{name}} さんがあなたを代行者に指定しました",
+  "invitation": "{{name}}さんがあなたを代行者に指定しました",
   "respond": "代行依頼に回答",
-  "acceptConfirm": "代行を引き受けると、相手の休暇期間中に相手へ届く承認待ちの申請があなたに回されます。",
+  "acceptConfirm": "代行を承諾すると、相手の休暇期間中に相手へ届く承認待ちの申請があなたに回されます",
   "declineReason": "辞退理由",
   "declineReasonRequired": "辞退する場合は理由を入力してください",
   "change": "代行者を変更",
-  "changeAdminHint": "承認済みの休暇申請の代行者は管理者のみ変更でき、理由の入力が必要です。"
+  "changeAdminHint": "承認済みの休暇申請の代行者は管理者のみ変更でき、理由の入力が必要です"
 }

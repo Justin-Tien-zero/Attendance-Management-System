@@ -98,6 +98,17 @@ describe('郵件模板', () => {
     expect(rendered.subject).toBe('パスワードの再設定');
   });
 
+  // 動詞與「ました」組字時曾漏掉「し」，寫成「辞退ました」
+  it.each([
+    [true, '陳同事さんが代行を承諾しました'],
+    [false, '陳同事さんが代行を辞退しました'],
+  ])('日文代理回覆的主旨文法正確（accepted=%s）', (accepted, subject) => {
+    const data = { ...samples.deputy_response, accepted };
+    const { rendered } = renderTemplate('deputy_response', data, 'ja', 'zh-TW');
+    expect(rendered.subject).toBe('[代行回答] ' + subject);
+    expect(rendered.text).toContain('今回の代行を' + (accepted ? '承諾' : '辞退') + 'しました。');
+  });
+
   it('英文版本不含中文字元（使用者輸入的欄位除外）', () => {
     const { rendered } = renderTemplate('password_reset', samples.password_reset, 'en', 'zh-TW');
     expect(/[\u4e00-\u9fff]/.test(rendered.subject)).toBe(false);
