@@ -197,6 +197,7 @@ API 掛在 `/mobility`：
 - `POST /tasks/:id/evidence`、`GET /evidence/:id`
 - `GET /my-case`（外派者本人；後續入口使用，本變更即提供並測試）
 - `GET /coordinators`、`PUT /coordinators/:userId/:country`、`DELETE /coordinators/:userId/:country`（管理者）
+- `POST /notifications/run`（管理者）：立即執行一次通知判定，比照額度維護的手動觸發端點，供驗證與排程停用時使用
 
 總覽的逾期、卡關、即將到期數量以一次 `GROUP BY case_id` 的聚合查詢取得，不逐案查詢。
 
@@ -224,7 +225,7 @@ API 掛在 `/mobility`：
 
 ## Migration Plan
 
-1. `npm run prisma:new -- add_mobility_core`：只新增資料表，不修改既有資料表，**沒有需要回填的既有資料**。產生的 SQL 末尾手動加上進行中案件的 partial unique index。
+1. `npm run prisma:new -- add_mobility_core`：只新增資料表，不修改既有資料表，**沒有需要回填的既有資料**。`prisma:new` 產生後立即套用，事後修改已套用的 SQL 會造成 checksum 不符，因此進行中案件的 partial unique index 另以一個手寫的 migration（`add_mobility_active_case_unique`）加上，再以 `prisma:deploy` 套用。
 2. 部署 api 與 web。新增的環境變數 `MOBILITY_NOTIFY_CRON` 有預設值，既有部署不需修改 `.env`。
 3. 審閱者完成手冊查證後，以 `npm run mobility:import` 匯入兩份手冊。
 4. 管理者授予承辦權限。
