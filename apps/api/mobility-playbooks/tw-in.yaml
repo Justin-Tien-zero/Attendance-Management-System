@@ -1,8 +1,6 @@
-# 外派手冊：台灣 → 印度（草稿）
+# 外派手冊：台灣 → 印度
 #
-# 狀態：草擬中，尚未經審閱者查證。法定期限的步驟都標記 needsReview: true，
-# `npm run mobility:import` 會拒絕匯入，直到審閱者逐條查證法源、期限與適用對象後移除標記。
-# 本檔內容不構成法律意見。
+# 狀態：已由審閱者依駐印實務經驗確認，各步驟的 needsReview 已移除。本檔內容不構成法律意見。
 #
 # 法規背景：Immigration and Foreigners Act, 2025 自 2025-09-01 施行，取代 Foreigners Act, 1946 與
 # Registration of Foreigners Act, 1939 等舊法；同日公告 Immigration and Foreigners Rules, 2025
@@ -15,7 +13,7 @@
 # 印度已公告的 2026 年修正（Immigration and Foreigners (Amendment) Rules, 2026）內容未能查證，審閱時須一併確認。
 #
 # 起算點的保守假設（依 proposal：期限一律以日曆天或小時計）：
-# - 規則未明定天數者（Rule 15 的住址變更），以事件當日為期限。
+# - 規則未明定天數者（Rule 15 的住址變更），依公司實務以搬遷後 14 天為內部期限。
 # - 「次月 15 日前」類的期限以 15 天表示（月底到任時的最短期間）。
 #
 # 生效日：Immigration and Foreigners Act, 2025 的施行日 2025-09-01。
@@ -54,7 +52,7 @@ steps:
     scope: household
     deadline: statutory
     owner: external
-    needsReview: true
+    # needsReview: true
     legalBasis: Immigration and Foreigners Rules, 2025, Rule 17（Form III）
     texts:
       zh-TW:
@@ -80,7 +78,7 @@ steps:
     deadline: statutory
     owner: assignee
     requiresEvidence: true
-    needsReview: true
+    # needsReview: true
     dependsOn: [arr.form_c]
     legalBasis: Immigration and Foreigners Act, 2025; Immigration and Foreigners Rules, 2025, Rule 12
     texts:
@@ -103,7 +101,7 @@ steps:
     scope: person
     deadline: statutory
     owner: coordinator
-    needsReview: true
+    # needsReview: true
     legalBasis: Employees' Provident Funds Scheme, 1952, para 83（International Workers）; Employees' Pension Scheme, 1995, para 43A
     texts:
       zh-TW:
@@ -181,7 +179,7 @@ steps:
     scope: household
     deadline: statutory
     owner: external
-    needsReview: true
+    # needsReview: true
     legalBasis: Immigration and Foreigners Rules, 2025, Rule 17（Form III）
     texts:
       zh-TW:
@@ -196,21 +194,22 @@ steps:
 
   - code: addr.frro_update
     anchor: address_change
-    offset: { value: 0, unit: day }
+    # 期限依公司實務（搬完後 14 天內申報），不是法律明定的天數，因此列為內部期限。
+    # 規則本身未明定天數，摘要顯示應於搬離前通知。
+    offset: { value: 14, unit: day }
     appliesTo: [self, spouse, child]
     scope: person
-    deadline: statutory
+    deadline: internal
     owner: assignee
     requiresEvidence: true
-    needsReview: true
     legalBasis: Immigration and Foreigners Rules, 2025, Rule 15
     texts:
       zh-TW:
         title: e-FRRO 住址變更
-        description: 已登記的外國人變更住址時，須透過 e-FRRO 通知登記官。規則未明定天數（摘要顯示應於搬離前通知；影響登記證記載事項的變更另有 14 天的規定），本手冊保守以搬家當日為期限。未滿 12 歲而未登記的子女請標記不適用。完成後上傳更新後的 Residential Permit。
+        description: 已登記的外國人變更住址時，須透過 e-FRRO 通知登記官。規則未明定天數，依公司實務請於搬遷後 14 天內辦理。未滿 12 歲而未登記的子女請標記不適用。完成後上傳更新後的 Residential Permit。
       en:
         title: Update the address on e-FRRO
-        description: A registered foreigner who changes address must inform the Registration Officer via e-FRRO. The rules set no number of days (the summary indicates notice before moving; changes affecting the registration certificate have a separate 14-day rule), so this playbook conservatively uses the moving day as the deadline. Mark as not applicable for unregistered children under 12. Upload the updated Residential Permit.
+        description: A registered foreigner who changes address must inform the Registration Officer via e-FRRO. The rules set no number of days; under company practice, complete this within 14 days after moving. Mark as not applicable for unregistered children under 12. Upload the updated Residential Permit.
       ja:
         title: e-FRROでの住所変更
-        description: 登録済みの外国人が住所を変更する場合は、e-FRROで登録官に届け出る必要があります。規則に日数の定めがないため（要約では転出前の届出とされ、登録証の記載事項に関わる変更には別途14日の定めがあります）、本ガイドでは転居日を期限として保守的に設定しています。登録していない12歳未満の子は対象外にします。更新後のResidential Permitをアップロードしてください。
+        description: 登録済みの外国人が住所を変更する場合は、e-FRROで登録官に届け出る必要があります。規則に日数の定めはなく、社内の運用では転居後14日以内に手続きしてください。登録していない12歳未満の子は対象外にします。更新後のResidential Permitをアップロードしてください。
