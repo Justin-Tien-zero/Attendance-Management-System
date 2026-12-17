@@ -49,10 +49,10 @@
 - [ ] 7.1 草擬「台灣 → 日本」與「台灣 → 印度」第一版手冊於 `apps/api/mobility-playbooks/`：步驟涵蓋抵達前、抵達、住址變更，附上法源與官方資料來源，每個法定步驟都標記 `needsReview: true`，以工作天計算的手續依 proposal 的假設改以內部期限保守表示並註明。驗證：執行 `npm run mobility:import` 被拒絕，且只因 `needsReview` 而被拒絕（證明其餘檢核都已通過）
 - [ ] 7.2 **審閱者**逐條查證 7.1 的法源、期限與適用對象，修正後移除 `needsReview`。此項由人完成，不可由實作者代為勾選。驗證：兩份檔案都不再有 `needsReview`，`npm run mobility:import` 匯入開發資料庫成功
 - [x] 7.3 `db:seed:demo` 依 D12 匯入示範用手冊（內容標註為示範）並建立熊本攜眷與印度駐點兩件案件、新增非管理者的承辦人 `mob@demo.local` 並授予日本與印度的承辦權限；案件、事件與待辦一律走正式 service 建立。驗證：執行 `npm run db:seed:demo` 後，總覽中熊本案件同時有逾期、卡關與已被取代的待辦，印度案件有尚未到期的抵達前步驟；重跑 seed 不會產生重複案件
-- [ ] 7.4 更新 `CLAUDE.md`：外派模組的權限獨立於管理鏈、派駐地時區的時間規則（不得使用業務日期函式）、證明文件不走共用附件、手冊匯入指令與 `needsReview` 閘門，以及新的示範帳號用途；順手修正過時的「13 位使用者」。驗證：`grep -n "mobility\|外派" CLAUDE.md` 有對應段落，且不再出現「13 位使用者」
+- [x] 7.4 更新 `CLAUDE.md`：外派模組的權限獨立於管理鏈、派駐地時區的時間規則（不得使用業務日期函式）、證明文件不走共用附件、手冊匯入指令與 `needsReview` 閘門，以及新的示範帳號用途；順手修正過時的「13 位使用者」。驗證：`grep -n "mobility\|外派" CLAUDE.md` 有對應段落，且不再出現「13 位使用者」
 
 ## 8. 端對端驗證
 
-- [ ] 8.1 全套檢查：`npm run typecheck`、`npm run lint`、`npm run format:check`、`npm test`、`npm run test:integration` 全數通過
-- [ ] 8.2 三語系巡檢：以 zh-TW、en、ja 依序瀏覽外派後台各頁與承辦權限頁，確認沒有未翻譯的鍵名，到期時間都有時區標示，固定寬度的欄位與按鈕不破版
-- [ ] 8.3 郵件實測：以 Mailpit 覆寫寄信設定另起一個 api（`MAIL_PROVIDER=smtp SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURE=false SMTP_USER= SMTP_PASSWORD= API_PORT=4100`，避免經由本機 `.env` 的正式 SMTP 寄出），以 `POST /mobility/notifications/run` 觸發示範案件的提醒與逾期通知。確認日文收件者收到日文郵件、步驟名稱來自手冊、到期時間為派駐地時間並標示時區；寄送紀錄的模板欄位顯示翻譯後的名稱
+- [x] 8.1 全套檢查：`npm run typecheck`、`npm run lint`、`npm run format:check`、`npm test`、`npm run test:integration` 全數通過
+- [x] 8.2 三語系巡檢：以 zh-TW、en、ja 依序瀏覽外派後台各頁與承辦權限頁，確認沒有未翻譯的鍵名，到期時間都有時區標示，固定寬度的欄位與按鈕不破版
+- [x] 8.3 郵件實測：以 Mailpit 覆寫寄信設定另起一個 api（`MAIL_PROVIDER=smtp SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURE=false SMTP_USER= SMTP_PASSWORD= API_PORT=4100`，避免經由本機 `.env` 的正式 SMTP 寄出），以 `POST /mobility/notifications/run` 觸發示範案件的提醒與逾期通知。確認日文收件者收到日文郵件、步驟名稱來自手冊、到期時間為派駐地時間並標示時區；寄送紀錄的模板欄位顯示翻譯後的名稱

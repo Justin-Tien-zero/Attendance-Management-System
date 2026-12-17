@@ -121,16 +121,19 @@ export function MobilityCasesPage() {
       align: 'right',
       render: (_, c) => count(c.counts.dueSoon, 'gold'),
     },
-    // 到期時間點以派駐地的日期呈現，時區寫在 title 裡
+    // 到期時間點以派駐地的日期呈現，時區標示與明細頁一樣直接寫在日期下方，不藏在滑鼠提示裡
     {
       title: t('mobility:field.nextDue'),
       dataIndex: 'nextDueAt',
       width: 150,
       render: (v: string | null, c) =>
         v ? (
-          <span title={t('mobility:timeZone.' + c.hostCountry)}>
-            {fmtHostDate(v, hostTimezoneOf(c.hostCountry))}
-          </span>
+          <Space direction="vertical" size={2}>
+            <span>{fmtHostDate(v, hostTimezoneOf(c.hostCountry))}</span>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {t('mobility:timeZone.' + c.hostCountry)}
+            </Typography.Text>
+          </Space>
         ) : (
           '-'
         ),

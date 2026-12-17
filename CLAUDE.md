@@ -32,7 +32,8 @@ cd apps/api && npx vitest run --config vitest.integration.config.ts -t "上半�
 npm run prisma:new -- <migration_name>   # 產生 migration 並立即套用
 npm run prisma:deploy                    # 套用既有 migration
 npm run db:seed                          # 初始資料（既有資料不覆寫）
-npm run db:seed:demo                     # 示範組織：7 部門、13 位使用者（密碼 Demo1234）、數張待簽單據
+npm run db:seed:demo                     # 示範組織：多層部門與數十位使用者（密碼 Demo1234）、待簽單據、外派案件
+npm run mobility:import -- <檔案…>        # 匯入外派手冊 YAML（--yes 略過確認）
 npm run prisma:studio
 ```
 
@@ -57,6 +58,9 @@ docker compose --profile dev up -d db pgadmin mailpit   # 只跑相依服務，�
 密碼、關閉首次強制改密碼，因此在 `NODE_ENV=production` 下會拒絕執行；待簽單據一律走正式
 service 建立，規則與使用者實際操作相同。`jp1@demo.local` 的語系偏好為日文，
 登入即為日文介面、郵件也以日文寄送，用來驗證日文版。
+`mob@demo.local` 是**非管理者**的外派承辦人（授予日本與印度），用來驗證承辦權限；
+`hr@demo.local` 是管理者，本來就看得到所有國家，驗證不出權限是否生效。
+外派示範案件為熊本攜眷（含逾期、卡關、已被取代的待辦）與印度駐點（抵達在未來）。
 
 ## 環境變數
 
@@ -166,6 +170,37 @@ API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不�
 依班別分組看**當日適用班表**（含調班）的 `work_schedules.code`（A／B／C／G／G1）而非名稱，
 名稱是自由文字且含中文。分組單位是「人 × 日」：各班別的分母加總等於整體，
 但同一人上過多種班會同時計入多組，各班人數加總可大於總人數——這不是缺陷。
+
+### 外派模組（Global Mobility）
+
+`modules/mobility/`：國家手冊（playbook → 依生效日的版本 → 步驟範本）定義手續，
+案件登錄事件（抵達、住址變更）時依步驟展開成本人與眷屬的待辦並算出到期時間。
+
+- **權限獨立於管理鏈**。`permission.ts` 只看兩件事：派駐國的承辦授權
+  （`mobility_coordinator_countries`，管理者依國家授予；管理者本身視為全部國家）
+  與「是不是外派者本人」。外派模組**完全不呼叫** `canAccessUser()` / `getVisibleUserIds()`，
+  主管讀不到案件不是被排除，而是從來沒被納入；不要為了方便把管理鏈接進來。
+  承辦人不得承辦自己的案件（`coordinatePermission()` 回傳 `self`，有專用錯誤代碼）。
+- **到期時間用派駐地時區，不是業務日期**。計算集中在 `host-time.ts`，所有函式都要求
+  明確的時區參數、沒有預設值；事件的發生日與時刻是**派駐地的牆上時間**。
+  **這裡不得使用 `toBusinessDate()` / `fromBusinessDate()`**——那是台灣時間，
+  會讓日本或印度的期限差一天。國家對時區的表是 shared 的 `MOBILITY_COUNTRY_TIMEZONES`，
+  前後端共用。以日計的期限存為當地當天 23:59:59.999，呈現時只顯示日期；以小時計顯示到分鐘，
+  並一律標示時區。
+- **狀態只存六種**（todo、in_progress、blocked、done、not_applicable、superseded），
+  「等待中」（前置未完成）與「逾期」在讀取時推導，不要存回資料庫。轉換規則在
+  `task-transition.ts`，前端 `pages/mobility/display.ts` 有一份鏡像供按鈕判斷，改一邊要改另一邊。
+- **證明文件不走共用附件**。存在獨立的 `mobility_evidence` 表與 `UPLOAD_DIR/mobility/`，
+  下載走 `GET /mobility/evidence/:id`、以 `canViewCase()` 判斷。沿用 `attachments`
+  會讓主管經由管理鏈讀到外派證件；不要合併。
+- **手冊以 YAML 匯入**：`npm run mobility:import -- <檔案…>`，檢核（`playbook-validate.ts`）
+  會一次回報所有問題。`needsReview: true` 是草擬與正式內容之間的閘門：帶著它的步驟**一律被拒絕匯入**，
+  由審閱者查證法源與期限後逐條移除。不要為了讓匯入通過而由實作者移除它。
+  已被事件採用的版本不可覆寫；事件建立時就鎖定所用版本，修正日期只重算到期時間。
+- **通知**（`notify.job.ts`，`MOBILITY_NOTIFY_CRON`）以「已通知的到期時間」去重，
+  事件修正後自然重新判定。管理者可用 `POST /mobility/notifications/run` 手動觸發。
+  外派案件不是簽核單據，**不納入** `RequestType` 的窮盡式分派。
+- 示範手冊在 `apps/api/prisma/demo-mobility-playbooks/`，內容**未經查證**、只供示範。
 
 ### 前端慣例
 
