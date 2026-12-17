@@ -1,0 +1,216 @@
+# 外派手冊：台灣 → 印度（草稿）
+#
+# 狀態：草擬中，尚未經審閱者查證。法定期限的步驟都標記 needsReview: true，
+# `npm run mobility:import` 會拒絕匯入，直到審閱者逐條查證法源、期限與適用對象後移除標記。
+# 本檔內容不構成法律意見。
+#
+# 法規背景：Immigration and Foreigners Act, 2025 自 2025-09-01 施行，取代 Foreigners Act, 1946 與
+# Registration of Foreigners Act, 1939 等舊法；同日公告 Immigration and Foreigners Rules, 2025
+# （G.S.R. 596(E)，依該法第 30 條訂定）。下列 Rule 條號取自規則全文的摘要，**尚未逐字比對官報**：
+#   - Rule 12：外國人登記（14 天）；Rule 12(4)(c) 未滿 12 歲兒童免登記
+#   - Rule 15：登記住址變更
+#   - Rule 17：住宿提供者以 Form III（舊稱 Form C）於 24 小時內申報
+# 官報全文（政府網站上的副本）：
+#   https://thc.nic.in/Central%20Governmental%20Rules/Immigration%20and%20Foreigners%20Rules,%202025..pdf
+# 印度已公告的 2026 年修正（Immigration and Foreigners (Amendment) Rules, 2026）內容未能查證，審閱時須一併確認。
+#
+# 起算點的保守假設（依 proposal：期限一律以日曆天或小時計）：
+# - 規則未明定天數者（Rule 15 的住址變更），以事件當日為期限。
+# - 「次月 15 日前」類的期限以 15 天表示（月底到任時的最短期間）。
+#
+# 生效日：Immigration and Foreigners Act, 2025 的施行日 2025-09-01。
+origin: TW
+host: IN
+effectiveFrom: '2025-09-01'
+steps:
+  # ── 抵達前 ────────────────────────────────────────────────────────────────
+
+  # 來源：India Taipei Association 的簽證說明（URL 待補）
+  - code: pre.visa
+    anchor: arrival
+    offset: { value: -30, unit: day }
+    appliesTo: [self, spouse, child]
+    scope: person
+    deadline: internal
+    owner: assignee
+    requiresEvidence: true
+    texts:
+      zh-TW:
+        title: 申請工作簽證（Employment Visa）
+        description: 本人向印度台北協會申請 Employment Visa；眷屬申請依親的 Entry（X）簽證。護照效期須足夠涵蓋派駐期間。取得後上傳簽證頁影本，並確認簽證上是否註記須登記（Registration required）。
+      en:
+        title: Apply for the Employment Visa
+        description: The assignee applies to the India Taipei Association for an Employment Visa; dependants apply for an Entry (X) visa. The passport must remain valid for the whole assignment. Upload a copy of the visa page once issued and check whether it is endorsed "Registration required".
+      ja:
+        title: 就労ビザ（Employment Visa）の申請
+        description: 本人はインド台北協会でEmployment Visaを申請し、帯同家族はEntry（X）ビザを申請します。パスポートの有効期間が赴任期間を満たしていることを確認してください。取得後、ビザページの写しをアップロードし、登録義務（Registration required）の記載があるか確認してください。
+
+  # ── 抵達後 ────────────────────────────────────────────────────────────────
+
+  - code: arr.form_c
+    anchor: arrival
+    offset: { value: 24, unit: hour }
+    appliesTo: [self, spouse, child]
+    scope: household
+    deadline: statutory
+    owner: external
+    needsReview: true
+    legalBasis: Immigration and Foreigners Rules, 2025, Rule 17（Form III）
+    texts:
+      zh-TW:
+        title: 住宿申報（Form III，舊稱 Form C）
+        description: 飯店、服務式公寓或房東須在外國人入住後 24 小時內，透過 indianfrro.gov.in 以 Form III 申報。申報義務在住宿提供者，請向對方確認已送出並取得申報紀錄；e-FRRO 登記時可能需要。
+      en:
+        title: Accommodation report (Form III, formerly Form C)
+        description: The hotel, serviced apartment or landlord must file Form III on indianfrro.gov.in within 24 hours of the foreigner's arrival. The duty is the accommodation provider's; confirm with them that it was filed and keep the record, which may be needed for e-FRRO registration.
+      ja:
+        title: 宿泊届（Form III、旧Form C）
+        description: ホテル、サービスアパートメントまたは家主は、外国人の到着から24時間以内にindianfrro.gov.inでForm IIIを届け出る必要があります。届出義務は宿泊提供者にあるため、提出済みであることを確認し、記録を受け取ってください。e-FRROの登録時に必要になる場合があります。
+
+  # 來源：Ministry of External Affairs「Foreigners Registration」
+  #   https://www.mea.gov.in/foreigners-registration
+  # 來源：Bureau of Immigration「Registration Requirements」
+  #   https://www.boi.gov.in/boi/contents/registration-authority/registration-of-foreign-nationals/registration-requirements
+  # 申請入口：https://indianfrro.gov.in/
+  - code: arr.frro
+    anchor: arrival
+    offset: { value: 14, unit: day }
+    appliesTo: [self, spouse, child]
+    scope: person
+    deadline: statutory
+    owner: assignee
+    requiresEvidence: true
+    needsReview: true
+    dependsOn: [arr.form_c]
+    legalBasis: Immigration and Foreigners Act, 2025; Immigration and Foreigners Rules, 2025, Rule 12
+    texts:
+      zh-TW:
+        title: 外國人登記（e-FRRO）
+        description: 簽證效期超過 180 天者，須於抵達後 14 天內透過 e-FRRO 向轄區的 FRRO／FRO 登記，取得居留許可（Residential Permit）。未滿 12 歲的子女免登記，請標記不適用。完成後上傳 Residential Permit。
+      en:
+        title: Foreigner registration (e-FRRO)
+        description: Holders of a visa valid for more than 180 days must register with the jurisdictional FRRO/FRO via e-FRRO within 14 days of arrival and obtain the Residential Permit. Children under 12 are exempt; mark as not applicable for them. Upload the Residential Permit once issued.
+      ja:
+        title: 外国人登録（e-FRRO）
+        description: 有効期間が180日を超えるビザの保持者は、到着から14日以内にe-FRROで管轄のFRRO／FROに登録し、Residential Permitを取得する必要があります。12歳未満の子は登録が免除されるため、対象外にします。取得後、Residential Permitをアップロードしてください。
+
+  # 來源：EPFO「International Workers」
+  #   https://epfindia.gov.in/site_en/International_workers.php
+  - code: arr.epf
+    anchor: arrival
+    offset: { value: 15, unit: day }
+    appliesTo: [self]
+    scope: person
+    deadline: statutory
+    owner: coordinator
+    needsReview: true
+    legalBasis: Employees' Provident Funds Scheme, 1952, para 83（International Workers）; Employees' Pension Scheme, 1995, para 43A
+    texts:
+      zh-TW:
+        title: 公積金（EPF）國際勞工加保
+        description: 在印度受僱的外國人屬於國際勞工（International Worker），除非母國與印度簽有社會保障協定，否則自受僱首日起須提撥 EPF；台灣與印度未簽協定（待查證）。由公司為其取得 UAN 並納入當月申報，提撥期限為次月 15 日，本手冊保守以抵達後 15 天表示。依受僱於印度法人或維持台灣僱用的形態不同，是否適用請承辦人確認。
+      en:
+        title: Enrol in the Employees' Provident Fund as an International Worker
+        description: Foreign nationals employed in India are International Workers and must contribute to the EPF from the first day of employment unless their home country has a social security agreement with India; Taiwan has none (to be verified). The company obtains a UAN and includes the assignee in the monthly return. Contributions are due by the 15th of the following month, so this playbook conservatively uses 15 days after arrival. Whether it applies depends on whether the assignee is employed by the Indian entity; the coordinator should confirm.
+      ja:
+        title: 従業員積立基金（EPF）への国際労働者としての加入
+        description: インドで雇用される外国人は国際労働者（International Worker）に該当し、母国とインドの間に社会保障協定がない限り、雇用初日からEPFへの拠出が必要です。台湾とインドの間に協定はありません（要確認）。会社がUANを取得し、当月の申告に含めます。拠出期限は翌月15日のため、本ガイドでは到着後15日として保守的に設定しています。インド法人での雇用か台湾での雇用継続かにより適用が異なるため、担当者が確認してください。
+
+  # 待查證：新所得稅法（Income-tax Act, 2025）自 2026-04-01 施行一事，以及 PAN 的申請方式
+  - code: arr.pan
+    anchor: arrival
+    offset: { value: 30, unit: day }
+    appliesTo: [self]
+    scope: person
+    deadline: internal
+    owner: assignee
+    texts:
+      zh-TW:
+        title: 申請稅籍編號（PAN）
+        description: 在印度領薪須有 PAN，供公司扣繳所得稅，也是開立銀行帳戶的常見要件。印度自 2026-04-01 起施行新的所得稅法，申請方式請依所得稅主管機關的最新說明。
+      en:
+        title: Apply for a PAN
+        description: A Permanent Account Number is needed for salary tax withholding and is commonly required to open a bank account. India's new Income-tax Act applies from 1 April 2026; follow the tax department's current guidance on how to apply.
+      ja:
+        title: 納税者番号（PAN）の申請
+        description: インドで給与を受け取るにはPANが必要で、源泉徴収や銀行口座の開設にも求められます。2026年4月1日から新しい所得税法が施行されているため、最新の案内に従って申請してください。
+
+  - code: arr.sim
+    anchor: arrival
+    offset: { value: 7, unit: day }
+    appliesTo: [self]
+    scope: person
+    deadline: internal
+    owner: assignee
+    texts:
+      zh-TW:
+        title: 辦理當地手機門號
+        description: 需護照、簽證與當地住址證明。門號是銀行開戶與各種線上驗證（OTP）的前提。
+      en:
+        title: Get a local mobile number
+        description: Requires the passport, visa and proof of a local address. The number is needed for opening a bank account and for one-time passwords on most services.
+      ja:
+        title: 現地の携帯電話番号の取得
+        description: パスポート、ビザ、現地の住所証明が必要です。銀行口座の開設や各種オンライン認証（OTP）の前提となります。
+
+  - code: arr.bank
+    anchor: arrival
+    offset: { value: 30, unit: day }
+    appliesTo: [self]
+    scope: person
+    deadline: internal
+    owner: assignee
+    dependsOn: [arr.frro, arr.pan, arr.sim]
+    texts:
+      zh-TW:
+        title: 開立當地銀行帳戶
+        description: 多數銀行要求 Residential Permit、PAN 與當地門號。開戶後將帳戶資料提供給人事。
+      en:
+        title: Open a local bank account
+        description: Most banks require the Residential Permit, a PAN and a local mobile number. Give the account details to HR once it is open.
+      ja:
+        title: 現地銀行口座の開設
+        description: 多くの銀行でResidential Permit、PAN、現地の携帯電話番号が求められます。開設後、口座情報を人事に提出してください。
+
+  # ── 住址變更 ─────────────────────────────────────────────────────────────
+
+  - code: addr.form_c
+    anchor: address_change
+    offset: { value: 24, unit: hour }
+    appliesTo: [self, spouse, child]
+    scope: household
+    deadline: statutory
+    owner: external
+    needsReview: true
+    legalBasis: Immigration and Foreigners Rules, 2025, Rule 17（Form III）
+    texts:
+      zh-TW:
+        title: 新住處的住宿申報（Form III）
+        description: 新房東須在入住後 24 小時內以 Form III 申報。請向房東確認已送出並取得申報紀錄，e-FRRO 住址變更時可能需要。
+      en:
+        title: Accommodation report for the new address (Form III)
+        description: The new landlord must file Form III within 24 hours of moving in. Confirm with them that it was filed and keep the record, which may be needed for the e-FRRO address change.
+      ja:
+        title: 新住所の宿泊届（Form III）
+        description: 新しい家主は入居から24時間以内にForm IIIを届け出る必要があります。提出済みであることを確認し、記録を受け取ってください。e-FRROの住所変更時に必要になる場合があります。
+
+  - code: addr.frro_update
+    anchor: address_change
+    offset: { value: 0, unit: day }
+    appliesTo: [self, spouse, child]
+    scope: person
+    deadline: statutory
+    owner: assignee
+    requiresEvidence: true
+    needsReview: true
+    legalBasis: Immigration and Foreigners Rules, 2025, Rule 15
+    texts:
+      zh-TW:
+        title: e-FRRO 住址變更
+        description: 已登記的外國人變更住址時，須透過 e-FRRO 通知登記官。規則未明定天數（摘要顯示應於搬離前通知；影響登記證記載事項的變更另有 14 天的規定），本手冊保守以搬家當日為期限。未滿 12 歲而未登記的子女請標記不適用。完成後上傳更新後的 Residential Permit。
+      en:
+        title: Update the address on e-FRRO
+        description: A registered foreigner who changes address must inform the Registration Officer via e-FRRO. The rules set no number of days (the summary indicates notice before moving; changes affecting the registration certificate have a separate 14-day rule), so this playbook conservatively uses the moving day as the deadline. Mark as not applicable for unregistered children under 12. Upload the updated Residential Permit.
+      ja:
+        title: e-FRROでの住所変更
+        description: 登録済みの外国人が住所を変更する場合は、e-FRROで登録官に届け出る必要があります。規則に日数の定めがないため（要約では転出前の届出とされ、登録証の記載事項に関わる変更には別途14日の定めがあります）、本ガイドでは転居日を期限として保守的に設定しています。登録していない12歳未満の子は対象外にします。更新後のResidential Permitをアップロードしてください。

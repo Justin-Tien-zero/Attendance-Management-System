@@ -1,0 +1,342 @@
+# 外派手冊：台灣 → 日本（草稿）
+#
+# 狀態：草擬中，尚未經審閱者查證。法定期限的步驟都標記 needsReview: true，
+# `npm run mobility:import` 會拒絕匯入，直到審閱者逐條查證法源、期限與適用對象後移除標記。
+# 本檔內容不構成法律意見；條號、期限以 e-Gov 法令檢索的現行條文與主管機關公告為準。
+#
+# 起算點的保守假設（依 proposal：期限一律以日曆天計，工作天或「次月某日」以內部期限保守表示）：
+# - 「住居地を定めた日」「資格取得日（雇入れ日）」都假設等於抵達日。實際晚於抵達日時，
+#   真正的期限也會較晚，系統顯示的期限只會提早、不會延誤。
+# - 「翌月10日まで」換算為抵達後 10 天：月底到任時次月 10 日正好是 10 天後，是最短的可能期限。
+#
+# 生效日：草稿暫訂 2025-01-01 以涵蓋在途案件，由審閱者依查證時點確認。
+origin: TW
+host: JP
+effectiveFrom: '2025-01-01'
+steps:
+  # ── 抵達前 ────────────────────────────────────────────────────────────────
+
+  # 來源：出入国在留管理庁「在留資格認定証明書交付申請」
+  #   https://www.moj.go.jp/isa/applications/procedures/16-1.html
+  - code: pre.coe
+    anchor: arrival
+    offset: { value: -60, unit: day }
+    appliesTo: [self, spouse, child]
+    scope: person
+    deadline: internal
+    owner: coordinator
+    requiresEvidence: true
+    legalBasis: 出入国管理及び難民認定法 第7条の2
+    texts:
+      zh-TW:
+        title: 申請在留資格認定證明書（COE）
+        description: 由日本受入機關或其代理人向管轄的地方出入國在留管理局申請；眷屬申請「家族滯在」。審查需時約一至三個月，內部期限設在抵達前 60 天。COE 核發後須於三個月內入境，請據此安排行程。取得後上傳 COE 影本。
+      en:
+        title: Apply for the Certificate of Eligibility (COE)
+        description: The receiving organisation in Japan, or its agent, applies to the regional immigration services bureau; dependants apply for the Dependent status. Processing usually takes one to three months, so the internal deadline is 60 days before arrival. Entry must take place within three months of issue. Upload a copy of the COE once issued.
+      ja:
+        title: 在留資格認定証明書（COE）の交付申請
+        description: 受入機関またはその代理人が管轄の地方出入国在留管理局に申請します。帯同家族は「家族滞在」で申請します。審査に1〜3か月程度かかるため、社内期限は到着の60日前としています。交付後3か月以内に入国する必要があります。交付後、COEの写しをアップロードしてください。
+
+  # 來源：日本台湾交流協会（台北、高雄事務所）の査証案内
+  - code: pre.visa
+    anchor: arrival
+    offset: { value: -14, unit: day }
+    appliesTo: [self, spouse, child]
+    scope: person
+    deadline: internal
+    owner: assignee
+    requiresEvidence: true
+    dependsOn: [pre.coe]
+    texts:
+      zh-TW:
+        title: 申請簽證
+        description: 持 COE 正本向日本台灣交流協會（台北或高雄事務所）申請簽證。簽證須在 COE 核發後三個月內入境使用。取得後上傳簽證頁影本。
+      en:
+        title: Apply for the visa
+        description: Apply at the Japan-Taiwan Exchange Association (Taipei or Kaohsiung office) with the original COE. Entry must take place within three months of the COE being issued. Upload a copy of the visa page once issued.
+      ja:
+        title: 査証（ビザ）の申請
+        description: COEの原本を持って日本台湾交流協会（台北または高雄事務所）で査証を申請します。COE交付後3か月以内に入国する必要があります。取得後、査証ページの写しをアップロードしてください。
+
+  # 來源：JAF「外国運転免許証の日本語翻訳文」（繁體中文版）
+  #   https://jaf.or.jp/-/media/1/2590/2708/3096/pdf_info_traditional_chinese_202607_ippan_001.pdf
+  - code: pre.license_translation
+    anchor: arrival
+    offset: { value: -7, unit: day }
+    appliesTo: [self, spouse]
+    scope: person
+    deadline: internal
+    owner: assignee
+    legalBasis: 道路交通法 第107条の2
+    texts:
+      zh-TW:
+        title: 取得台灣駕照的日文譯本
+        description: 台灣駕照須搭配指定機關（日本台灣交流協會、JAF 等）製作的日文譯本才能在日本駕駛。不打算在日本開車者，請由承辦人標記不適用。
+      en:
+        title: Obtain a Japanese translation of the Taiwan driving licence
+        description: A Taiwan licence is valid in Japan only together with a Japanese translation from a designated body such as the Japan-Taiwan Exchange Association or JAF. If you will not drive in Japan, ask the coordinator to mark this as not applicable.
+      ja:
+        title: 台湾運転免許証の日本語翻訳文の取得
+        description: 台湾の運転免許証は、指定機関（日本台湾交流協会、JAFなど）が作成した日本語翻訳文と併せて携帯する場合に限り日本で運転できます。日本で運転しない場合は、担当者が対象外にします。
+
+  # ── 抵達後 ────────────────────────────────────────────────────────────────
+
+  # 來源：出入国在留管理庁「新規上陸後の住居地届出」
+  #   https://www.moj.go.jp/isa/applications/procedures/nyuukokukanri10_00021.html
+  # 來源：総務省 住民基本台帳法の届出の概要
+  #   https://www.soumu.go.jp/main_content/000753608.pdf
+  - code: arr.address
+    anchor: arrival
+    offset: { value: 14, unit: day }
+    appliesTo: [self, spouse, child]
+    scope: household
+    deadline: statutory
+    owner: assignee
+    requiresEvidence: true
+    needsReview: true
+    legalBasis: 出入国管理及び難民認定法 第19条の7第1項（同条第3項により住民基本台帳法第30条の46の届出をもって住居地届出とみなす）、住民基本台帳法 第30条の46
+    texts:
+      zh-TW:
+        title: 辦理轉入申報（住居地申報）
+        description: 決定住處後 14 天內，帶全家的在留卡到住處所在的市區町村公所辦理轉入申報，同時完成入管法的住居地申報。法定期限自「決定住居地之日」起算，本手冊保守以抵達日起算。辦理後上傳住民票或在留卡背面（住址欄）影本。
+      en:
+        title: Register your residence (moving-in notification)
+        description: Within 14 days of settling on a residence, take every family member's residence card to the municipal office and file the moving-in notification; this also counts as the residence notification under the Immigration Control Act. The statutory period runs from the day the residence is fixed; this playbook conservatively counts it from arrival. Upload a copy of the certificate of residence or the address on the back of the residence card.
+      ja:
+        title: 転入届（住居地の届出）
+        description: 住居地を定めた日から14日以内に、世帯全員の在留カードを持って市区町村の窓口で転入届を出します。これにより入管法上の住居地の届出をしたものとみなされます。法定期限は「住居地を定めた日」から起算しますが、本ガイドでは到着日から起算して保守的に設定しています。住民票または在留カード裏面（住居地欄）の写しをアップロードしてください。
+
+  # 來源：日本年金機構「就職したとき（健康保険・厚生年金保険の資格取得）の手続き」
+  #   https://www.nenkin.go.jp/service/kounen/tekiyo/hihokensha1/20150422.html
+  - code: arr.social_insurance
+    anchor: arrival
+    offset: { value: 5, unit: day }
+    appliesTo: [self]
+    scope: person
+    deadline: statutory
+    owner: coordinator
+    needsReview: true
+    legalBasis: 健康保険法 第48条、健康保険法施行規則 第24条、厚生年金保険法 第27条、厚生年金保険法施行規則 第15条
+    texts:
+      zh-TW:
+        title: 健康保險、厚生年金加保（資格取得申報）
+        description: 由事業主於資格取得日起 5 天內向年金事務所（或健保組合）申報。日台間沒有社會保障協定，在日本受僱者須加入日本的社會保險（待查證）。法定期限自資格取得日（受僱日）起算，本手冊保守以抵達日起算；依派遣或出向的僱用形態不同，是否適用請承辦人確認。
+      en:
+        title: Enrol in health insurance and the employees' pension
+        description: The employer files the acquisition notification with the pension office (or health insurance society) within 5 days of the qualifying date. Japan and Taiwan have no social security agreement, so employees working in Japan must join Japanese social insurance (to be verified). The statutory period runs from the qualifying (hire) date; this playbook conservatively counts it from arrival. Whether it applies depends on the employment arrangement; the coordinator should confirm.
+      ja:
+        title: 健康保険・厚生年金保険の資格取得届
+        description: 事業主が資格取得日から5日以内に年金事務所（または健康保険組合）へ届け出ます。日台間には社会保障協定がないため、日本で雇用される場合は日本の社会保険に加入します（要確認）。法定期限は資格取得日（雇入れ日）から起算しますが、本ガイドでは到着日から起算して保守的に設定しています。出向・派遣などの雇用形態により適用が異なるため、担当者が確認してください。
+
+  # 來源：日本年金機構「健康保険・厚生年金保険 新規加入に必要な書類一覧」
+  #   https://www.nenkin.go.jp/shinsei/kounen/tekiyo/kanyuichiran.html
+  - code: arr.dependant_insurance
+    anchor: arrival
+    offset: { value: 5, unit: day }
+    appliesTo: [spouse, child]
+    scope: person
+    deadline: statutory
+    owner: coordinator
+    needsReview: true
+    dependsOn: [arr.social_insurance]
+    legalBasis: 健康保険法施行規則 第38条、国民年金法 第12条第5項（第3号被保険者の届出）
+    texts:
+      zh-TW:
+        title: 眷屬加入健保（被扶養者異動申報）
+        description: 由事業主於 5 天內提出被扶養者（異動）申報；配偶符合國民年金第 3 號被保險者者，以同一份三聯式表單一併申報（第 3 號的法定期限為 14 天，以較短的 5 天為準）。
+      en:
+        title: Add dependants to health insurance
+        description: The employer files the dependant notification within 5 days. If the spouse qualifies as a Category III insured person under the National Pension, that notification is made on the same combined form (its own period is 14 days; this step uses the shorter 5 days).
+      ja:
+        title: 被扶養者（異動）届の提出
+        description: 事業主が5日以内に被扶養者（異動）届を提出します。配偶者が国民年金第3号被保険者に該当する場合は、同じ複写式の様式で第3号被保険者関係届も併せて提出します（第3号の届出期限は14日ですが、短い5日に合わせています）。
+
+  # 來源：厚生労働省「外国人雇用状況の届出について」
+  #   https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyou/gaikokujin/todokede
+  - code: arr.employment_report
+    anchor: arrival
+    offset: { value: 10, unit: day }
+    appliesTo: [self]
+    scope: person
+    deadline: internal
+    owner: coordinator
+    needsReview: true
+    legalBasis: 労働施策総合推進法 第28条、雇用保険法 第7条、雇用保険法施行規則 第6条
+    texts:
+      zh-TW:
+        title: 外國人僱用狀況申報（Hello Work）
+        description: 加入雇用保險者，以雇用保險被保險者資格取得申報兼作外國人僱用狀況申報，期限為受僱日的次月 10 日；不加入雇用保險者，以外國人僱用狀況申報書申報，期限為次月月底。「次月 10 日」無法以固定天數表示，本手冊以內部期限 10 天保守表示（月底到任時最短即為 10 天）。
+      en:
+        title: Report the employment of a foreign national (Hello Work)
+        description: If the assignee joins employment insurance, the employment insurance acquisition notification also serves as this report, due by the 10th of the month after hiring; otherwise the foreign employment report is due by the end of the following month. Because "the 10th of the following month" is not a fixed number of days, this playbook uses a conservative internal deadline of 10 days (the shortest possible period, for someone hired at month-end).
+      ja:
+        title: 外国人雇用状況の届出（ハローワーク）
+        description: 雇用保険の被保険者となる場合は、雇用保険被保険者資格取得届の提出をもって外国人雇用状況の届出とし、期限は雇入れ日の翌月10日です。被保険者とならない場合は外国人雇用状況届出書で翌月末日までに届け出ます。「翌月10日」は固定の日数で表せないため、本ガイドでは社内期限10日として保守的に設定しています（月末に雇い入れた場合の最短期間）。
+
+  # 來源：各市區町村的兒童津貼說明（例：江戸川区、堺市）；こども家庭庁的官方說明待補
+  - code: arr.child_allowance
+    anchor: arrival
+    offset: { value: 15, unit: day }
+    appliesTo: [child]
+    scope: household
+    deadline: internal
+    owner: assignee
+    needsReview: true
+    dependsOn: [arr.address]
+    legalBasis: 児童手当法 第7条、第8条
+    texts:
+      zh-TW:
+        title: 申請兒童津貼
+        description: 兒童津貼自申請月的次月起支給，不溯及既往，未申請只會損失津貼、不會受罰，因此列為內部期限。轉入後 15 天內申請，在部分情形可自轉入當月起算，請於轉入申報時一併辦理。由家中所得較高的一方申請，詳情依住處所在的市區町村規定。
+      en:
+        title: Apply for the child allowance
+        description: The allowance is paid from the month after the application and is not backdated. Missing it only loses the allowance and carries no penalty, so this is an internal deadline. Applying within 15 days of moving in can, in some cases, count from the month of moving in, so apply together with the moving-in notification. The parent with the higher income applies; details depend on the municipality.
+      ja:
+        title: 児童手当の認定請求
+        description: 児童手当は申請した月の翌月分から支給され、さかのぼって支給されません。請求しなくても罰則はないため社内期限としています。転入後15日以内に申請すれば転入月から起算される場合があるため、転入届と併せて手続きしてください。所得の高い方が請求者となります。詳細はお住まいの市区町村にご確認ください。
+
+  - code: arr.bank
+    anchor: arrival
+    offset: { value: 21, unit: day }
+    appliesTo: [self]
+    scope: person
+    deadline: internal
+    owner: assignee
+    dependsOn: [arr.address]
+    texts:
+      zh-TW:
+        title: 開立薪資帳戶
+        description: 多數銀行要求在留卡背面已記載住址，且入境後須滿一定期間才能開戶，依銀行規定而異。開戶後將帳戶資料提供給人事。
+      en:
+        title: Open a salary account
+        description: Most banks require the address to be recorded on the back of the residence card, and some require a minimum period of residence first. Give the account details to HR once it is open.
+      ja:
+        title: 給与振込口座の開設
+        description: 多くの銀行では在留カード裏面に住居地が記載されていることが必要で、入国後一定期間を経過しないと開設できない場合もあります。開設後、口座情報を人事に提出してください。
+
+  - code: arr.school
+    anchor: arrival
+    offset: { value: 30, unit: day }
+    appliesTo: [child]
+    scope: person
+    deadline: internal
+    owner: assignee
+    dependsOn: [arr.address]
+    texts:
+      zh-TW:
+        title: 子女就學手續
+        description: 外國籍兒童沒有就學義務，但可申請就讀公立學校；請向教育委員會申請，或辦理國際學校入學。學齡前子女請標記不適用。
+      en:
+        title: School enrolment for children
+        description: Foreign children are not under a duty to attend school but may enrol in public schools; apply to the board of education, or arrange admission to an international school. Mark as not applicable for children below school age.
+      ja:
+        title: 子の就学手続き
+        description: 外国籍の子には就学義務はありませんが、公立学校に就学できます。教育委員会に申請するか、インターナショナルスクールへの入学手続きをしてください。未就学児の場合は対象外にします。
+
+  # 來源：同 pre.license_translation（「上陸の日から1年」）
+  - code: arr.license_conversion
+    anchor: arrival
+    offset: { value: 364, unit: day }
+    appliesTo: [self, spouse]
+    scope: person
+    deadline: statutory
+    owner: assignee
+    needsReview: true
+    dependsOn: [pre.license_translation]
+    legalBasis: 道路交通法 第107条の2、第97条の2（外国免許からの切替）
+    texts:
+      zh-TW:
+        title: 換發日本駕照（外免切替）
+        description: 台灣駕照加日文譯本只能在入境（上陸）後一年內駕駛；之後繼續開車須在住處所在的駕照中心換發日本駕照。期限自上陸日起算一年，本手冊保守設為抵達後 364 天。不在日本開車者請標記不適用。
+      en:
+        title: Convert to a Japanese driving licence
+        description: A Taiwan licence with its translation is valid for driving for one year from landing; to keep driving, convert it to a Japanese licence at the local licence centre. The year counts from the landing day, so this playbook conservatively sets 364 days after arrival. Mark as not applicable if you will not drive in Japan.
+      ja:
+        title: 日本の運転免許への切替（外免切替）
+        description: 台湾の免許証と翻訳文で運転できるのは上陸の日から1年間です。それ以降も運転する場合は、住所地の運転免許センターで日本の免許に切り替えます。上陸日から起算して1年のため、本ガイドでは到着後364日として保守的に設定しています。日本で運転しない場合は対象外にします。
+
+  # ── 住址變更 ─────────────────────────────────────────────────────────────
+
+  - code: addr.moveout
+    anchor: address_change
+    offset: { value: 0, unit: day }
+    appliesTo: [self, spouse, child]
+    scope: household
+    deadline: statutory
+    owner: assignee
+    needsReview: true
+    legalBasis: 住民基本台帳法 第24条
+    texts:
+      zh-TW:
+        title: 辦理轉出申報（跨市區町村搬家）
+        description: 搬到其他市區町村時，須在搬家前向原住處的市區町村公所辦理轉出申報並取得轉出證明書；持有個人編號卡者可線上辦理。本手冊以搬家當日為期限。在同一市區町村內搬家不需要，請標記不適用。
+      en:
+        title: File the moving-out notification (moving to another municipality)
+        description: When moving to a different municipality, file the moving-out notification at the current municipal office before moving and obtain the moving-out certificate; My Number Card holders can file online. This playbook uses the moving day as the deadline. Not needed when moving within the same municipality; mark as not applicable.
+      ja:
+        title: 転出届（他の市区町村へ転居する場合）
+        description: 他の市区町村に転居する場合は、転居前に現住所の市区町村で転出届を出し、転出証明書を受け取ります。マイナンバーカードがあればオンラインでも手続きできます。本ガイドでは転居日を期限としています。同一市区町村内の転居では不要なため、対象外にします。
+
+  # 來源：出入国在留管理庁「住居地の変更届出」
+  #   https://www.moj.go.jp/isa/applications/procedures/nyuukokukanri10_00023.html
+  - code: addr.notice
+    anchor: address_change
+    offset: { value: 14, unit: day }
+    appliesTo: [self, spouse, child]
+    scope: household
+    deadline: statutory
+    owner: assignee
+    requiresEvidence: true
+    needsReview: true
+    dependsOn: [addr.moveout]
+    legalBasis: 出入国管理及び難民認定法 第19条の9第1項（同条第3項により住民基本台帳法第22条又は第23条の届出をもって住居地変更届とみなす）、住民基本台帳法 第22条、第23条
+    texts:
+      zh-TW:
+        title: 辦理轉入或轉居申報（住居地變更申報）
+        description: 搬入新住處後 14 天內，帶全家的在留卡到新住處所在的市區町村公所辦理轉入申報（跨市區町村，需轉出證明書）或轉居申報（同一市區町村），同時完成入管法的住居地變更申報；在留卡背面會記載新住址。辦理後上傳住民票或在留卡背面影本。
+      en:
+        title: File the moving-in or change-of-address notification
+        description: Within 14 days of moving, take every family member's residence card to the municipal office for the new address and file the moving-in notification (from another municipality, with the moving-out certificate) or the change-of-address notification (within the same municipality). This also counts as the change-of-residence notification under the Immigration Control Act, and the new address is written on the back of the residence card. Upload a copy of the certificate of residence or the back of the residence card.
+      ja:
+        title: 転入届・転居届（住居地の変更届出）
+        description: 新住居地に移転した日から14日以内に、世帯全員の在留カードを持って新住所の市区町村で転入届（他の市区町村からの場合、転出証明書が必要）または転居届（同一市区町村内の場合）を出します。これにより入管法上の住居地の変更届出をしたものとみなされ、在留カード裏面に新住所が記載されます。住民票または在留カード裏面の写しをアップロードしてください。
+
+  - code: addr.child_allowance
+    anchor: address_change
+    offset: { value: 15, unit: day }
+    appliesTo: [child]
+    scope: household
+    deadline: internal
+    owner: assignee
+    needsReview: true
+    dependsOn: [addr.notice]
+    legalBasis: 児童手当法 第7条、第8条
+    texts:
+      zh-TW:
+        title: 向新住處的市區町村重新申請兒童津貼
+        description: 跨市區町村搬家時，須向新的市區町村重新申請兒童津貼；於轉出日次日起 15 天內申請，可自轉出當月的次月起銜接支給。同一市區町村內搬家不需要，請標記不適用。
+      en:
+        title: Re-apply for the child allowance at the new municipality
+        description: When moving to a different municipality, apply again at the new one. Applying within 15 days of the day after moving out keeps the payments continuous. Not needed when moving within the same municipality; mark as not applicable.
+      ja:
+        title: 転入先での児童手当の認定請求
+        description: 他の市区町村に転居した場合は、転入先で改めて認定請求をします。転出予定日の翌日から15日以内に請求すれば、手当が途切れずに支給されます。同一市区町村内の転居では不要なため、対象外にします。
+
+  - code: addr.company
+    anchor: address_change
+    offset: { value: 7, unit: day }
+    appliesTo: [self]
+    scope: person
+    deadline: internal
+    owner: assignee
+    texts:
+      zh-TW:
+        title: 向公司申報住址變更
+        description: 提供新住址給人事，以更新通勤津貼、住宅補助與社會保險的登記資料。
+      en:
+        title: Report the new address to the company
+        description: Give HR the new address so commuting allowance, housing support and social insurance records can be updated.
+      ja:
+        title: 会社への住所変更届
+        description: 通勤手当、住宅補助、社会保険の登録情報を更新するため、新住所を人事に届け出てください。

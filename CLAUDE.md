@@ -200,7 +200,9 @@ API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不�
 - **通知**（`notify.job.ts`，`MOBILITY_NOTIFY_CRON`）以「已通知的到期時間」去重，
   事件修正後自然重新判定。管理者可用 `POST /mobility/notifications/run` 手動觸發。
   外派案件不是簽核單據，**不納入** `RequestType` 的窮盡式分派。
-- 示範手冊在 `apps/api/prisma/demo-mobility-playbooks/`，內容**未經查證**、只供示範。
+- 正式手冊在 `apps/api/mobility-playbooks/`，官方資料來源以 YAML 註解寫在各步驟上方
+  （檔案格式沒有來源欄位）。示範手冊在 `apps/api/prisma/demo-mobility-playbooks/`，
+  內容**未經查證**、只供示範。
 
 ### 前端慣例
 
