@@ -51,6 +51,7 @@ export default tseslint.config(
       'packages/handbook-ingest/src/chunk-cli.ts',
       'apps/api/src/modules/handbook/import-cli.ts',
       'apps/api/src/modules/handbook/eval-cli.ts',
+      'apps/api/src/modules/mobility/import-cli.ts',
     ],
     rules: {
       'no-console': 'off',

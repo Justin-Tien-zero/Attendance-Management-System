@@ -31,15 +31,25 @@ import { SettingsPage } from '../pages/admin/SettingsPage';
 import { EmailLogsPage } from '../pages/admin/EmailLogsPage';
 import { MyShiftsPage } from '../pages/shift/MyShiftsPage';
 import { ShiftRosterPage } from '../pages/shift/ShiftRosterPage';
+import { MobilityCoordinatorsPage } from '../pages/admin/MobilityCoordinatorsPage';
+import { MobilityCaseDetailPage } from '../pages/mobility/MobilityCaseDetailPage';
+import { MobilityCasesPage } from '../pages/mobility/MobilityCasesPage';
+import { MobilityPlaybooksPage } from '../pages/mobility/MobilityPlaybooksPage';
 import {
   RedirectIfAuthenticated,
   RequireAdmin,
   RequireAdminOrManager,
   RequireAuth,
+  RequireMobilityCoordinator,
   RequireShiftScheduler,
 } from './guards';
 
 const admin = (el: React.ReactNode) => <RequireAdmin>{el}</RequireAdmin>;
+
+/** 外派後台：管理者或擁有任一國承辦權限者；沒有權限時顯示權限不足 */
+const mobility = (el: React.ReactNode) => (
+  <RequireMobilityCoordinator>{el}</RequireMobilityCoordinator>
+);
 
 /** 儀表板一頁就佔掉整個圖表套件，動態載入讓不進這頁的人不必下載 */
 const HrDashboardPage = lazy(() =>
@@ -95,6 +105,9 @@ export const router = createBrowserRouter([
           { path: '/reports', element: <ReportsPage /> },
           { path: '/reports/:tab', element: <ReportsPage /> },
           { path: '/hr-dashboard', element: adminOrManager(<HrDashboardPage />) },
+          { path: '/mobility/cases', element: mobility(<MobilityCasesPage />) },
+          { path: '/mobility/cases/:id', element: mobility(<MobilityCaseDetailPage />) },
+          { path: '/mobility/playbooks', element: mobility(<MobilityPlaybooksPage />) },
           { path: '/admin/users', element: admin(<UsersPage />) },
           { path: '/admin/departments', element: admin(<DepartmentsPage />) },
           { path: '/admin/schedules', element: admin(<SchedulesPage />) },
@@ -104,6 +117,7 @@ export const router = createBrowserRouter([
           { path: '/admin/balances', element: admin(<BalancesPage />) },
           { path: '/admin/settings', element: admin(<SettingsPage />) },
           { path: '/admin/email-logs', element: admin(<EmailLogsPage />) },
+          { path: '/admin/mobility-coordinators', element: admin(<MobilityCoordinatorsPage />) },
         ],
       },
     ],

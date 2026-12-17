@@ -1,6 +1,7 @@
-import { Role } from '@ams/shared';
-import { Spin } from 'antd';
+import { Role, type AuthenticatedUser } from '@ams/shared';
+import { Result, Spin } from 'antd';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
@@ -47,6 +48,24 @@ export function RequireShiftScheduler({ children }: { children: ReactNode }) {
   if (!user || (user.role !== Role.ADMIN && !user.canAssignShifts)) {
     return <Navigate to="/" replace />;
   }
+  return <>{children}</>;
+}
+
+/** 能否進入外派後台：管理者，或至少擁有一國的外派承辦權限。 */
+export function canUseMobility(user: AuthenticatedUser | null): boolean {
+  return !!user && (user.role === Role.ADMIN || user.mobilityCoordinatorCountries.length > 0);
+}
+
+/**
+ * 外派後台：管理者或外派承辦人。
+ *
+ * 承辦權限獨立於管理鏈，主管不會因為下屬外派就看得到。直接輸入網址時顯示權限不足
+ * 而非默默導回首頁，讓人知道這裡有東西、只是自己沒有權限。
+ */
+export function RequireMobilityCoordinator({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('errors');
+  const { user } = useAuth();
+  if (!canUseMobility(user)) return <Result status="403" title="403" subTitle={t('forbidden')} />;
   return <>{children}</>;
 }
 

@@ -4,6 +4,7 @@ import type { Env } from '../../config/env';
 import { AppError } from '../../lib/app-error';
 import { assertPasswordStrength, hashPassword, verifyPassword } from '../../lib/password';
 import { generateRefreshToken, hashToken, signAccessToken } from '../../lib/tokens';
+import { coordinatorCountries } from '../mobility/permission';
 import { canAssignAnyShift } from '../shift/permission';
 
 /**
@@ -28,7 +29,8 @@ export async function toAuthenticatedUser(
   prisma: PrismaClient,
   user: User,
 ): Promise<AuthenticatedUser> {
-  const [department, subordinateCount, canAssignShifts] = await Promise.all([
+  const actor = { userId: user.id, role: user.role as Role };
+  const [department, subordinateCount, canAssignShifts, mobilityCountries] = await Promise.all([
     user.departmentId
       ? prisma.department.findUnique({
           where: { id: user.departmentId },
@@ -36,7 +38,8 @@ export async function toAuthenticatedUser(
         })
       : Promise.resolve(null),
     prisma.user.count({ where: { managerId: user.id, status: 'active' } }),
-    canAssignAnyShift(prisma, { userId: user.id, role: user.role as Role }),
+    canAssignAnyShift(prisma, actor),
+    coordinatorCountries(prisma, actor),
   ]);
 
   return {
@@ -52,6 +55,7 @@ export async function toAuthenticatedUser(
     mustChangePassword: user.mustChangePassword,
     isManager: subordinateCount > 0,
     canAssignShifts,
+    mobilityCoordinatorCountries: [...mobilityCountries].sort(),
   };
 }
 

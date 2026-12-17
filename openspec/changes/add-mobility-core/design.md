@@ -196,12 +196,13 @@ API 掛在 `/mobility`：
 - `POST /tasks/:id/actions`（`{ action, reason? }`，對應 D6 的表）
 - `POST /tasks/:id/evidence`、`GET /evidence/:id`
 - `GET /my-case`（外派者本人；後續入口使用，本變更即提供並測試）
+- `GET /assignable-users`（管理者與承辦人）：建立案件時挑選外派者。`/users` 只開放給管理者，非管理者的承辦人因此無從挑人；這裡只回傳在職使用者的姓名、員編與部門，不含信箱等人事資料
 - `GET /coordinators`、`PUT /coordinators/:userId/:country`、`DELETE /coordinators/:userId/:country`（管理者）
 - `POST /notifications/run`（管理者）：立即執行一次通知判定，比照額度維護的手動觸發端點，供驗證與排程停用時使用
 
 總覽的逾期、卡關、即將到期數量以一次 `GROUP BY case_id` 的聚合查詢取得，不逐案查詢。
 
-前端新增 `apps/web/src/api/mobility.ts` 與頁面：案件總覽、案件明細（成員 × 事件的時間軸）、手冊檢視、承辦權限（放在管理後台）。文字放在新的 `mobility.json` 字典，三語系同步；國家名稱、時區標示、狀態、負責方等代碼的顯示名稱都在字典中。日文術語沿用 D7 術語表，新增的外派術語補進該表。
+前端新增 `apps/web/src/api/mobility.ts` 與頁面：案件總覽、案件明細（成員 × 事件的時間軸）、手冊檢視、承辦權限（放在管理後台）。文字放在新的 `mobility.json` 字典，三語系同步；國家名稱、時區標示、狀態、負責方等代碼的顯示名稱都在字典中。日文術語沿用 add-japanese-locale 的 D7 術語表，外派術語見 D13。
 
 ### D12：示範資料
 
@@ -209,9 +210,43 @@ API 掛在 `/mobility`：
 
 - 赴熊本的工程師攜配偶與一名子女：抵達在過去，部分完成、一筆逾期、一筆卡關、兩次住址變更（含已被取代的待辦）。
 - 赴印度的駐點人員：抵達在未來，展示抵達前的步驟與 24 小時的 Form C。
-- 授予 `hr@demo.local` 日本與印度的承辦權限。
+- 新增非管理者的示範帳號 `mob@demo.local`（人資部外派專員），授予日本與印度的承辦權限。`hr@demo.local` 是管理者，本來就看得到所有國家，用它驗證不出承辦權限是否生效。
 
 案件與待辦一律走正式 service 建立，與既有的待簽單據作法相同。
+
+### D13：外派術語表
+
+三語的翻譯以此表為準，`mobility.json`、`errors.json` 與郵件模板都依此用詞。日文沿用日本企業人事慣用的「海外赴任」語彙，而非直譯台灣的「外派」。
+
+| 繁中 | English | 日本語 | 說明 |
+|---|---|---|---|
+| 外派 | Global mobility | 海外赴任 | |
+| 外派者 | Assignee | 赴任者 | |
+| 眷屬 | Dependant | 帯同家族 | |
+| 本人／配偶／子女 | Assignee / Spouse / Child | 本人／配偶者／子 | 成員關係 |
+| 外派承辦人 | Mobility coordinator | 海外赴任担当者 | 版面空間不足時簡稱「承辦人／Coordinator／担当者」 |
+| 外派手冊 | Playbook | 手続きガイド | 「マニュアル」偏向操作手冊，不採用 |
+| 版本、生效日 | Version, effective date | 版、適用開始日 | |
+| 步驟 | Step | 手続き | 手冊中的定義 |
+| 待辦 | Task | タスク | 步驟依案件展開後的實例 |
+| 案件 | Case | 案件 | |
+| 梯次 | Cohort | 赴任グループ | |
+| 派出國、派駐國 | Home country, Host country | 派遣元国、赴任先国 | |
+| 抵達 | Arrival | 到着 | |
+| 住址變更 | Address change | 住所変更 | |
+| 到期 | Due | 期限 | |
+| 法定期限、內部期限 | Statutory, Internal | 法定期限、社内期限 | |
+| 負責方：本人／承辦人／外部機構 | Owner: Assignee / Coordinator / External party | 担当：本人／担当者／外部機関 | |
+| 辦理單位：每人／全戶 | Per person / Household | 個人ごと／世帯 | |
+| 法源 | Legal basis | 根拠法令 | |
+| 證明文件 | Evidence | 証明書類 | |
+| 待處理／進行中／卡關／已完成／不適用／已被取代 | To do / In progress / Blocked / Done / Not applicable / Superseded | 未着手／対応中／保留／完了／対象外／置き換え済み | 待辦的六種存入狀態。「保留」取「因故暫停」之意，不用「ブロック」 |
+| 等待中 | Waiting | 前提待ち | 讀取時推導：前置待辦未完成 |
+| 逾期 | Overdue | 期限超過 | 讀取時推導 |
+| 即將到期 | Due soon | 期限間近 | |
+| 前置待辦 | Prerequisite | 前提タスク | |
+| 進行中／已結案（案件） | Active / Closed | 進行中／クローズ | |
+| 結案、重新開啟 | Close, Reopen | クローズ、再開 | |
 
 ## Risks / Trade-offs
 

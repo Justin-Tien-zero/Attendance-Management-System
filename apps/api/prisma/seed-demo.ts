@@ -7,7 +7,11 @@ import {
   MissingPunchSide,
   RequestStatus,
   minutesToTime,
+  type MobilityTaskActionInput,
 } from '@ams/shared';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { addDays, atMinuteOfDay, fromBusinessDate, toBusinessDate } from '../src/lib/datetime';
 import { hashPassword } from '../src/lib/password';
@@ -17,6 +21,11 @@ import { createMissingPunchRequest } from '../src/modules/attendance/missing-pun
 import { createLeaveRequest } from '../src/modules/leave/leave.service';
 import { createOvertimeRequest } from '../src/modules/overtime/overtime.service';
 import { assignShifts } from '../src/modules/shift/shift.service';
+import { addMember, createCase, createEvent } from '../src/modules/mobility/case.service';
+import { grantCoordinator } from '../src/modules/mobility/coordinator.service';
+import { parsePlaybookFile } from '../src/modules/mobility/playbook-file';
+import { importPlaybook } from '../src/modules/mobility/playbook-import';
+import { applyTaskAction } from '../src/modules/mobility/task.service';
 
 /**
  * 示範組織：多個部門、依簽核權限排成多層的管理鏈，以及幾張待簽單據。
@@ -32,6 +41,11 @@ const prisma = new PrismaClient();
 
 /** 所有示範帳號共用的密碼。符合「至少 8 字元、須含英文與數字」的政策。 */
 const DEMO_PASSWORD = 'Demo1234';
+
+/** 示範證明文件的內容：最小的有效 PDF，只為了讓下載有東西可開 */
+const DEMO_PDF = Buffer.from(
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+);
 
 /** 示範資料一律使用此 email 網域，方便辨識與日後清除。 */
 const DOMAIN = 'demo.local';
@@ -104,6 +118,8 @@ const CORE_USERS: UserSpec[] = [
   { key: 'rep1', name: '示範-業務專員A', department: '業務部', manager: 'salesmgr', hireDate: '2023-06-01', shift: 'G', gender: 'male' }, // prettier-ignore
   { key: 'rep2', name: '示範-業務專員B', department: '業務部', manager: 'salesmgr', hireDate: '2024-06-01', shift: 'G', gender: 'female' }, // prettier-ignore
   { key: 'hr', name: '示範-人資專員', department: '人資部', manager: 'coo', role: 'admin', hireDate: '2023-06-01', shift: 'G', gender: 'female' }, // prettier-ignore
+  // 外派承辦人：刻意不是管理者，承辦權限依國家授予（見 seedMobility），才驗證得出權限是否生效
+  { key: 'mob', name: '示範-外派專員', department: '人資部', manager: 'hr', hireDate: '2024-09-01', shift: 'G', gender: 'female' }, // prettier-ignore
 
   // 製造處：三班制的主管，讓依班別的出勤率有對照組
   { key: 'mfgmgr', name: '示範-製造處長', department: '製造處', manager: 'ceo', hireDate: '2022-05-01', shift: 'G', gender: 'male' }, // prettier-ignore
@@ -594,6 +610,187 @@ async function seedShiftScheduling(userIds: Map<string, string>) {
   }
 }
 
+/**
+ * 外派示範：匯入示範手冊、授予外派專員日本與印度的承辦權限，並建立兩件案件。
+ *
+ * - 赴熊本的後端工程師攜配偶與子女：抵達在過去，部分完成、一筆逾期、一筆卡關，
+ *   兩次住址變更讓第一次搬家尚未完成的待辦變成「已被取代」。
+ * - 赴印度的業務專員：抵達在未來，展示抵達前的步驟與以小時計的 Form C。
+ *
+ * 案件、事件與待辦動作一律以外派專員的身分走正式 service，規則與畫面上的操作相同；
+ * 只有證明文件是直接寫入（上傳端點在路由層，seed 沒有 HTTP 請求可用）。
+ * 外派者已有任何案件時整段略過，重複執行不會產生重複案件。
+ */
+async function seedMobility(userIds: Map<string, string>) {
+  const ceo = { userId: userIds.get('ceo')!, role: 'admin' as const };
+  const mob = { userId: userIds.get('mob')!, role: 'employee' as const };
+
+  // 1. 示範手冊。已被案件採用的版本不能再取代，視為已匯入
+  const dir = join(__dirname, 'demo-mobility-playbooks');
+  for (const name of readdirSync(dir).filter((f) => f.endsWith('.yaml'))) {
+    const parsed = parsePlaybookFile(readFileSync(join(dir, name), 'utf8'));
+    if (!parsed.ok) throw new Error(`示範手冊 ${name} 格式錯誤：${JSON.stringify(parsed.errors)}`);
+    const result = await importPlaybook(prisma, parsed.file, { sourceFile: `demo/${name}` });
+    if (!result.ok && result.reason === 'invalid') {
+      throw new Error(`示範手冊 ${name} 檢核未通過：${JSON.stringify(result.issues)}`);
+    }
+  }
+
+  // 2. 承辦權限（以總經理的管理者身分授予，會留下稽核紀錄）
+  for (const country of ['JP', 'IN'] as const) {
+    await grantCoordinator(prisma, ceo, mob.userId, country);
+  }
+
+  const engineer = userIds.get('dev2')!;
+  const sales = userIds.get('rep2')!;
+  // 逐案判斷：外派者已有任何案件就不再建立，重跑 seed 不會產生重複案件
+  const hasCase = async (assigneeId: string) =>
+    (await prisma.mobilityCase.count({ where: { assigneeId } })) > 0;
+
+  const today = toBusinessDate(new Date());
+  const day = (offset: number) => addDays(today, offset);
+
+  const tasksOf = (caseId: string) =>
+    prisma.mobilityTask.findMany({
+      where: { caseId },
+      select: {
+        id: true,
+        status: true,
+        memberId: true,
+        eventId: true,
+        stepTemplate: { select: { code: true } },
+      },
+    });
+  type Row = Awaited<ReturnType<typeof tasksOf>>[number];
+  const pick = (rows: Row[], code: string, memberId?: string | null, eventId?: string) =>
+    rows.filter(
+      (r) =>
+        r.stepTemplate.code === code &&
+        (memberId === undefined || r.memberId === memberId) &&
+        (eventId === undefined || r.eventId === eventId),
+    );
+  const act = async (rows: Row[], action: MobilityTaskActionInput['action'], reason?: string) => {
+    for (const r of rows) {
+      await applyTaskAction(prisma, mob, r.id, { action, ...(reason ? { reason } : {}) });
+    }
+  };
+
+  // 證明文件：佔位用的 PDF。路徑規則與 API 相同（相對路徑以 apps/api 為基準）
+  const uploadRoot = process.env.UPLOAD_DIR ?? '/app/uploads';
+  const evidenceDir = join(
+    isAbsolute(uploadRoot) ? uploadRoot : join(__dirname, '..', uploadRoot),
+    'mobility',
+  );
+  mkdirSync(evidenceDir, { recursive: true });
+  const attachEvidence = async (rows: Row[], fileName: string) => {
+    for (const r of rows) {
+      const storedName = randomUUID();
+      writeFileSync(join(evidenceDir, storedName), DEMO_PDF);
+      await prisma.mobilityEvidence.create({
+        data: {
+          taskId: r.id,
+          fileName,
+          storedName,
+          mimeType: 'application/pdf',
+          sizeBytes: DEMO_PDF.length,
+          uploadedById: mob.userId,
+        },
+      });
+    }
+  };
+
+  // 3. 熊本：攜配偶與子女，25 天前抵達
+  const seedKumamoto = async () => {
+    const kumamoto = await createCase(prisma, mob, {
+      assigneeId: engineer,
+      originCountry: 'TW',
+      hostCountry: 'JP',
+      cohort: '2026 熊本第一梯（示範）',
+    });
+    const self = (
+      await prisma.mobilityCaseMember.findFirstOrThrow({
+        where: { caseId: kumamoto.id, relation: 'self' },
+      })
+    ).id;
+    const spouse = (
+      await addMember(prisma, mob, kumamoto.id, { relation: 'spouse', name: '示範-配偶' })
+    ).id;
+    const child = (
+      await addMember(prisma, mob, kumamoto.id, { relation: 'child', name: '示範-子女' })
+    ).id;
+    const family = [self, spouse, child];
+
+    await createEvent(prisma, mob, kumamoto.id, {
+      type: 'arrival',
+      occurredOn: day(-25),
+      occurredTime: '15:40',
+      memberIds: family,
+    });
+    let rows = await tasksOf(kumamoto.id);
+    await act(pick(rows, 'pre.coe'), 'complete');
+    await attachEvidence(pick(rows, 'pre.visa'), '簽證頁影本（示範）.pdf');
+    await act(pick(rows, 'pre.visa'), 'complete');
+    await act(pick(rows, 'arr.social_insurance'), 'complete');
+    await act(pick(rows, 'arr.moving_in'), 'complete');
+    await act(pick(rows, 'arr.dependant_insurance', spouse), 'complete');
+    // 子女的被扶養者申報留著不處理：唯一的逾期待辦
+    await act(pick(rows, 'arr.school', child), 'block', '等待教育委員會回覆學區分配');
+    await act(pick(rows, 'arr.bank', self), 'start');
+
+    // 第一次搬家（臨時住所 → 租屋）：只辦完全戶申報與本人的在留卡
+    const firstMove = await createEvent(prisma, mob, kumamoto.id, {
+      type: 'address_change',
+      occurredOn: day(-18),
+      occurredTime: null,
+      memberIds: family,
+    });
+    rows = await tasksOf(kumamoto.id);
+    await act(pick(rows, 'addr.notice', null, firstMove.id), 'complete');
+    await act(pick(rows, 'addr.card_update', self, firstMove.id), 'complete');
+
+    // 第二次搬家：第一次搬家尚未完成的待辦被取代
+    await createEvent(prisma, mob, kumamoto.id, {
+      type: 'address_change',
+      occurredOn: day(-3),
+      occurredTime: null,
+      memberIds: family,
+    });
+  };
+
+  // 4. 印度：35 天後抵達，只有本人。抵達前的簽證在 5 天後到期（即將到期）
+  const seedIndia = async () => {
+    const india = await createCase(prisma, mob, {
+      assigneeId: sales,
+      originCountry: 'TW',
+      hostCountry: 'IN',
+      cohort: '2027 清奈駐點（示範）',
+    });
+    const indiaSelf = (
+      await prisma.mobilityCaseMember.findFirstOrThrow({
+        where: { caseId: india.id, relation: 'self' },
+      })
+    ).id;
+    await createEvent(prisma, mob, india.id, {
+      type: 'arrival',
+      occurredOn: day(35),
+      occurredTime: '23:30',
+      memberIds: [indiaSelf],
+    });
+  };
+
+  for (const [label, assigneeId, seed] of [
+    ['熊本攜眷（逾期、卡關、已被取代）', engineer, seedKumamoto],
+    ['印度駐點（抵達前）', sales, seedIndia],
+  ] as const) {
+    if (await hasCase(assigneeId)) {
+      console.log(`  外派案件：${label}已存在，略過`);
+    } else {
+      await seed();
+      console.log(`  外派案件：${label}`);
+    }
+  }
+}
+
 function pad(text: string, width: number): string {
   // eslint-disable-next-line no-control-regex
   const visual = text.length + (text.match(/[^\x00-\xff]/g)?.length ?? 0);
@@ -611,6 +808,7 @@ async function main() {
   await seedAttendanceHistory();
   await seedPendingRequests(userIds);
   await seedShiftScheduling(userIds);
+  await seedMobility(userIds);
 
   console.log(`\n登入密碼一律為 ${DEMO_PASSWORD}\n`);
   console.log(

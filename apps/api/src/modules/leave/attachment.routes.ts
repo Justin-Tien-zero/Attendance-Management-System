@@ -1,14 +1,13 @@
-import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ErrorCode, Role } from '@ams/shared';
 import type { PrismaClient } from '@prisma/client';
 import { Router } from 'express';
-import multer from 'multer';
 import { z } from 'zod';
 import type { Env } from '../../config/env';
 import { AppError } from '../../lib/app-error';
+import { requireUploadedFile, singleFileUpload, uploadedFileName } from '../../lib/upload';
 import { authenticate, requireAuth, requirePasswordChanged } from '../../middleware/auth';
 import { asyncHandler } from '../../middleware/error';
 import { params, validate } from '../../middleware/validate';
@@ -28,54 +27,17 @@ export interface AttachmentRouterDeps {
 export function createAttachmentRouter({ prisma, env }: AttachmentRouterDeps): Router {
   const router = Router();
 
-  if (!existsSync(env.UPLOAD_DIR)) mkdirSync(env.UPLOAD_DIR, { recursive: true });
-
-  const upload = multer({
-    storage: multer.diskStorage({
-      destination: env.UPLOAD_DIR,
-      // 隨機檔名：避免以原始檔名猜測路徑，也避免同名覆蓋
-      filename: (_req, _file, cb) => cb(null, randomUUID()),
-    }),
-    limits: { fileSize: env.UPLOAD_MAX_BYTES, files: 1 },
-    fileFilter: (_req, file, cb) => {
-      if (env.UPLOAD_ALLOWED_MIME_TYPES.includes(file.mimetype.toLowerCase())) cb(null, true);
-      else
-        cb(
-          new AppError(ErrorCode.ATTACHMENT_TYPE_NOT_ALLOWED, {
-            params: { allowedTypes: env.UPLOAD_ALLOWED_MIME_TYPES },
-          }),
-        );
-    },
-  });
+  const upload = singleFileUpload(env, env.UPLOAD_DIR);
 
   router.use(authenticate(env), requirePasswordChanged);
 
   router.post(
     '/',
-    (req, res, next) => {
-      upload.single('file')(req, res, (error: unknown) => {
-        if (!error) return next();
-        // multer 的大小限制錯誤轉為對應的錯誤代碼
-        if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
-          return next(
-            new AppError(ErrorCode.ATTACHMENT_TOO_LARGE, {
-              params: { maxBytes: env.UPLOAD_MAX_BYTES },
-            }),
-          );
-        }
-        next(error);
-      });
-    },
+    upload,
     asyncHandler(async (req, res) => {
       const { userId } = requireAuth(req);
-      const file = req.file;
-      if (!file)
-        throw new AppError(ErrorCode.VALIDATION_FAILED, {
-          fields: [{ field: 'file', code: 'required' }],
-        });
-
-      // multipart 的檔名以 latin1 解碼傳入，中文檔名需還原為 UTF-8
-      const fileName = Buffer.from(file.originalname, 'latin1').toString('utf8');
+      const file = requireUploadedFile(req.file);
+      const fileName = uploadedFileName(file);
 
       const attachment = await prisma.attachment.create({
         data: {

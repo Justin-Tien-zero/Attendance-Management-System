@@ -121,7 +121,9 @@
       "approval_approved": "申請承認の通知",
       "approval_rejected": "申請却下の通知",
       "deputy_invitation": "代行依頼",
-      "deputy_response": "代行回答の通知"
+      "deputy_response": "代行回答の通知",
+      "mobility_task_reminder": "海外赴任タスクの期限前通知",
+      "mobility_task_overdue": "海外赴任タスクの期限超過通知"
     },
     "templateFilter": "テンプレート",
     "resendDisabled": "この種類のメールは内容を保存していないため再送信できません。「ユーザー」画面でワンタイムパスワードを再発行してください。"

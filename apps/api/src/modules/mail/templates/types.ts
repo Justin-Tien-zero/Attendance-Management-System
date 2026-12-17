@@ -1,4 +1,4 @@
-import type { EmailTemplate, Locale } from '@ams/shared';
+import type { EmailTemplate, Locale, MobilityCountry } from '@ams/shared';
 
 /**
  * 郵件模板契約。
@@ -66,6 +66,33 @@ export interface TemplateData {
     reason: string | null;
     requestUrl: string;
   };
+  mobility_task_reminder: {
+    recipientName: string;
+    tasks: MobilityMailTask[];
+  };
+  mobility_task_overdue: {
+    recipientName: string;
+    tasks: MobilityMailTask[];
+  };
+}
+
+/**
+ * 外派期限通知中的一筆待辦。
+ *
+ * payload 會保存下來供重送，而重送時收件者的語系可能已經改變，
+ * 所以步驟名稱保存手冊中所有語系的文字，由模板依自己的語系挑選；
+ * 到期時間則已依派駐地時區格式化（以日計為日期，以小時計含時刻）。
+ */
+export interface MobilityMailTask {
+  stepCode: string;
+  titles: Partial<Record<Locale, string>>;
+  assigneeName: string;
+  /** 涵蓋的成員姓名；以戶辦理的待辦為 null */
+  memberName: string | null;
+  hostCountry: MobilityCountry;
+  /** 派駐地時區的到期時間：`YYYY-MM-DD` 或 `YYYY-MM-DD HH:mm` */
+  due: string;
+  caseUrl: string;
 }
 
 export type TemplateRenderer<K extends EmailTemplate> = (data: TemplateData[K]) => RenderedMail;

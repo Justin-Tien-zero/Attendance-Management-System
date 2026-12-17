@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { approvalsApi } from '../api/approvals';
+import { canUseMobility } from '../app/guards';
 import { useAuth } from '../auth/AuthContext';
 import { Icon, type IconName } from '../components/ledger';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -59,6 +60,13 @@ export function AppLayout() {
     if (user?.role === Role.ADMIN || user?.canAssignShifts) {
       main.push({ to: '/shift-roster', icon: 'ledger', label: t('nav.shiftRoster') });
     }
+    // 外派承辦權限依國家授予，獨立於管理鏈：主管不會因為下屬外派就看得到
+    if (canUseMobility(user)) {
+      main.push(
+        { to: '/mobility/cases', icon: 'arrow', label: t('nav.mobilityCases') },
+        { to: '/mobility/playbooks', icon: 'ledger', label: t('nav.mobilityPlaybooks') },
+      );
+    }
 
     const admin: NavItem[] =
       user?.role === Role.ADMIN
@@ -72,11 +80,16 @@ export function AppLayout() {
             { to: '/admin/balances', icon: 'admin', label: t('nav.balances') },
             { to: '/admin/settings', icon: 'admin', label: t('nav.settings') },
             { to: '/admin/email-logs', icon: 'admin', label: t('nav.emailLogs') },
+            {
+              to: '/admin/mobility-coordinators',
+              icon: 'admin',
+              label: t('nav.mobilityCoordinators'),
+            },
           ]
         : [];
 
     return { main, admin };
-  }, [t, user?.role, user?.isManager, user?.canAssignShifts, pendingCount.data]);
+  }, [t, user, pendingCount.data]);
 
   const current = '/' + location.pathname.split('/').filter(Boolean).slice(0, 2).join('/');
 

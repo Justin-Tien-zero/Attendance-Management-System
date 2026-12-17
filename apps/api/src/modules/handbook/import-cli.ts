@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { createInterface } from 'node:readline/promises';
 import { PrismaClient } from '@prisma/client';
 import { loadEnv } from '../../config/env';
+import { confirm, describeTarget, diagnoseUrl } from '../../lib/cli-target';
 import { createHandbookPorts } from './create-ports';
 import { BATCH_RETRY } from './voyage-embedding';
 import { importCorpus, type ImportChunk } from './import-corpus';
@@ -16,73 +16,6 @@ import { importCorpus, type ImportChunk } from './import-corpus';
  *   npm run handbook:import -- private/handbook/parsed/chunks.json
  *   npm run handbook:import -- <檔案> --yes     # 非互動（CI／腳本）
  */
-
-/**
- * 只顯示主機與資料庫名稱——連線字串含密碼，不該出現在終端機紀錄裡。
- *
- * 解析不出來時回傳 null 而非一句「無法解析」：確認畫面存在的意義就是讓人
- * 核對目標，目標不明時再問下去只是要人為一個未知的對象背書。
- */
-function describeTarget(databaseUrl: string): string | null {
-  try {
-    const url = new URL(databaseUrl);
-    return `${url.hostname}:${url.port || '5432'}${url.pathname}`;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * 解析失敗時的可能原因。
- *
- * 一律不印出字串本身——它含密碼。只回報「哪一類字元出現在憑證段」這種
- * 足以讓人自己找出問題、又不洩漏內容的線索。
- */
-function diagnoseUrl(databaseUrl: string): string[] {
-  const hints: string[] = [];
-  if (/^["']|["']$/.test(databaseUrl)) {
-    hints.push('字串本身的前後帶有引號——PowerShell 的引號不該包含在值裡面');
-  }
-
-  const schemeEnd = databaseUrl.indexOf('://');
-  const at = databaseUrl.lastIndexOf('@');
-  if (schemeEnd < 0 || at < schemeEnd) {
-    hints.push('找不到 scheme://使用者:密碼@主機 的結構');
-    return hints;
-  }
-
-  const credentials = databaseUrl.slice(schemeEnd + 3, at);
-  for (const [char, name] of [
-    ['#', '井字號'],
-    ['/', '斜線'],
-  ] as const) {
-    if (credentials.includes(char)) {
-      hints.push(
-        `使用者名稱或密碼含有${name} ${char}，需改寫為百分號編碼（${char === '#' ? '%23' : '%2F'}）`,
-      );
-    }
-  }
-
-  const authority = databaseUrl.slice(at + 1);
-  const port = authority.split('/')[0]?.split(':')[1];
-  if (port && !/^\d+$/.test(port)) {
-    hints.push('連接埠不是數字——是否複製到含有 ${{...}} 的樣板而非實際的值');
-  }
-
-  if (hints.length === 0)
-    hints.push('原因不明，請確認是從 Postgres 服務的 DATABASE_PUBLIC_URL 複製的完整值');
-  return hints;
-}
-
-async function confirm(target: string): Promise<boolean> {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    const answer = await rl.question(`確定要匯入語料到 ${target} 嗎？(yes/no) `);
-    return answer.trim().toLowerCase() === 'yes';
-  } finally {
-    rl.close();
-  }
-}
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
@@ -128,7 +61,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    if (!(await confirm(target))) {
+    if (!(await confirm(`確定要匯入語料到 ${target} 嗎？`))) {
       console.log('已取消。');
       return;
     }

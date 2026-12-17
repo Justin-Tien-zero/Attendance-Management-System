@@ -30,7 +30,10 @@
     "profile": "個人設定",
     "logout": "登出",
     "missingPunches": "補卡",
-    "handbook": "手冊查詢"
+    "handbook": "手冊查詢",
+    "mobilityCases": "外派案件",
+    "mobilityPlaybooks": "外派手冊",
+    "mobilityCoordinators": "外派承辦權限"
   },
   "action": {
     "submit": "送出",

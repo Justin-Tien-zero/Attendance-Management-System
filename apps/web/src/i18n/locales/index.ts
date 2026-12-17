@@ -9,6 +9,7 @@ import enDeputy from './en/deputy.json';
 import enErrors from './en/errors.json';
 import enHandbook from './en/handbook.json';
 import enLeave from './en/leave.json';
+import enMobility from './en/mobility.json';
 import enOvertime from './en/overtime.json';
 import enReport from './en/report.json';
 import enShift from './en/shift.json';
@@ -22,6 +23,7 @@ import jaDeputy from './ja/deputy.json';
 import jaErrors from './ja/errors.json';
 import jaHandbook from './ja/handbook.json';
 import jaLeave from './ja/leave.json';
+import jaMobility from './ja/mobility.json';
 import jaOvertime from './ja/overtime.json';
 import jaReport from './ja/report.json';
 import jaShift from './ja/shift.json';
@@ -35,6 +37,7 @@ import zhDeputy from './zh-TW/deputy.json';
 import zhErrors from './zh-TW/errors.json';
 import zhHandbook from './zh-TW/handbook.json';
 import zhLeave from './zh-TW/leave.json';
+import zhMobility from './zh-TW/mobility.json';
 import zhOvertime from './zh-TW/overtime.json';
 import zhReport from './zh-TW/report.json';
 import zhShift from './zh-TW/shift.json';
@@ -62,6 +65,7 @@ export const resources = {
     handbook: zhHandbook,
     shift: zhShift,
     dashboard: zhDashboard,
+    mobility: zhMobility,
     errors: zhErrors,
   },
   en: {
@@ -77,6 +81,7 @@ export const resources = {
     handbook: enHandbook,
     shift: enShift,
     dashboard: enDashboard,
+    mobility: enMobility,
     errors: enErrors,
   },
   ja: {
@@ -92,6 +97,7 @@ export const resources = {
     handbook: jaHandbook,
     shift: jaShift,
     dashboard: jaDashboard,
+    mobility: jaMobility,
     errors: jaErrors,
   },
 } as const satisfies Record<Locale, unknown>;

@@ -3,6 +3,7 @@ import { EnvValidationError, loadEnv, type Env } from './config/env';
 import { createLogger } from './lib/logger';
 import { getPrisma } from './lib/prisma';
 import { scheduleBalanceMaintenance } from './modules/balance/maintenance.job';
+import { scheduleMobilityNotify } from './modules/mobility/notify.job';
 import { createMailer } from './modules/mail/create-mailer';
 
 /**
@@ -30,7 +31,8 @@ function bootstrap(): void {
   const mailer = createMailer({ prisma, env, logger });
   const app = createApp({ env, logger, prisma, mailer });
 
-  const stopScheduler = scheduleBalanceMaintenance(prisma, env, logger);
+  const stopMaintenance = scheduleBalanceMaintenance(prisma, env, logger);
+  const stopMobilityNotify = scheduleMobilityNotify(prisma, env, mailer, logger);
 
   const server = app.listen(env.API_PORT, () => {
     logger.info({ port: env.API_PORT, env: env.NODE_ENV }, 'API 已啟動');
@@ -38,7 +40,8 @@ function bootstrap(): void {
 
   const shutdown = (signal: string) => {
     logger.info({ signal }, '收到終止訊號，正在關閉伺服器');
-    stopScheduler();
+    stopMaintenance();
+    stopMobilityNotify();
     server.close(() => process.exit(0));
     // 逾時仍未關閉則強制結束，避免容器停止流程卡住
     setTimeout(() => process.exit(1), 10_000).unref();

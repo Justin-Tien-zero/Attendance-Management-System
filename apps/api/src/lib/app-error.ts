@@ -58,6 +58,7 @@ const STATUS_BY_CODE: Partial<Record<ErrorCode, number>> = {
   [ErrorCode.FORBIDDEN]: 403,
   [ErrorCode.PASSWORD_CHANGE_REQUIRED]: 403,
   [ErrorCode.SHIFT_ASSIGN_SELF]: 403,
+  [ErrorCode.MOBILITY_SELF_HANDLING]: 403,
 
   [ErrorCode.NOT_FOUND]: 404,
 
@@ -80,6 +81,11 @@ const STATUS_BY_CODE: Partial<Record<ErrorCode, number>> = {
   [ErrorCode.COMP_OFF_ALREADY_USED]: 409,
   [ErrorCode.SHIFT_TRANSITION_RULE_DUPLICATE]: 409,
   [ErrorCode.SHIFT_DATE_HAS_REQUEST]: 409,
+  [ErrorCode.MOBILITY_ACTIVE_CASE_EXISTS]: 409,
+  [ErrorCode.MOBILITY_CASE_CLOSED]: 409,
+  [ErrorCode.MOBILITY_ARRIVAL_EXISTS]: 409,
+  [ErrorCode.MOBILITY_TASK_CLOSED]: 409,
+  [ErrorCode.MOBILITY_TASK_INVALID_TRANSITION]: 409,
 
   [ErrorCode.ATTACHMENT_TOO_LARGE]: 413,
 

@@ -121,7 +121,9 @@
       "approval_approved": "單據核准通知",
       "approval_rejected": "單據駁回通知",
       "deputy_invitation": "代理人邀請",
-      "deputy_response": "代理人回覆通知"
+      "deputy_response": "代理人回覆通知",
+      "mobility_task_reminder": "外派待辦到期提醒",
+      "mobility_task_overdue": "外派待辦逾期通知"
     },
     "templateFilter": "模板",
     "resendDisabled": "這類郵件不保存內容，無法重送。請改到「使用者」頁重新產生一次性密碼。"

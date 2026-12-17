@@ -164,6 +164,8 @@ export const envSchema = z
 
     // 排程
     BALANCE_MAINTENANCE_CRON: nonEmpty('BALANCE_MAINTENANCE_CRON').default('0 2 * * *'),
+    // 每小時判定一次：以小時計的期限（印度 24 小時）每天判定一次會整天看不到
+    MOBILITY_NOTIFY_CRON: nonEmpty('MOBILITY_NOTIFY_CRON').default('15 * * * *'),
     SCHEDULER_ENABLED: booleanish.default('true'),
   })
   .superRefine((value, ctx) => {

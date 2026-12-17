@@ -55,6 +55,43 @@ const samples: { [K in EmailTemplate]: TemplateData[K] } = {
     reason: '當天我也請假',
     requestUrl: 'http://localhost:3000/leaves/1',
   },
+  mobility_task_reminder: {
+    recipientName: '王小明',
+    tasks: [
+      {
+        stepCode: 'in.frro',
+        titles: { 'zh-TW': 'FRRO 登記', en: 'FRRO registration', ja: 'FRRO登録' },
+        assigneeName: '王小明',
+        memberName: '王小明',
+        hostCountry: 'IN',
+        due: '2027-02-02 22:30',
+        caseUrl: 'http://localhost:3000/mobility/cases/1',
+      },
+      {
+        stepCode: 'jp.moving_in',
+        titles: { 'zh-TW': '轉入申報', en: 'Moving-in notification', ja: '転入届' },
+        assigneeName: '王小明',
+        memberName: null,
+        hostCountry: 'JP',
+        due: '2027-02-14',
+        caseUrl: 'http://localhost:3000/mobility/cases/1',
+      },
+    ],
+  },
+  mobility_task_overdue: {
+    recipientName: '林承辦',
+    tasks: [
+      {
+        stepCode: 'in.form_c',
+        titles: { 'zh-TW': 'Form C 申報', en: 'Form C filing', ja: 'Form C届出' },
+        assigneeName: '王小明',
+        memberName: null,
+        hostCountry: 'IN',
+        due: '2027-02-02 22:30',
+        caseUrl: 'http://localhost:3000/mobility/cases/1',
+      },
+    ],
+  },
 };
 
 const allTemplates = Object.keys(samples) as EmailTemplate[];

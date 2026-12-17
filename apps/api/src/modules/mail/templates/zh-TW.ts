@@ -1,3 +1,5 @@
+import { MOBILITY_REMINDER_LEAD_DAYS } from '@ams/shared';
+import { mobilityTaskList, type MobilityListWords } from './mobility-labels';
 import { escapeHtml, link, wrapHtml, type TemplateSet } from './types';
 
 /** 繁體中文郵件模板。 */
@@ -171,4 +173,44 @@ export const zhTW: TemplateSet = {
       ]),
     };
   },
+
+  mobility_task_reminder: (d) => {
+    const subject = `[外派待辦] ${d.tasks.length} 項手續即將到期`;
+    const list = mobilityTaskList(d.tasks, 'zh-TW', ZH_WORDS);
+    const intro = `以下外派手續將在 ${MOBILITY_REMINDER_LEAD_DAYS} 天內到期，請於期限前完成。到期時間為當地時間：`;
+    const outro = '完成後請在系統中標記為已完成；需要協助時請聯絡外派承辦人。';
+    return {
+      subject,
+      text: [`${d.recipientName} 您好，`, intro, ...list.text, outro].join('\n\n'),
+      html: wrapHtml(subject, [
+        escapeHtml(`${d.recipientName} 您好，`),
+        intro,
+        ...list.html,
+        outro,
+      ]),
+    };
+  },
+
+  mobility_task_overdue: (d) => {
+    const subject = `[外派逾期] ${d.tasks.length} 項手續已逾期`;
+    const list = mobilityTaskList(d.tasks, 'zh-TW', ZH_WORDS);
+    const intro = '以下外派手續已超過到期時間，尚未完成。到期時間為當地時間：';
+    const outro = '請確認辦理進度；若暫時無法辦理，請在系統中標記卡關並記錄原因。';
+    return {
+      subject,
+      text: [`${d.recipientName} 您好，`, intro, ...list.text, outro].join('\n\n'),
+      html: wrapHtml(subject, [
+        escapeHtml(`${d.recipientName} 您好，`),
+        intro,
+        ...list.html,
+        outro,
+      ]),
+    };
+  },
+};
+
+const ZH_WORDS: MobilityListWords = {
+  household: (name) => `${name}（全戶）`,
+  duePrefix: '到期：',
+  separator: '｜',
 };

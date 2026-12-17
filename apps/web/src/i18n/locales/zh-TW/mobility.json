@@ -1,0 +1,153 @@
+{
+  "country": {
+    "TW": "台灣",
+    "JP": "日本",
+    "IN": "印度"
+  },
+  "timeZone": {
+    "TW": "台灣時間",
+    "JP": "日本時間",
+    "IN": "印度時間"
+  },
+  "caseStatus": {
+    "active": "進行中",
+    "closed": "已結案"
+  },
+  "taskStatus": {
+    "todo": "待處理",
+    "in_progress": "進行中",
+    "blocked": "卡關",
+    "done": "已完成",
+    "not_applicable": "不適用",
+    "superseded": "已被取代"
+  },
+  "derived": {
+    "waiting": "等待中",
+    "overdue": "逾期",
+    "dueSoon": "即將到期"
+  },
+  "relation": {
+    "self": "本人",
+    "spouse": "配偶",
+    "child": "子女"
+  },
+  "owner": {
+    "assignee": "本人",
+    "coordinator": "承辦人",
+    "external": "外部機構"
+  },
+  "scope": {
+    "person": "每人",
+    "household": "全戶"
+  },
+  "deadlineKind": {
+    "statutory": "法定期限",
+    "internal": "內部期限"
+  },
+  "anchorEvent": {
+    "arrival": "抵達",
+    "address_change": "住址變更"
+  },
+  "action": {
+    "start": "開始辦理",
+    "complete": "完成",
+    "block": "標記卡關",
+    "unblock": "解除卡關",
+    "not_applicable": "標記不適用",
+    "reopen": "重新開啟"
+  },
+  "offset": {
+    "sameDay": "{{event}}當天",
+    "dayBefore": "{{event}}前 {{count}} 天",
+    "dayAfter": "{{event}}後 {{count}} 天",
+    "hourBefore": "{{event}}前 {{count}} 小時",
+    "hourAfter": "{{event}}後 {{count}} 小時"
+  },
+  "field": {
+    "assignee": "外派者",
+    "route": "派出國 → 派駐國",
+    "hostCountry": "派駐國",
+    "cohort": "梯次",
+    "openTasks": "未結束",
+    "nextDue": "最近到期",
+    "step": "步驟",
+    "member": "對象",
+    "due": "到期",
+    "owner": "負責方",
+    "evidence": "證明文件",
+    "legalBasis": "法源",
+    "timeZone": "時區",
+    "members": "成員",
+    "taskCounts": "待辦",
+    "relation": "關係",
+    "offset": "期限",
+    "appliesTo": "適用對象",
+    "scope": "辦理單位",
+    "deadlineKind": "期限性質",
+    "prerequisites": "前置步驟"
+  },
+  "cases": {
+    "title": "外派案件",
+    "create": "建立案件",
+    "empty": "沒有符合條件的案件",
+    "cohortHint": "例如：2027 熊本第一梯（可留空）",
+    "filter": {
+      "overdue": "有逾期待辦",
+      "blocked": "有卡關待辦",
+      "dueSoon": "有即將到期待辦"
+    }
+  },
+  "case": {
+    "close": "結案",
+    "reopen": "重新開啟",
+    "closeConfirm": "結案後不能再變更待辦，也不會再寄出期限通知。確定結案？",
+    "reopenConfirm": "確定重新開啟此案件？"
+  },
+  "member": {
+    "add": "新增眷屬",
+    "noIdNumbers": "只記錄姓名與關係；護照、在留卡等證件號碼請勿輸入系統。"
+  },
+  "event": {
+    "record": "登錄事件",
+    "edit": "修正事件",
+    "none": "尚未登錄任何事件。登錄抵達後，系統會依手冊展開待辦。",
+    "version": "手冊版本 {{date}}",
+    "occurredOn": "發生日（{{zone}}）",
+    "occurredTime": "當地時刻（可不填）",
+    "hint": "日期與時刻以派駐地當地時間填寫。修正日期後，未結束待辦的到期時間會重新計算。"
+  },
+  "task": {
+    "waitingHint": "前置待辦尚未完成",
+    "evidenceHint": "需要先上傳證明文件",
+    "blockReason": "卡關原因",
+    "more": "更多"
+  },
+  "evidence": {
+    "uploaded": "已上傳證明文件",
+    "required": "完成前需上傳證明"
+  },
+  "activity": {
+    "system": "系統"
+  },
+  "playbook": {
+    "title": "外派手冊",
+    "disclaimer": "手冊內容僅供辦理參考，不構成法律意見；請以法源與主管機關的最新公告為準。",
+    "none": "尚未匯入任何手冊。",
+    "effectiveFrom": "生效日",
+    "inUse": "已採用",
+    "adopted": "已採用",
+    "stepCount": "步驟數",
+    "importedAt": "匯入時間",
+    "steps": "步驟",
+    "evidenceRequired": "需要"
+  },
+  "coordinators": {
+    "title": "外派承辦權限",
+    "hint": "承辦權限依派駐國授予，獨立於管理鏈：部門主管不會自動擁有，被授權者也不會因此看到出勤、假單等資料。承辦人不能處理自己的外派案件。",
+    "grant": "授予",
+    "grantedBy": "授予者",
+    "grantedAt": "授予時間",
+    "revokeConfirm": "確定收回 {{name}} 的{{country}}承辦權限？",
+    "empty": "尚未授予任何承辦權限"
+  }
+}

@@ -304,6 +304,10 @@ export const EmailTemplate = {
   DEPUTY_INVITATION: 'deputy_invitation',
   /** 代理人回應結果通知 */
   DEPUTY_RESPONSE: 'deputy_response',
+  /** 外派待辦到期前提醒（寄給外派者本人） */
+  MOBILITY_TASK_REMINDER: 'mobility_task_reminder',
+  /** 外派待辦逾期通知（寄給承辦人與外派者本人） */
+  MOBILITY_TASK_OVERDUE: 'mobility_task_overdue',
 } as const;
 export type EmailTemplate = (typeof EmailTemplate)[keyof typeof EmailTemplate];
 export const ALL_EMAIL_TEMPLATES: readonly EmailTemplate[] = Object.values(EmailTemplate);
@@ -330,6 +334,8 @@ export const AuditAction = {
   DEPUTY_CHANGED_BY_ADMIN: 'deputy_changed_by_admin',
   SETTINGS_UPDATED: 'settings_updated',
   SHIFT_ASSIGNED: 'shift_assigned',
+  MOBILITY_COORDINATOR_GRANTED: 'mobility_coordinator_granted',
+  MOBILITY_COORDINATOR_REVOKED: 'mobility_coordinator_revoked',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 
@@ -360,3 +366,132 @@ export const Weekday = {
   SATURDAY: 6,
 } as const;
 export type Weekday = (typeof Weekday)[keyof typeof Weekday];
+
+// ---------------------------------------------------------------------------
+// 外派（Global Mobility）
+// ---------------------------------------------------------------------------
+
+/**
+ * 派駐地時區表，以 ISO 3166-1 二位字母代碼為鍵。
+ *
+ * 本表同時是「系統支援的國家」清單：手冊匯入、建立案件與承辦權限都只接受這裡的國家。
+ * 目前只涵蓋單一時區的國家，派駐國即可唯一決定時區；擴及多時區國家時須改為案件層級的時區。
+ */
+export const MOBILITY_COUNTRY_TIMEZONES = {
+  TW: 'Asia/Taipei',
+  JP: 'Asia/Tokyo',
+  IN: 'Asia/Kolkata',
+} as const;
+export type MobilityCountry = keyof typeof MOBILITY_COUNTRY_TIMEZONES;
+export const MOBILITY_COUNTRIES = Object.keys(MOBILITY_COUNTRY_TIMEZONES) as MobilityCountry[];
+
+export function isMobilityCountry(value: unknown): value is MobilityCountry {
+  return typeof value === 'string' && Object.hasOwn(MOBILITY_COUNTRY_TIMEZONES, value);
+}
+
+/** 觸發手冊步驟的錨點事件。 */
+export const MobilityAnchorEvent = {
+  ARRIVAL: 'arrival',
+  ADDRESS_CHANGE: 'address_change',
+} as const;
+export type MobilityAnchorEvent = (typeof MobilityAnchorEvent)[keyof typeof MobilityAnchorEvent];
+export const ALL_MOBILITY_ANCHOR_EVENTS = Object.values(MobilityAnchorEvent);
+
+/** 步驟相對錨點事件的偏移單位。期限一律以日曆天或小時計算。 */
+export const MobilityOffsetUnit = {
+  DAY: 'day',
+  HOUR: 'hour',
+} as const;
+export type MobilityOffsetUnit = (typeof MobilityOffsetUnit)[keyof typeof MobilityOffsetUnit];
+export const ALL_MOBILITY_OFFSET_UNITS = Object.values(MobilityOffsetUnit);
+
+/** 案件成員與外派者的關係。也是步驟的「適用對象」。 */
+export const MobilityRelation = {
+  SELF: 'self',
+  SPOUSE: 'spouse',
+  CHILD: 'child',
+} as const;
+export type MobilityRelation = (typeof MobilityRelation)[keyof typeof MobilityRelation];
+export const ALL_MOBILITY_RELATIONS = Object.values(MobilityRelation);
+
+/** 步驟的辦理單位：以個人辦理者每位適用成員一筆待辦，以戶辦理者每個事件一筆。 */
+export const MobilityStepScope = {
+  PERSON: 'person',
+  HOUSEHOLD: 'household',
+} as const;
+export type MobilityStepScope = (typeof MobilityStepScope)[keyof typeof MobilityStepScope];
+export const ALL_MOBILITY_STEP_SCOPES = Object.values(MobilityStepScope);
+
+/** 期限性質。法定期限必須載明法源。 */
+export const MobilityDeadlineKind = {
+  STATUTORY: 'statutory',
+  INTERNAL: 'internal',
+} as const;
+export type MobilityDeadlineKind = (typeof MobilityDeadlineKind)[keyof typeof MobilityDeadlineKind];
+export const ALL_MOBILITY_DEADLINE_KINDS = Object.values(MobilityDeadlineKind);
+
+/** 步驟的負責方。外派者本人只能處理負責方為本人的待辦。 */
+export const MobilityStepOwner = {
+  ASSIGNEE: 'assignee',
+  COORDINATOR: 'coordinator',
+  EXTERNAL: 'external',
+} as const;
+export type MobilityStepOwner = (typeof MobilityStepOwner)[keyof typeof MobilityStepOwner];
+export const ALL_MOBILITY_STEP_OWNERS = Object.values(MobilityStepOwner);
+
+/**
+ * 待辦的存入狀態。
+ *
+ * 「等待中」（有前置待辦未完成）與「逾期」不在此列：兩者由系統在讀取時推導，
+ * 存下來就會在前置待辦變動或時間經過時漂移。
+ */
+export const MobilityTaskStatus = {
+  TODO: 'todo',
+  IN_PROGRESS: 'in_progress',
+  BLOCKED: 'blocked',
+  DONE: 'done',
+  NOT_APPLICABLE: 'not_applicable',
+  /** 被之後的住址變更取代。只由系統寫入，之後不可再變更 */
+  SUPERSEDED: 'superseded',
+} as const;
+export type MobilityTaskStatus = (typeof MobilityTaskStatus)[keyof typeof MobilityTaskStatus];
+export const ALL_MOBILITY_TASK_STATUSES = Object.values(MobilityTaskStatus);
+
+/** 未結束的狀態：會被判定逾期、會觸發通知、會被住址變更取代。 */
+export const MOBILITY_OPEN_TASK_STATUSES: readonly MobilityTaskStatus[] = [
+  MobilityTaskStatus.TODO,
+  MobilityTaskStatus.IN_PROGRESS,
+  MobilityTaskStatus.BLOCKED,
+];
+
+/** 已滿足的狀態：作為前置待辦時不再擋住後續待辦。 */
+export const MOBILITY_SATISFIED_TASK_STATUSES: readonly MobilityTaskStatus[] = [
+  MobilityTaskStatus.DONE,
+  MobilityTaskStatus.NOT_APPLICABLE,
+];
+
+/** 對待辦的操作。 */
+export const MobilityTaskAction = {
+  START: 'start',
+  COMPLETE: 'complete',
+  BLOCK: 'block',
+  UNBLOCK: 'unblock',
+  NOT_APPLICABLE: 'not_applicable',
+  REOPEN: 'reopen',
+} as const;
+export type MobilityTaskAction = (typeof MobilityTaskAction)[keyof typeof MobilityTaskAction];
+export const ALL_MOBILITY_TASK_ACTIONS = Object.values(MobilityTaskAction);
+
+/** 外派案件的狀態。 */
+export const MobilityCaseStatus = {
+  ACTIVE: 'active',
+  CLOSED: 'closed',
+} as const;
+export type MobilityCaseStatus = (typeof MobilityCaseStatus)[keyof typeof MobilityCaseStatus];
+export const ALL_MOBILITY_CASE_STATUSES = Object.values(MobilityCaseStatus);
+
+/** 到期前提醒的提前天數。 */
+export const MOBILITY_REMINDER_LEAD_DAYS = 3;
+
+/** 「即將到期」的天數範圍：未逾期且於此天數內到期。 */
+export const MOBILITY_DUE_SOON_DAYS = 7;

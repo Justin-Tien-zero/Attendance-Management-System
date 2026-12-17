@@ -11,3 +11,4 @@ export * from './settings';
 export * from './dashboard';
 export * from './handbook';
 export * from './shift';
+export * from './mobility';

@@ -30,7 +30,10 @@
     "profile": "個人設定",
     "logout": "ログアウト",
     "missingPunches": "打刻修正",
-    "handbook": "ハンドブック検索"
+    "handbook": "ハンドブック検索",
+    "mobilityCases": "海外赴任案件",
+    "mobilityPlaybooks": "手続きガイド",
+    "mobilityCoordinators": "海外赴任担当者の権限"
   },
   "action": {
     "submit": "送信",

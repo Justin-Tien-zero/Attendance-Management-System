@@ -1,0 +1,153 @@
+{
+  "country": {
+    "TW": "Taiwan",
+    "JP": "Japan",
+    "IN": "India"
+  },
+  "timeZone": {
+    "TW": "Taiwan time",
+    "JP": "Japan time",
+    "IN": "India time"
+  },
+  "caseStatus": {
+    "active": "Active",
+    "closed": "Closed"
+  },
+  "taskStatus": {
+    "todo": "To do",
+    "in_progress": "In progress",
+    "blocked": "Blocked",
+    "done": "Done",
+    "not_applicable": "Not applicable",
+    "superseded": "Superseded"
+  },
+  "derived": {
+    "waiting": "Waiting",
+    "overdue": "Overdue",
+    "dueSoon": "Due soon"
+  },
+  "relation": {
+    "self": "Assignee",
+    "spouse": "Spouse",
+    "child": "Child"
+  },
+  "owner": {
+    "assignee": "Assignee",
+    "coordinator": "Coordinator",
+    "external": "External party"
+  },
+  "scope": {
+    "person": "Per person",
+    "household": "Household"
+  },
+  "deadlineKind": {
+    "statutory": "Statutory",
+    "internal": "Internal"
+  },
+  "anchorEvent": {
+    "arrival": "Arrival",
+    "address_change": "Address change"
+  },
+  "action": {
+    "start": "Start",
+    "complete": "Complete",
+    "block": "Mark blocked",
+    "unblock": "Unblock",
+    "not_applicable": "Mark not applicable",
+    "reopen": "Reopen"
+  },
+  "offset": {
+    "sameDay": "Day of {{event}}",
+    "dayBefore": "{{event}} − {{count}} d",
+    "dayAfter": "{{event}} + {{count}} d",
+    "hourBefore": "{{event}} − {{count}} h",
+    "hourAfter": "{{event}} + {{count}} h"
+  },
+  "field": {
+    "assignee": "Assignee",
+    "route": "Home → Host",
+    "hostCountry": "Host country",
+    "cohort": "Cohort",
+    "openTasks": "Open",
+    "nextDue": "Next due",
+    "step": "Step",
+    "member": "For",
+    "due": "Due",
+    "owner": "Owner",
+    "evidence": "Evidence",
+    "legalBasis": "Legal basis",
+    "timeZone": "Time zone",
+    "members": "Members",
+    "taskCounts": "Tasks",
+    "relation": "Relation",
+    "offset": "Deadline",
+    "appliesTo": "Applies to",
+    "scope": "Handled",
+    "deadlineKind": "Deadline type",
+    "prerequisites": "Prerequisites"
+  },
+  "cases": {
+    "title": "Mobility cases",
+    "create": "New case",
+    "empty": "No matching cases",
+    "cohortHint": "e.g. 2027 Kumamoto wave 1 (optional)",
+    "filter": {
+      "overdue": "Has overdue tasks",
+      "blocked": "Has blocked tasks",
+      "dueSoon": "Has tasks due soon"
+    }
+  },
+  "case": {
+    "close": "Close case",
+    "reopen": "Reopen",
+    "closeConfirm": "A closed case cannot change its tasks and sends no deadline notices. Close it?",
+    "reopenConfirm": "Reopen this case?"
+  },
+  "member": {
+    "add": "Add dependant",
+    "noIdNumbers": "Only the name and relation are recorded. Do not enter passport, residence card or other ID numbers."
+  },
+  "event": {
+    "record": "Record event",
+    "edit": "Correct event",
+    "none": "No events yet. Once an arrival is recorded, tasks are generated from the playbook.",
+    "version": "Playbook version {{date}}",
+    "occurredOn": "Date ({{zone}})",
+    "occurredTime": "Local time (optional)",
+    "hint": "Enter the date and time in the host country’s local time. Correcting the date recalculates the due times of open tasks."
+  },
+  "task": {
+    "waitingHint": "A prerequisite task is not finished",
+    "evidenceHint": "Upload evidence first",
+    "blockReason": "Reason for blocking",
+    "more": "More"
+  },
+  "evidence": {
+    "uploaded": "Evidence uploaded",
+    "required": "Evidence required to complete"
+  },
+  "activity": {
+    "system": "System"
+  },
+  "playbook": {
+    "title": "Mobility playbooks",
+    "disclaimer": "Playbook content is a procedural reference, not legal advice. Always check the legal basis and the latest official notices.",
+    "none": "No playbooks have been imported.",
+    "effectiveFrom": "Effective from",
+    "inUse": "In use",
+    "adopted": "In use",
+    "stepCount": "Steps",
+    "importedAt": "Imported",
+    "steps": "Steps",
+    "evidenceRequired": "Required"
+  },
+  "coordinators": {
+    "title": "Mobility coordinators",
+    "hint": "Coordinator access is granted per host country and is independent of the reporting line: managers do not get it automatically, and coordinators do not gain access to attendance or leave data. Coordinators cannot handle their own case.",
+    "grant": "Grant",
+    "grantedBy": "Granted by",
+    "grantedAt": "Granted at",
+    "revokeConfirm": "Revoke {{name}}’s coordinator access for {{country}}?",
+    "empty": "No coordinators yet"
+  }
+}

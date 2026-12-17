@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Locale, Role } from '../enums';
+import type { Locale, MobilityCountry, Role } from '../enums';
 import { localeSchema } from './common';
 
 /** 登入。密碼在此不套用強度規則：舊密碼可能早於規則調整。 */
@@ -69,6 +69,11 @@ export interface AuthenticatedUser {
   isManager: boolean;
   /** 是否可調整他人班別（管理者，或擁有至少一個有效的調班授權部門）。只影響介面顯示 */
   canAssignShifts: boolean;
+  /**
+   * 可承辦外派案件的派駐國（管理者為所有國家）。非空時前端顯示外派後台。只影響介面顯示，
+   * 伺服端仍逐次檢查。
+   */
+  mobilityCoordinatorCountries: MobilityCountry[];
 }
 
 /** 更新自己的語系偏好。 */

@@ -20,6 +20,7 @@ import type { MailPort } from '../modules/mail/mail-port';
 import { createAttachmentRouter } from '../modules/leave/attachment.routes';
 import { createLeaveRouter } from '../modules/leave/leave.routes';
 import { createMailRouter } from '../modules/mail/mail.routes';
+import { createMobilityRouter } from '../modules/mobility/mobility.routes';
 import { createOvertimeRouter } from '../modules/overtime/overtime.routes';
 import { createReportRouter } from '../modules/report/report.routes';
 import { createSettingsRouter } from '../modules/settings/settings.routes';
@@ -66,6 +67,7 @@ export function createApiRouter(deps: RouterDeps): Router {
   router.use('/reports', createReportRouter(deps));
   router.use('/settings', createSettingsRouter(deps));
   router.use('/handbook', createHandbookRouter(deps));
+  router.use('/mobility', createMobilityRouter(deps));
 
   return router;
 }

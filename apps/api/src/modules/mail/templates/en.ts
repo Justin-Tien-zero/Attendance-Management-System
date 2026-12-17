@@ -1,3 +1,5 @@
+import { MOBILITY_REMINDER_LEAD_DAYS } from '@ams/shared';
+import { mobilityTaskList, type MobilityListWords } from './mobility-labels';
 import { escapeHtml, link, wrapHtml, type TemplateSet } from './types';
 
 /** English email templates. */
@@ -173,4 +175,49 @@ export const en: TemplateSet = {
       ]),
     };
   },
+
+  mobility_task_reminder: (d) => {
+    const n = d.tasks.length;
+    const subject = `[Global mobility] ${n} ${n === 1 ? 'task is' : 'tasks are'} due soon`;
+    const list = mobilityTaskList(d.tasks, 'en', EN_WORDS);
+    const intro = `The following relocation tasks are due within ${MOBILITY_REMINDER_LEAD_DAYS} days. Please complete them before the deadline. Due times are local times:`;
+    const outro =
+      'Once done, mark each task as completed in the system. If you need help, contact your mobility coordinator.';
+    return {
+      subject,
+      text: [`Hello ${d.recipientName},`, intro, ...list.text, outro].join('\n\n'),
+      html: wrapHtml(subject, [
+        escapeHtml(`Hello ${d.recipientName},`),
+        intro,
+        ...list.html,
+        outro,
+      ]),
+    };
+  },
+
+  mobility_task_overdue: (d) => {
+    const n = d.tasks.length;
+    const subject = `[Global mobility] ${n} overdue ${n === 1 ? 'task' : 'tasks'}`;
+    const list = mobilityTaskList(d.tasks, 'en', EN_WORDS);
+    const intro =
+      'The following relocation tasks are past their due time and not yet completed. Due times are local times:';
+    const outro =
+      'Please check on their progress. If a task cannot proceed for now, mark it as blocked in the system and record the reason.';
+    return {
+      subject,
+      text: [`Hello ${d.recipientName},`, intro, ...list.text, outro].join('\n\n'),
+      html: wrapHtml(subject, [
+        escapeHtml(`Hello ${d.recipientName},`),
+        intro,
+        ...list.html,
+        outro,
+      ]),
+    };
+  },
+};
+
+const EN_WORDS: MobilityListWords = {
+  household: (name) => `${name} (household)`,
+  duePrefix: 'Due: ',
+  separator: ' | ',
 };

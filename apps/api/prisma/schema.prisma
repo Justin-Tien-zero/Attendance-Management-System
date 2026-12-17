@@ -159,6 +159,18 @@ model User {
   shiftEditorDepartments ShiftEditorDepartment[] @relation("ShiftEditor")
   shiftEditorGrants      ShiftEditorDepartment[] @relation("ShiftEditorGrantor")
 
+  // 外派：本人的案件與本人經手的操作
+  mobilityCases                MobilityCase[]               @relation("MobilityAssignee")
+  mobilityCasesCreated         MobilityCase[]               @relation("MobilityCaseCreator")
+  mobilityMemberships          MobilityCaseMember[]         @relation("MobilityMemberUser")
+  mobilityEventsRecorded       MobilityCaseEvent[]          @relation("MobilityEventRecorder")
+  mobilityTasksCompleted       MobilityTask[]               @relation("MobilityTaskCompleter")
+  mobilityTaskActivities       MobilityTaskActivity[]       @relation("MobilityTaskActor")
+  mobilityEvidenceUploaded     MobilityEvidence[]           @relation("MobilityEvidenceUploader")
+  // 本人可承辦的派駐國，以及本人授出的承辦權限
+  mobilityCoordinatorCountries MobilityCoordinatorCountry[] @relation("MobilityCoordinator")
+  mobilityCoordinatorGrants    MobilityCoordinatorCountry[] @relation("MobilityCoordinatorGrantor")
+
   @@index([departmentId])
   @@index([managerId])
   @@index([status])
@@ -840,4 +852,273 @@ model HandbookChunk {
   @@unique([corpusId, position])
   @@index([corpusId])
   @@map("handbook_chunks")
+}
+
+// ---------------------------------------------------------------------------
+// 外派（Global Mobility）
+//
+// 時間規則與出缺勤不同：事件的發生日與時刻是「派駐地的牆上時間」，
+// 不是 Asia/Taipei 的業務日期；待辦的到期時間點在展開時依派駐地時區算好存下。
+// ---------------------------------------------------------------------------
+
+/// 外派手冊：一個「派出國 → 派駐國」組合一本。國家為 ISO 3166-1 二位字母代碼。
+model MobilityPlaybook {
+  id            String   @id @default(uuid()) @db.Uuid
+  originCountry String   @map("origin_country") @db.VarChar(2)
+  hostCountry   String   @map("host_country") @db.VarChar(2)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  versions MobilityPlaybookVersion[]
+
+  @@unique([originCountry, hostCountry])
+  @@map("mobility_playbooks")
+}
+
+/// 手冊的一個版本。某日期適用的版本是生效日不晚於該日者中最晚的一個。
+///
+/// 版本一經事件採用即不可修改：事件以外鍵指向版本且 onDelete: Restrict，
+/// 匯入要取代同生效日的版本時，資料庫本身就會擋下已採用者。
+model MobilityPlaybookVersion {
+  id            String   @id @default(uuid()) @db.Uuid
+  playbookId    String   @map("playbook_id") @db.Uuid
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  /// 目前只有 published。保留給未來的編輯介面存放草稿
+  status        String   @default("published") @db.VarChar(20)
+  /// 匯入來源檔案（相對路徑），供追溯
+  sourceFile    String?  @map("source_file") @db.VarChar(500)
+  importedAt    DateTime @default(now()) @map("imported_at") @db.Timestamptz(3)
+
+  playbook MobilityPlaybook       @relation(fields: [playbookId], references: [id], onDelete: Cascade)
+  steps    MobilityStepTemplate[]
+  events   MobilityCaseEvent[]
+
+  @@unique([playbookId, effectiveFrom])
+  @@map("mobility_playbook_versions")
+}
+
+/// 手冊步驟。偏移量可為負值，表示錨點事件之前。
+model MobilityStepTemplate {
+  id               String   @id @default(uuid()) @db.Uuid
+  versionId        String   @map("version_id") @db.Uuid
+  code             String   @db.VarChar(100)
+  anchorEvent      String   @map("anchor_event") @db.VarChar(30)
+  offsetValue      Int      @map("offset_value")
+  offsetUnit       String   @map("offset_unit") @db.VarChar(10)
+  /// 適用對象：self / spouse / child 的子集合
+  appliesTo        String[] @map("applies_to") @db.VarChar(20)
+  scope            String   @db.VarChar(20)
+  deadlineKind     String   @map("deadline_kind") @db.VarChar(20)
+  owner            String   @db.VarChar(20)
+  requiresEvidence Boolean  @map("requires_evidence")
+  legalBasis       String?  @map("legal_basis") @db.VarChar(500)
+  /// 各語系的名稱與說明：{ "zh-TW": { title, description }, ... }。
+  /// 手冊文字是內容而非列舉的顯示名稱，鍵集合由匯入檢核保證涵蓋所有支援語系
+  texts            Json
+  /// 檔案中的順序，呈現時依此排列
+  sortOrder        Int      @map("sort_order")
+
+  version      MobilityPlaybookVersion  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  dependencies MobilityStepDependency[] @relation("StepDependent")
+  dependents   MobilityStepDependency[] @relation("StepPrerequisite")
+  tasks        MobilityTask[]
+
+  @@unique([versionId, code])
+  @@map("mobility_step_templates")
+}
+
+/// 步驟的前置關係。只存在於同一版本、同一錨點事件的步驟之間。
+model MobilityStepDependency {
+  stepId          String @map("step_id") @db.Uuid
+  dependsOnStepId String @map("depends_on_step_id") @db.Uuid
+
+  step      MobilityStepTemplate @relation("StepDependent", fields: [stepId], references: [id], onDelete: Cascade)
+  dependsOn MobilityStepTemplate @relation("StepPrerequisite", fields: [dependsOnStepId], references: [id], onDelete: Cascade)
+
+  @@id([stepId, dependsOnStepId])
+  @@index([dependsOnStepId])
+  @@map("mobility_step_dependencies")
+}
+
+/// 外派案件。每位外派者最多一件進行中案件，以手寫 migration 的 partial unique index 保證。
+model MobilityCase {
+  id            String    @id @default(uuid()) @db.Uuid
+  assigneeId    String    @map("assignee_id") @db.Uuid
+  originCountry String    @map("origin_country") @db.VarChar(2)
+  /// 建立後不可變更：派駐地時區由它決定，已算好的到期時間點依賴它
+  hostCountry   String    @map("host_country") @db.VarChar(2)
+  status        String    @default("active") @db.VarChar(20)
+  /// 梯次識別文字。本變更只保存，不提供依梯次管理的功能
+  cohort        String?   @db.VarChar(100)
+  createdById   String?   @map("created_by_id") @db.Uuid
+  closedAt      DateTime? @map("closed_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  assignee  User                 @relation("MobilityAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  createdBy User?                @relation("MobilityCaseCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  members   MobilityCaseMember[]
+  events    MobilityCaseEvent[]
+  tasks     MobilityTask[]
+
+  @@index([assigneeId])
+  @@index([hostCountry, status])
+  @@map("mobility_cases")
+}
+
+/// 案件成員。刻意只有關係與姓名：系統不儲存任何證件號碼。
+/// 只有本人對應系統帳號（userId）；眷屬不登入系統。
+model MobilityCaseMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  caseId    String   @map("case_id") @db.Uuid
+  relation  String   @db.VarChar(20)
+  name      String   @db.VarChar(100)
+  userId    String?  @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  case   MobilityCase              @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user   User?                     @relation("MobilityMemberUser", fields: [userId], references: [id], onDelete: SetNull)
+  events MobilityCaseEventMember[]
+  tasks  MobilityTask[]
+
+  @@index([caseId])
+  @@map("mobility_case_members")
+}
+
+/// 錨點事件。發生日與時刻為派駐地的牆上時間；採用的手冊版本於登錄時鎖定，修正日期不會改變它。
+model MobilityCaseEvent {
+  id                String   @id @default(uuid()) @db.Uuid
+  caseId            String   @map("case_id") @db.Uuid
+  type              String   @db.VarChar(30)
+  occurredOn        DateTime @map("occurred_on") @db.Date
+  /// 距派駐地午夜的分鐘數；未知為 null，以小時計的期限從當地零時起算
+  occurredMinute    Int?     @map("occurred_minute")
+  playbookVersionId String   @map("playbook_version_id") @db.Uuid
+  recordedById      String?  @map("recorded_by_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  case            MobilityCase              @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  playbookVersion MobilityPlaybookVersion   @relation(fields: [playbookVersionId], references: [id], onDelete: Restrict)
+  recordedBy      User?                     @relation("MobilityEventRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+  members         MobilityCaseEventMember[]
+  tasks           MobilityTask[]
+
+  @@index([caseId])
+  @@index([playbookVersionId])
+  @@map("mobility_case_events")
+}
+
+/// 事件涵蓋的成員。
+model MobilityCaseEventMember {
+  eventId  String @map("event_id") @db.Uuid
+  memberId String @map("member_id") @db.Uuid
+
+  event  MobilityCaseEvent  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  member MobilityCaseMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, memberId])
+  @@index([memberId])
+  @@map("mobility_case_event_members")
+}
+
+/// 待辦。存入狀態只有六種；「等待中」與「逾期」在讀取時推導。
+model MobilityTask {
+  id                 String    @id @default(uuid()) @db.Uuid
+  caseId             String    @map("case_id") @db.Uuid
+  eventId            String    @map("event_id") @db.Uuid
+  /// 以戶辦理的待辦為 null
+  memberId           String?   @map("member_id") @db.Uuid
+  stepTemplateId     String    @map("step_template_id") @db.Uuid
+  status             String    @default("todo") @db.VarChar(20)
+  dueAt              DateTime  @map("due_at") @db.Timestamptz(3)
+  blockedReason      String?   @map("blocked_reason") @db.VarChar(500)
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz(3)
+  completedById      String?   @map("completed_by_id") @db.Uuid
+  /// 已對哪一個到期時間點寄過提醒／逾期通知。存值而非布林：
+  /// 到期時間因事件修正而改變後兩者不再相等，自然重新進入判定
+  reminderSentFor    DateTime? @map("reminder_sent_for") @db.Timestamptz(3)
+  overdueNotifiedFor DateTime? @map("overdue_notified_for") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  case         MobilityCase             @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  event        MobilityCaseEvent        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  member       MobilityCaseMember?      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  stepTemplate MobilityStepTemplate     @relation(fields: [stepTemplateId], references: [id], onDelete: Restrict)
+  completedBy  User?                    @relation("MobilityTaskCompleter", fields: [completedById], references: [id], onDelete: SetNull)
+  dependencies MobilityTaskDependency[] @relation("TaskDependent")
+  dependents   MobilityTaskDependency[] @relation("TaskPrerequisite")
+  activities   MobilityTaskActivity[]
+  evidence     MobilityEvidence[]
+
+  @@index([caseId])
+  @@index([eventId])
+  @@index([memberId])
+  @@index([stepTemplateId])
+  @@index([status, dueAt])
+  @@map("mobility_tasks")
+}
+
+/// 待辦的前置關係，於展開時依步驟相依寫入。
+model MobilityTaskDependency {
+  taskId          String @map("task_id") @db.Uuid
+  dependsOnTaskId String @map("depends_on_task_id") @db.Uuid
+
+  task      MobilityTask @relation("TaskDependent", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOn MobilityTask @relation("TaskPrerequisite", fields: [dependsOnTaskId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, dependsOnTaskId])
+  @@index([dependsOnTaskId])
+  @@map("mobility_task_dependencies")
+}
+
+/// 待辦的狀態變更紀錄，呈現於案件時間軸。fromStatus 為 null 表示待辦建立。
+model MobilityTaskActivity {
+  id         String   @id @default(uuid()) @db.Uuid
+  taskId     String   @map("task_id") @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  fromStatus String?  @map("from_status") @db.VarChar(20)
+  toStatus   String   @map("to_status") @db.VarChar(20)
+  reason     String?  @db.VarChar(500)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task  MobilityTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  actor User?        @relation("MobilityTaskActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+  @@map("mobility_task_activities")
+}
+
+/// 證明文件。刻意不與假單附件共用 attachments 表：既有附件的下載權限放行上傳者的管理鏈，
+/// 外派證明（護照影本等）不得因主管身分而被下載。實體檔案存於 UPLOAD_DIR/mobility/。
+model MobilityEvidence {
+  id           String   @id @default(uuid()) @db.Uuid
+  taskId       String   @map("task_id") @db.Uuid
+  fileName     String   @map("file_name") @db.VarChar(255)
+  storedName   String   @unique @map("stored_name") @db.VarChar(255)
+  mimeType     String   @map("mime_type") @db.VarChar(100)
+  sizeBytes    Int      @map("size_bytes")
+  uploadedById String?  @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task       MobilityTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedBy User?        @relation("MobilityEvidenceUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([taskId])
+  @@map("mobility_evidence")
+}
+
+/// 外派承辦權限：某使用者可承辦哪些派駐國的案件。不是角色，也不隨主管身分取得。
+model MobilityCoordinatorCountry {
+  userId      String   @map("user_id") @db.Uuid
+  countryCode String   @map("country_code") @db.VarChar(2)
+  grantedById String?  @map("granted_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user      User  @relation("MobilityCoordinator", fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy User? @relation("MobilityCoordinatorGrantor", fields: [grantedById], references: [id], onDelete: SetNull)
+
+  @@id([userId, countryCode])
+  @@index([countryCode])
+  @@map("mobility_coordinator_countries")
 }

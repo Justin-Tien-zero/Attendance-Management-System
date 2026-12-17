@@ -30,7 +30,10 @@
     "profile": "Profile",
     "logout": "Sign out",
     "missingPunches": "Corrections",
-    "handbook": "Handbook"
+    "handbook": "Handbook",
+    "mobilityCases": "Mobility cases",
+    "mobilityPlaybooks": "Mobility playbooks",
+    "mobilityCoordinators": "Mobility coordinators"
   },
   "action": {
     "submit": "Submit",

@@ -224,6 +224,32 @@ export const ErrorCode = {
   /** 匯出筆數超過上限，params 含 maxRows 與 actualRows */
   EXPORT_TOO_MANY_ROWS: 'export_too_many_rows',
 
+  // --- 外派 ---------------------------------------------------------------
+  /** 派出國到派駐國的組合尚無手冊，無法建立案件 */
+  MOBILITY_PLAYBOOK_NOT_FOUND: 'mobility_playbook_not_found',
+  /** 事件發生日沒有生效中的手冊版本。params.date 為事件發生日 */
+  MOBILITY_PLAYBOOK_VERSION_NOT_EFFECTIVE: 'mobility_playbook_version_not_effective',
+  /** 外派者已有進行中的案件 */
+  MOBILITY_ACTIVE_CASE_EXISTS: 'mobility_active_case_exists',
+  /** 案件已結案，不可再變更 */
+  MOBILITY_CASE_CLOSED: 'mobility_case_closed',
+  /** 成員已有抵達事件。params.memberName 為該成員姓名 */
+  MOBILITY_ARRIVAL_EXISTS: 'mobility_arrival_exists',
+  /** 住址變更涵蓋的成員尚未抵達，或發生日早於其抵達日。params.memberName 為該成員姓名 */
+  MOBILITY_EVENT_BEFORE_ARRIVAL: 'mobility_event_before_arrival',
+  /** 不得以承辦身分處理自己為外派者的案件，管理者亦同 */
+  MOBILITY_SELF_HANDLING: 'mobility_self_handling',
+  /** 待辦已被取代，不可再變更狀態 */
+  MOBILITY_TASK_CLOSED: 'mobility_task_closed',
+  /** 待辦目前的狀態不能執行此操作 */
+  MOBILITY_TASK_INVALID_TRANSITION: 'mobility_task_invalid_transition',
+  /** 仍有前置待辦未完成或未標記不適用 */
+  MOBILITY_TASK_PREREQUISITE_PENDING: 'mobility_task_prerequisite_pending',
+  /** 此步驟需要證明文件才能完成 */
+  MOBILITY_TASK_EVIDENCE_REQUIRED: 'mobility_task_evidence_required',
+  /** 指定的使用者非在職：不能成為承辦人，也不能為其建立外派案件 */
+  MOBILITY_USER_INACTIVE: 'mobility_user_inactive',
+
   // --- 手冊問答 -----------------------------------------------------------
   /** 尚未匯入任何手冊語料，無法作答。不得以空語料勉強回應 */
   HANDBOOK_CORPUS_NOT_READY: 'handbook_corpus_not_ready',

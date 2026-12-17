@@ -1,0 +1,153 @@
+{
+  "country": {
+    "TW": "台湾",
+    "JP": "日本",
+    "IN": "インド"
+  },
+  "timeZone": {
+    "TW": "台湾時間",
+    "JP": "日本時間",
+    "IN": "インド時間"
+  },
+  "caseStatus": {
+    "active": "進行中",
+    "closed": "クローズ"
+  },
+  "taskStatus": {
+    "todo": "未着手",
+    "in_progress": "対応中",
+    "blocked": "保留",
+    "done": "完了",
+    "not_applicable": "対象外",
+    "superseded": "置き換え済み"
+  },
+  "derived": {
+    "waiting": "前提待ち",
+    "overdue": "期限超過",
+    "dueSoon": "期限間近"
+  },
+  "relation": {
+    "self": "本人",
+    "spouse": "配偶者",
+    "child": "子"
+  },
+  "owner": {
+    "assignee": "本人",
+    "coordinator": "担当者",
+    "external": "外部機関"
+  },
+  "scope": {
+    "person": "個人ごと",
+    "household": "世帯"
+  },
+  "deadlineKind": {
+    "statutory": "法定期限",
+    "internal": "社内期限"
+  },
+  "anchorEvent": {
+    "arrival": "到着",
+    "address_change": "住所変更"
+  },
+  "action": {
+    "start": "着手",
+    "complete": "完了にする",
+    "block": "保留にする",
+    "unblock": "保留を解除",
+    "not_applicable": "対象外にする",
+    "reopen": "再開"
+  },
+  "offset": {
+    "sameDay": "{{event}}当日",
+    "dayBefore": "{{event}}の{{count}}日前",
+    "dayAfter": "{{event}}の{{count}}日後",
+    "hourBefore": "{{event}}の{{count}}時間前",
+    "hourAfter": "{{event}}の{{count}}時間後"
+  },
+  "field": {
+    "assignee": "赴任者",
+    "route": "派遣元国 → 赴任先国",
+    "hostCountry": "赴任先国",
+    "cohort": "赴任グループ",
+    "openTasks": "未完了",
+    "nextDue": "直近の期限",
+    "step": "手続き",
+    "member": "対象",
+    "due": "期限",
+    "owner": "担当",
+    "evidence": "証明書類",
+    "legalBasis": "根拠法令",
+    "timeZone": "タイムゾーン",
+    "members": "メンバー",
+    "taskCounts": "タスク",
+    "relation": "続柄",
+    "offset": "期限",
+    "appliesTo": "対象者",
+    "scope": "手続き単位",
+    "deadlineKind": "期限の種類",
+    "prerequisites": "前提手続き"
+  },
+  "cases": {
+    "title": "海外赴任案件",
+    "create": "案件を作成",
+    "empty": "条件に合う案件はありません",
+    "cohortHint": "例：2027年熊本第1陣（任意）",
+    "filter": {
+      "overdue": "期限超過のタスクあり",
+      "blocked": "保留中のタスクあり",
+      "dueSoon": "期限間近のタスクあり"
+    }
+  },
+  "case": {
+    "close": "クローズ",
+    "reopen": "再開",
+    "closeConfirm": "クローズすると、タスクを変更できず、期限通知も送信されません。クローズしますか？",
+    "reopenConfirm": "この案件を再開しますか？"
+  },
+  "member": {
+    "add": "帯同家族を追加",
+    "noIdNumbers": "氏名と続柄のみを記録します。旅券番号や在留カード番号などは入力しないでください。"
+  },
+  "event": {
+    "record": "イベントを登録",
+    "edit": "イベントを修正",
+    "none": "イベントはまだありません。到着を登録すると、手続きガイドに沿ってタスクが作成されます。",
+    "version": "手続きガイド {{date}}版",
+    "occurredOn": "日付（{{zone}}）",
+    "occurredTime": "現地時刻（任意）",
+    "hint": "日付と時刻は赴任先の現地時間で入力してください。日付を修正すると、未完了タスクの期限が再計算されます。"
+  },
+  "task": {
+    "waitingHint": "前提タスクが完了していません",
+    "evidenceHint": "先に証明書類をアップロードしてください",
+    "blockReason": "保留の理由",
+    "more": "その他"
+  },
+  "evidence": {
+    "uploaded": "証明書類をアップロードしました",
+    "required": "完了には証明書類が必要です"
+  },
+  "activity": {
+    "system": "システム"
+  },
+  "playbook": {
+    "title": "手続きガイド",
+    "disclaimer": "手続きガイドの内容は手続きの参考情報であり、法的助言ではありません。根拠法令と所管官庁の最新の告知を必ずご確認ください。",
+    "none": "手続きガイドはまだインポートされていません。",
+    "effectiveFrom": "適用開始日",
+    "inUse": "使用中",
+    "adopted": "使用中",
+    "stepCount": "手続き数",
+    "importedAt": "インポート日時",
+    "steps": "手続き",
+    "evidenceRequired": "必要"
+  },
+  "coordinators": {
+    "title": "海外赴任担当者の権限",
+    "hint": "担当者の権限は赴任先国ごとに付与され、組織の上下関係とは独立しています。部門の上長に自動で付与されることはなく、担当者が勤怠や休暇のデータを閲覧できるようになることもありません。担当者は自分の海外赴任案件を処理できません。",
+    "grant": "付与",
+    "grantedBy": "付与者",
+    "grantedAt": "付与日時",
+    "revokeConfirm": "{{name}}さんの{{country}}担当者権限を取り消しますか？",
+    "empty": "担当者はまだいません"
+  }
+}

@@ -1,3 +1,5 @@
+import { MOBILITY_REMINDER_LEAD_DAYS } from '@ams/shared';
+import { mobilityTaskList, type MobilityListWords } from './mobility-labels';
 import { escapeHtml, link, wrapHtml, type TemplateSet } from './types';
 
 /**
@@ -182,4 +184,37 @@ export const ja: TemplateSet = {
       ]),
     };
   },
+
+  mobility_task_reminder: (d) => {
+    const subject = `[海外赴任] 期限が近いタスク（${d.tasks.length}件）`;
+    const list = mobilityTaskList(d.tasks, 'ja', JA_WORDS);
+    const intro = `以下の海外赴任の手続きは${MOBILITY_REMINDER_LEAD_DAYS}日以内に期限を迎えます。期限までに完了してください。期限は現地時間です。`;
+    const outro =
+      '完了したら、システム上でタスクを完了にしてください。ご不明な点は担当者にお問い合わせください。';
+    return {
+      subject,
+      text: [`${d.recipientName} 様`, intro, ...list.text, outro].join('\n\n'),
+      html: wrapHtml(subject, [escapeHtml(`${d.recipientName} 様`), intro, ...list.html, outro]),
+    };
+  },
+
+  mobility_task_overdue: (d) => {
+    const subject = `[海外赴任] 期限超過のタスク（${d.tasks.length}件）`;
+    const list = mobilityTaskList(d.tasks, 'ja', JA_WORDS);
+    const intro =
+      '以下の海外赴任の手続きは期限を過ぎていますが、まだ完了していません。期限は現地時間です。';
+    const outro =
+      '進捗をご確認ください。当面対応できない場合は、システム上で保留にして理由を記録してください。';
+    return {
+      subject,
+      text: [`${d.recipientName} 様`, intro, ...list.text, outro].join('\n\n'),
+      html: wrapHtml(subject, [escapeHtml(`${d.recipientName} 様`), intro, ...list.html, outro]),
+    };
+  },
+};
+
+const JA_WORDS: MobilityListWords = {
+  household: (name) => `${name}さん（世帯）`,
+  duePrefix: '期限：',
+  separator: '｜',
 };

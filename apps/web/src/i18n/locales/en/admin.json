@@ -121,7 +121,9 @@
       "approval_approved": "Request approved",
       "approval_rejected": "Request rejected",
       "deputy_invitation": "Deputy invitation",
-      "deputy_response": "Deputy response"
+      "deputy_response": "Deputy response",
+      "mobility_task_reminder": "Assignment task reminder",
+      "mobility_task_overdue": "Assignment task overdue"
     },
     "templateFilter": "Template",
     "resendDisabled": "This kind of email is not stored, so it cannot be resent. Issue a new temporary password from the Users page instead."
