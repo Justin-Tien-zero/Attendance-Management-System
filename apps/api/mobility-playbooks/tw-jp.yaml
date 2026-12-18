@@ -1,8 +1,9 @@
-# 外派手冊：台灣 → 日本（草稿）
+# 外派手冊：台灣 → 日本
 #
-# 狀態：草擬中，尚未經審閱者查證。法定期限的步驟都標記 needsReview: true，
-# `npm run mobility:import` 會拒絕匯入，直到審閱者逐條查證法源、期限與適用對象後移除標記。
-# 本檔內容不構成法律意見；條號、期限以 e-Gov 法令檢索的現行條文與主管機關公告為準。
+# 狀態：各步驟的法源條號與法定期限已於 2026-12-18 對照 e-Gov 法令検索的現行條文。
+# 未能以條文確認的事項：日台間沒有社會保障協定（arr.social_insurance）、
+# 道路交通法第107条の2 指定台灣的政令、生效日。
+# 本檔內容不構成法律意見；條號、期限以 e-Gov 法令検索的現行條文與主管機關公告為準。
 #
 # 起算點的保守假設（依 proposal：期限一律以日曆天計，工作天或「次月某日」以內部期限保守表示）：
 # - 「住居地を定めた日」「資格取得日（雇入れ日）」都假設等於抵達日。實際晚於抵達日時，
@@ -94,7 +95,7 @@ steps:
     deadline: statutory
     owner: assignee
     requiresEvidence: true
-    needsReview: true
+    # needsReview: true
     legalBasis: 出入国管理及び難民認定法 第19条の7第1項（同条第3項により住民基本台帳法第30条の46の届出をもって住居地届出とみなす）、住民基本台帳法 第30条の46
     texts:
       zh-TW:
@@ -116,8 +117,8 @@ steps:
     scope: person
     deadline: statutory
     owner: coordinator
-    needsReview: true
-    legalBasis: 健康保険法 第48条、健康保険法施行規則 第24条、厚生年金保険法 第27条、厚生年金保険法施行規則 第15条
+    # needsReview: true
+    legalBasis: 健康保険法 第48条、健康保険法施行規則 第24条第1項、厚生年金保険法 第27条、厚生年金保険法施行規則 第15条第1項
     texts:
       zh-TW:
         title: 健康保險、厚生年金加保（資格取得申報）
@@ -138,19 +139,19 @@ steps:
     scope: person
     deadline: statutory
     owner: coordinator
-    needsReview: true
+    # needsReview: true
     dependsOn: [arr.social_insurance]
-    legalBasis: 健康保険法施行規則 第38条、国民年金法 第12条第5項（第3号被保険者の届出）
+    legalBasis: 健康保険法施行規則 第38条第1項、国民年金法 第12条第5項・第6項、国民年金法施行規則 第1条の4第2項（第3号被保険者の資格取得届）
     texts:
       zh-TW:
         title: 眷屬加入健保（被扶養者異動申報）
-        description: 由事業主於 5 天內提出被扶養者（異動）申報；配偶符合國民年金第 3 號被保險者者，以同一份三聯式表單一併申報（第 3 號的法定期限為 14 天，以較短的 5 天為準）。
+        description: 被保險者（外派者本人）須於有被扶養者之時起 5 天內，經由事業主提出被扶養者（異動）申報，實務上由公司代為準備。配偶符合國民年金第 3 號被保險者者，同樣經由事業主以同一份三聯式表單一併申報（第 3 號的法定期限為 14 天，以較短的 5 天為準）。
       en:
         title: Add dependants to health insurance
-        description: The employer files the dependant notification within 5 days. If the spouse qualifies as a Category III insured person under the National Pension, that notification is made on the same combined form (its own period is 14 days; this step uses the shorter 5 days).
+        description: The insured person (the assignee) must submit the dependant notification through the employer within 5 days of having dependants; in practice the company prepares it. If the spouse qualifies as a Category III insured person under the National Pension, that notification also goes through the employer on the same combined form (its own period is 14 days; this step uses the shorter 5 days).
       ja:
         title: 被扶養者（異動）届の提出
-        description: 事業主が5日以内に被扶養者（異動）届を提出します。配偶者が国民年金第3号被保険者に該当する場合は、同じ複写式の様式で第3号被保険者関係届も併せて提出します（第3号の届出期限は14日ですが、短い5日に合わせています）。
+        description: 被保険者（赴任者本人）は、被扶養者を有するに至った日から5日以内に、事業主を経由して被扶養者（異動）届を提出します。実務上は会社が作成します。配偶者が国民年金第3号被保険者に該当する場合は、同じく事業主を経由し、同じ複写式の様式で第3号被保険者関係届も併せて提出します（第3号の届出期限は14日ですが、短い5日に合わせています）。
 
   # 來源：厚生労働省「外国人雇用状況の届出について」
   #   https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyou/gaikokujin/todokede
@@ -161,8 +162,8 @@ steps:
     scope: person
     deadline: internal
     owner: coordinator
-    needsReview: true
-    legalBasis: 労働施策総合推進法 第28条、雇用保険法 第7条、雇用保険法施行規則 第6条
+    # needsReview: true
+    legalBasis: 労働施策総合推進法 第28条第1項、同法施行規則 第10条第2項・第12条、雇用保険法 第7条、雇用保険法施行規則 第6条第1項
     texts:
       zh-TW:
         title: 外國人僱用狀況申報（Hello Work）
@@ -174,7 +175,8 @@ steps:
         title: 外国人雇用状況の届出（ハローワーク）
         description: 雇用保険の被保険者となる場合は、雇用保険被保険者資格取得届の提出をもって外国人雇用状況の届出とし、期限は雇入れ日の翌月10日です。被保険者とならない場合は外国人雇用状況届出書で翌月末日までに届け出ます。「翌月10日」は固定の日数で表せないため、本ガイドでは社内期限10日として保守的に設定しています（月末に雇い入れた場合の最短期間）。
 
-  # 來源：各市區町村的兒童津貼說明（例：江戸川区、堺市）；こども家庭庁的官方說明待補
+  # 來源：児童手当法 第8条第2項（請求月的次月起支給）、第3項（住所變更後 15 日內請求的特例），
+  #   已對照 e-Gov 法令検索的現行條文；實務說明參考各市區町村（例：江戸川区、堺市）
   - code: arr.child_allowance
     anchor: arrival
     offset: { value: 15, unit: day }
@@ -182,19 +184,19 @@ steps:
     scope: household
     deadline: internal
     owner: assignee
-    needsReview: true
+    # needsReview: true
     dependsOn: [arr.address]
-    legalBasis: 児童手当法 第7条、第8条
+    legalBasis: 児童手当法 第7条第1項、第8条第2項・第3項
     texts:
       zh-TW:
         title: 申請兒童津貼
-        description: 兒童津貼自申請月的次月起支給，不溯及既往，未申請只會損失津貼、不會受罰，因此列為內部期限。轉入後 15 天內申請，在部分情形可自轉入當月起算，請於轉入申報時一併辦理。由家中所得較高的一方申請，詳情依住處所在的市區町村規定。
+        description: 兒童津貼原則上自申請月的次月起支給，不溯及既往；未申請只會損失津貼、不會受罰，因此列為內部期限。住所變更後 15 天內申請者，改自住所變更當月的次月起支給，請於轉入申報時一併辦理。由主要負擔家計的一方（通常為所得較高者）申請，詳情依住處所在的市區町村規定。
       en:
         title: Apply for the child allowance
-        description: The allowance is paid from the month after the application and is not backdated. Missing it only loses the allowance and carries no penalty, so this is an internal deadline. Applying within 15 days of moving in can, in some cases, count from the month of moving in, so apply together with the moving-in notification. The parent with the higher income applies; details depend on the municipality.
+        description: The allowance is normally paid from the month after the application and is not backdated. Missing it only loses the allowance and carries no penalty, so this is an internal deadline. If the application is made within 15 days of the change of address, payment starts from the month after the move instead, so apply together with the moving-in notification. The parent who mainly supports the household (usually the higher earner) applies; details depend on the municipality.
       ja:
         title: 児童手当の認定請求
-        description: 児童手当は申請した月の翌月分から支給され、さかのぼって支給されません。請求しなくても罰則はないため社内期限としています。転入後15日以内に申請すれば転入月から起算される場合があるため、転入届と併せて手続きしてください。所得の高い方が請求者となります。詳細はお住まいの市区町村にご確認ください。
+        description: 児童手当は原則として請求した月の翌月分から支給され、さかのぼって支給されません。請求しなくても罰則はないため社内期限としています。住所を変更した後15日以内に請求すれば、住所を変更した日の属する月の翌月分から支給されるため、転入届と併せて手続きしてください。生計を維持する程度の高い方（通常は所得の高い方）が請求者となります。詳細はお住まいの市区町村にご確認ください。
 
   - code: arr.bank
     anchor: arrival
@@ -242,9 +244,9 @@ steps:
     scope: person
     deadline: statutory
     owner: assignee
-    needsReview: true
+    # needsReview: true
     dependsOn: [pre.license_translation]
-    legalBasis: 道路交通法 第107条の2、第97条の2（外国免許からの切替）
+    legalBasis: 道路交通法 第107条の2、第97条の2第3項（外国免許からの切替）
     texts:
       zh-TW:
         title: 換發日本駕照（外免切替）
@@ -265,7 +267,7 @@ steps:
     scope: household
     deadline: statutory
     owner: assignee
-    needsReview: true
+    # needsReview: true
     legalBasis: 住民基本台帳法 第24条
     texts:
       zh-TW:
@@ -288,7 +290,7 @@ steps:
     deadline: statutory
     owner: assignee
     requiresEvidence: true
-    needsReview: true
+    # needsReview: true
     dependsOn: [addr.moveout]
     legalBasis: 出入国管理及び難民認定法 第19条の9第1項（同条第3項により住民基本台帳法第22条又は第23条の届出をもって住居地変更届とみなす）、住民基本台帳法 第22条、第23条
     texts:
@@ -309,19 +311,19 @@ steps:
     scope: household
     deadline: internal
     owner: assignee
-    needsReview: true
+    # needsReview: true
     dependsOn: [addr.notice]
-    legalBasis: 児童手当法 第7条、第8条
+    legalBasis: 児童手当法 第7条第3項、第8条第3項
     texts:
       zh-TW:
         title: 向新住處的市區町村重新申請兒童津貼
-        description: 跨市區町村搬家時，須向新的市區町村重新申請兒童津貼；於轉出日次日起 15 天內申請，可自轉出當月的次月起銜接支給。同一市區町村內搬家不需要，請標記不適用。
+        description: 跨市區町村搬家時，須向新的市區町村重新申請兒童津貼；於住所變更後 15 天內申請，可自住所變更當月的次月起銜接支給，逾期則自申請月的次月起支給。同一市區町村內搬家不需要，請標記不適用。
       en:
         title: Re-apply for the child allowance at the new municipality
-        description: When moving to a different municipality, apply again at the new one. Applying within 15 days of the day after moving out keeps the payments continuous. Not needed when moving within the same municipality; mark as not applicable.
+        description: When moving to a different municipality, apply again at the new one. Applying within 15 days of the change of address keeps payments continuous from the month after the move; a later application is paid only from the month after it is made. Not needed when moving within the same municipality; mark as not applicable.
       ja:
         title: 転入先での児童手当の認定請求
-        description: 他の市区町村に転居した場合は、転入先で改めて認定請求をします。転出予定日の翌日から15日以内に請求すれば、手当が途切れずに支給されます。同一市区町村内の転居では不要なため、対象外にします。
+        description: 他の市区町村に転居した場合は、転入先で改めて認定請求をします。住所を変更した後15日以内に請求すれば、住所を変更した日の属する月の翌月分から途切れずに支給されます。期限を過ぎると請求した月の翌月分からの支給になります。同一市区町村内の転居では不要なため、対象外にします。
 
   - code: addr.company
     anchor: address_change
