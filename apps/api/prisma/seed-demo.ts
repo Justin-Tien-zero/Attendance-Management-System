@@ -611,11 +611,14 @@ async function seedShiftScheduling(userIds: Map<string, string>) {
 }
 
 /**
- * 外派示範：匯入示範手冊、授予外派專員日本與印度的承辦權限，並建立兩件案件。
+ * 外派示範：匯入正式手冊、授予外派專員日本與印度的承辦權限，並建立兩件案件。
  *
- * - 赴熊本的後端工程師攜配偶與子女：抵達在過去，部分完成、一筆逾期、一筆卡關，
- *   兩次住址變更讓第一次搬家尚未完成的待辦變成「已被取代」。
- * - 赴印度的業務專員：抵達在未來，展示抵達前的步驟與以小時計的 Form C。
+ * - 赴熊本的後端工程師攜配偶與子女：抵達在 20 天前，部分完成、一筆逾期（子女的被扶養者申報）、
+ *   一筆卡關（子女就學）、兩筆即將到期；兩次住址變更讓第一次搬家尚未完成的待辦變成「已被取代」。
+ * - 赴印度的業務專員：抵達在未來，展示抵達前的步驟與以小時計的 Form III（舊稱 Form C）。
+ *
+ * 手冊用的是 `apps/api/mobility-playbooks/` 下經審閱者查證的正式版，示範畫面上的法源與期限
+ * 都是真實內容；待辦依正式手冊的步驟代碼操作，手冊改了代碼這裡要跟著改。
  *
  * 案件、事件與待辦動作一律以外派專員的身分走正式 service，規則與畫面上的操作相同；
  * 只有證明文件是直接寫入（上傳端點在路由層，seed 沒有 HTTP 請求可用）。
@@ -625,14 +628,17 @@ async function seedMobility(userIds: Map<string, string>) {
   const ceo = { userId: userIds.get('ceo')!, role: 'admin' as const };
   const mob = { userId: userIds.get('mob')!, role: 'employee' as const };
 
-  // 1. 示範手冊。已被案件採用的版本不能再取代，視為已匯入
-  const dir = join(__dirname, 'demo-mobility-playbooks');
+  // 1. 正式手冊。已被案件採用的版本不能再取代，視為已匯入；
+  //    sourceFile 與 `npm run mobility:import` 記錄的路徑相同
+  const dir = join(__dirname, '..', 'mobility-playbooks');
   for (const name of readdirSync(dir).filter((f) => f.endsWith('.yaml'))) {
     const parsed = parsePlaybookFile(readFileSync(join(dir, name), 'utf8'));
-    if (!parsed.ok) throw new Error(`示範手冊 ${name} 格式錯誤：${JSON.stringify(parsed.errors)}`);
-    const result = await importPlaybook(prisma, parsed.file, { sourceFile: `demo/${name}` });
+    if (!parsed.ok) throw new Error(`手冊 ${name} 格式錯誤：${JSON.stringify(parsed.errors)}`);
+    const result = await importPlaybook(prisma, parsed.file, {
+      sourceFile: `apps/api/mobility-playbooks/${name}`,
+    });
     if (!result.ok && result.reason === 'invalid') {
-      throw new Error(`示範手冊 ${name} 檢核未通過：${JSON.stringify(result.issues)}`);
+      throw new Error(`手冊 ${name} 檢核未通過：${JSON.stringify(result.issues)}`);
     }
   }
 
@@ -662,13 +668,17 @@ async function seedMobility(userIds: Map<string, string>) {
       },
     });
   type Row = Awaited<ReturnType<typeof tasksOf>>[number];
-  const pick = (rows: Row[], code: string, memberId?: string | null, eventId?: string) =>
-    rows.filter(
+  // 找不到就丟錯：手冊改了步驟代碼時，示範資料應該建不起來，而不是靜默少做幾步
+  const pick = (rows: Row[], code: string, memberId?: string | null, eventId?: string) => {
+    const found = rows.filter(
       (r) =>
         r.stepTemplate.code === code &&
         (memberId === undefined || r.memberId === memberId) &&
         (eventId === undefined || r.eventId === eventId),
     );
+    if (found.length === 0) throw new Error(`示範案件找不到步驟 ${code} 的待辦`);
+    return found;
+  };
   const act = async (rows: Row[], action: MobilityTaskActionInput['action'], reason?: string) => {
     for (const r of rows) {
       await applyTaskAction(prisma, mob, r.id, { action, ...(reason ? { reason } : {}) });
@@ -699,7 +709,7 @@ async function seedMobility(userIds: Map<string, string>) {
     }
   };
 
-  // 3. 熊本：攜配偶與子女，25 天前抵達
+  // 3. 熊本：攜配偶與子女，20 天前抵達
   const seedKumamoto = async () => {
     const kumamoto = await createCase(prisma, mob, {
       assigneeId: engineer,
@@ -722,42 +732,51 @@ async function seedMobility(userIds: Map<string, string>) {
 
     await createEvent(prisma, mob, kumamoto.id, {
       type: 'arrival',
-      occurredOn: day(-25),
+      occurredOn: day(-20),
       occurredTime: '15:40',
       memberIds: family,
     });
     let rows = await tasksOf(kumamoto.id);
+    await attachEvidence(pick(rows, 'pre.coe'), 'COE 影本（示範）.pdf');
     await act(pick(rows, 'pre.coe'), 'complete');
     await attachEvidence(pick(rows, 'pre.visa'), '簽證頁影本（示範）.pdf');
     await act(pick(rows, 'pre.visa'), 'complete');
+    await act(pick(rows, 'pre.license_translation'), 'complete');
+    await attachEvidence(pick(rows, 'arr.address'), '住民票（示範）.pdf');
+    await act(pick(rows, 'arr.address'), 'complete');
     await act(pick(rows, 'arr.social_insurance'), 'complete');
-    await act(pick(rows, 'arr.moving_in'), 'complete');
     await act(pick(rows, 'arr.dependant_insurance', spouse), 'complete');
-    // 子女的被扶養者申報留著不處理：唯一的逾期待辦
+    // 子女的被扶養者申報（5 天）留著不處理：唯一的逾期待辦
+    await act(pick(rows, 'arr.employment_report'), 'complete');
+    await act(pick(rows, 'arr.child_allowance'), 'complete');
     await act(pick(rows, 'arr.school', child), 'block', '等待教育委員會回覆學區分配');
+    // 薪資帳戶（21 天）明天到期：進行中且即將到期，通知會寄出提醒
     await act(pick(rows, 'arr.bank', self), 'start');
 
-    // 第一次搬家（臨時住所 → 租屋）：只辦完全戶申報與本人的在留卡
+    // 第一次搬家（臨時住所 → 租屋）：只辦完轉出與轉入申報，兒童津貼與向公司申報還沒辦
     const firstMove = await createEvent(prisma, mob, kumamoto.id, {
       type: 'address_change',
-      occurredOn: day(-18),
+      occurredOn: day(-14),
       occurredTime: null,
       memberIds: family,
     });
     rows = await tasksOf(kumamoto.id);
+    await act(pick(rows, 'addr.moveout', null, firstMove.id), 'complete');
+    await attachEvidence(pick(rows, 'addr.notice', null, firstMove.id), '住民票（示範）.pdf');
     await act(pick(rows, 'addr.notice', null, firstMove.id), 'complete');
-    await act(pick(rows, 'addr.card_update', self, firstMove.id), 'complete');
 
-    // 第二次搬家：第一次搬家尚未完成的待辦被取代
-    await createEvent(prisma, mob, kumamoto.id, {
+    // 第二次搬家：第一次搬家尚未完成的待辦被取代。轉出申報以搬家當日為期限，已辦完
+    const secondMove = await createEvent(prisma, mob, kumamoto.id, {
       type: 'address_change',
       occurredOn: day(-3),
       occurredTime: null,
       memberIds: family,
     });
+    rows = await tasksOf(kumamoto.id);
+    await act(pick(rows, 'addr.moveout', null, secondMove.id), 'complete');
   };
 
-  // 4. 印度：35 天後抵達，只有本人。抵達前的簽證在 5 天後到期（即將到期）
+  // 4. 印度：35 天後抵達，只有本人。抵達前 30 天的簽證在 5 天後到期（即將到期）
   const seedIndia = async () => {
     const india = await createCase(prisma, mob, {
       assigneeId: sales,

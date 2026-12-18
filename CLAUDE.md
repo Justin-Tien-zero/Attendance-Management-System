@@ -60,7 +60,8 @@ service 建立，規則與使用者實際操作相同。`jp1@demo.local` 的語�
 登入即為日文介面、郵件也以日文寄送，用來驗證日文版。
 `mob@demo.local` 是**非管理者**的外派承辦人（授予日本與印度），用來驗證承辦權限；
 `hr@demo.local` 是管理者，本來就看得到所有國家，驗證不出權限是否生效。
-外派示範案件為熊本攜眷（含逾期、卡關、已被取代的待辦）與印度駐點（抵達在未來）。
+外派示範案件為熊本攜眷（含逾期、卡關、已被取代的待辦）與印度駐點（抵達在未來），
+套用 `apps/api/mobility-playbooks/` 下經查證的正式手冊。
 
 ## 環境變數
 
@@ -201,8 +202,8 @@ API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不�
   事件修正後自然重新判定。管理者可用 `POST /mobility/notifications/run` 手動觸發。
   外派案件不是簽核單據，**不納入** `RequestType` 的窮盡式分派。
 - 正式手冊在 `apps/api/mobility-playbooks/`，官方資料來源以 YAML 註解寫在各步驟上方
-  （檔案格式沒有來源欄位）。示範手冊在 `apps/api/prisma/demo-mobility-playbooks/`，
-  內容**未經查證**、只供示範。
+  （檔案格式沒有來源欄位）。`db:seed:demo` 也匯入這兩份正式手冊，示範案件依步驟代碼
+  操作待辦；手冊改了步驟代碼，`seed-demo.ts` 的 `seedMobility()` 要跟著改（找不到會丟錯）。
 
 ### 前端慣例
 
