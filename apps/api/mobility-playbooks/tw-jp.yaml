@@ -1,8 +1,7 @@
 # 外派手冊：台灣 → 日本
 #
 # 狀態：各步驟的法源條號與法定期限已於 2026-12-18 對照 e-Gov 法令検索的現行條文。
-# 未能以條文確認的事項：日台間沒有社會保障協定（arr.social_insurance）、
-# 道路交通法第107条の2 指定台灣的政令、生效日。
+# 未能以條文確認的事項：道路交通法第107条の2 指定台灣的政令、生效日。
 # 本檔內容不構成法律意見；條號、期限以 e-Gov 法令検索的現行條文與主管機關公告為準。
 #
 # 起算點的保守假設（依 proposal：期限一律以日曆天計，工作天或「次月某日」以內部期限保守表示）：
@@ -110,6 +109,8 @@ steps:
 
   # 來源：日本年金機構「就職したとき（健康保険・厚生年金保険の資格取得）の手続き」
   #   https://www.nenkin.go.jp/service/kounen/tekiyo/hihokensha1/20150422.html
+  # 來源：厚生労働省「社会保障協定の締結状況」（2026-06-02 現在，已生效與已簽署的國家均不含台灣）
+  #   https://www.mhlw.go.jp/content/12500000/shakaihoshou-gaiyou02.pdf
   - code: arr.social_insurance
     anchor: arrival
     offset: { value: 5, unit: day }
@@ -122,13 +123,13 @@ steps:
     texts:
       zh-TW:
         title: 健康保險、厚生年金加保（資格取得申報）
-        description: 由事業主於資格取得日起 5 天內向年金事務所（或健保組合）申報。日台間沒有社會保障協定，在日本受僱者須加入日本的社會保險（待查證）。法定期限自資格取得日（受僱日）起算，本手冊保守以抵達日起算；依派遣或出向的僱用形態不同，是否適用請承辦人確認。
+        description: 由事業主於資格取得日起 5 天內向年金事務所（或健保組合）申報。日台間沒有社會保障協定，在日本受僱者須加入日本的社會保險。法定期限自資格取得日（受僱日）起算，本手冊保守以抵達日起算；依派遣或出向的僱用形態不同，是否適用請承辦人確認。
       en:
         title: Enrol in health insurance and the employees' pension
-        description: The employer files the acquisition notification with the pension office (or health insurance society) within 5 days of the qualifying date. Japan and Taiwan have no social security agreement, so employees working in Japan must join Japanese social insurance (to be verified). The statutory period runs from the qualifying (hire) date; this playbook conservatively counts it from arrival. Whether it applies depends on the employment arrangement; the coordinator should confirm.
+        description: The employer files the acquisition notification with the pension office (or health insurance society) within 5 days of the qualifying date. Japan and Taiwan have no social security agreement, so employees working in Japan must join Japanese social insurance. The statutory period runs from the qualifying (hire) date; this playbook conservatively counts it from arrival. Whether it applies depends on the employment arrangement; the coordinator should confirm.
       ja:
         title: 健康保険・厚生年金保険の資格取得届
-        description: 事業主が資格取得日から5日以内に年金事務所（または健康保険組合）へ届け出ます。日台間には社会保障協定がないため、日本で雇用される場合は日本の社会保険に加入します（要確認）。法定期限は資格取得日（雇入れ日）から起算しますが、本ガイドでは到着日から起算して保守的に設定しています。出向・派遣などの雇用形態により適用が異なるため、担当者が確認してください。
+        description: 事業主が資格取得日から5日以内に年金事務所（または健康保険組合）へ届け出ます。日台間には社会保障協定がないため、日本で雇用される場合は日本の社会保険に加入します。法定期限は資格取得日（雇入れ日）から起算しますが、本ガイドでは到着日から起算して保守的に設定しています。出向・派遣などの雇用形態により適用が異なるため、担当者が確認してください。
 
   # 來源：日本年金機構「健康保険・厚生年金保険 新規加入に必要な書類一覧」
   #   https://www.nenkin.go.jp/shinsei/kounen/tekiyo/kanyuichiran.html
