@@ -241,8 +241,9 @@ API 錯誤一律是 `{ error: { code, params?, fields? } }`，**伺服端絕不�
 - `openspec/changes/<name>/` — 進行中的變更（proposal / specs delta / design / tasks）。
 - `openspec/changes/archive/` — 已完成並歸檔的變更。
 
-會改變外部可觀察行為的需求，先用 `/opsx:propose` 建立 change 並停下來給人審閱，
-核准後才用 `/opsx:apply` 實作，完成後 `/opsx:archive`（會把 delta 合併回主規格）。
+會改變外部可觀察行為的需求，先用 `/openspec-propose` 建立 change 並停下來給人審閱，
+核准後才用 `/openspec-apply-change` 實作，完成後 `/openspec-archive-change`（會把 delta 合併回主規格）。
+（OpenSpec 2.0 起只安裝 skill，舊的 `/opsx:*` 指令已移除。）
 delta 的 `## MODIFIED Requirements` 必須包含該 requirement 的**完整內容**，
 漏掉既有 scenario 會在 archive 時被拒絕。
 
@@ -253,6 +254,9 @@ delta 的 `## MODIFIED Requirements` 必須包含該 requirement 的**完整內�
 - Windows 開發環境。git repo 已初始化（分支 main）。
 - `.gitignore` 刻意把 `.claude/` 與 `openspec/` 納入版控（規格與工作流程是專案資產），
   只排除 `.claude/settings.local.json` 這個因機器而異的權限設定。
+- OpenSpec skill 的正本在 `.agents/skills/`，`.claude/skills/openspec*` 是它的副本
+  （本機未開 Windows 開發人員模式、`core.symlinks=false`，無法建立連結）。
+  **不要手改這兩處的 skill**，升級 OpenSpec CLI 後在專案根目錄跑 `openspec update` 同步。
 - 本機執行的 api dev server 會鎖住 Prisma 的 query engine DLL，
   `prisma:generate` 若報 EPERM，先停掉 dev server 再跑。
 - 容器內的 tsx watch 抓不到 Windows 主機的檔案變更，改了 `apps/api/src` 要

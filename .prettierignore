@@ -6,6 +6,7 @@ package-lock.json
 
 # 由 OpenSpec 與 Claude Code 管理的文件，不套用本專案的格式規則
 .claude/
+.agents/
 openspec/
 
 # Impeccable 自行產生與維護的檔案（快取、擷取圖、surface brief）
